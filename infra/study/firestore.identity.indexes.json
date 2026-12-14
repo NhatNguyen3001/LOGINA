@@ -1,0 +1,17 @@
+{
+  "indexes": [],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "operations",
+      "fieldPath": "expireAt",
+      "indexes": [],
+      "ttl": true
+    },
+    {
+      "collectionGroup": "rateLimits",
+      "fieldPath": "expireAt",
+      "indexes": [],
+      "ttl": true
+    }
+  ]
+}

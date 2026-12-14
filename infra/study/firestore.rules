@@ -1,0 +1,11 @@
+rules_version = '2';
+
+// Research Mode databases: (default), study-identity and their test copies. Browsers never read or write
+// Firestore directly; only the study API, worker and custodian service accounts do, through IAM.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

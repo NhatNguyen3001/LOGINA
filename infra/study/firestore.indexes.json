@@ -1,0 +1,119 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "studySessions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "expiresAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "studySessions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "studyId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "status",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "endedAt",
+          "order": "ASCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "studySessions",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "studyId",
+          "order": "ASCENDING"
+        },
+        {
+          "fieldPath": "endedAt",
+          "order": "ASCENDING"
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+    {
+      "collectionGroup": "operations",
+      "fieldPath": "expireAt",
+      "indexes": [],
+      "ttl": true
+    },
+    {
+      "collectionGroup": "rateLimits",
+      "fieldPath": "expireAt",
+      "indexes": [],
+      "ttl": true
+    },
+    {
+      "collectionGroup": "clientEvents",
+      "fieldPath": "payload",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "drafts",
+      "fieldPath": "answer",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "commits",
+      "fieldPath": "answer",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "evaluations",
+      "fieldPath": "draft",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "response",
+      "fieldPath": "explanation",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "questions",
+      "fieldPath": "questionText",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "questions",
+      "fieldPath": "evidence",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "questions",
+      "fieldPath": "explanation",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "challenges",
+      "fieldPath": "text",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "challenges",
+      "fieldPath": "correction",
+      "indexes": []
+    },
+    {
+      "collectionGroup": "allocation",
+      "fieldPath": "attempts",
+      "indexes": []
+    }
+  ]
+}

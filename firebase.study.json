@@ -1,0 +1,24 @@
+{
+  "firestore": [
+    {
+      "database": "(default)",
+      "rules": "infra/study/firestore.rules",
+      "indexes": "infra/study/firestore.indexes.json"
+    },
+    {
+      "database": "study-identity",
+      "rules": "infra/study/firestore.rules",
+      "indexes": "infra/study/firestore.identity.indexes.json"
+    },
+    {
+      "database": "study-test",
+      "rules": "infra/study/firestore.rules",
+      "indexes": "infra/study/firestore.indexes.json"
+    },
+    {
+      "database": "study-identity-test",
+      "rules": "infra/study/firestore.rules",
+      "indexes": "infra/study/firestore.identity.indexes.json"
+    }
+  ]
+}
