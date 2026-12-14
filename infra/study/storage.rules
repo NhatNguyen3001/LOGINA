@@ -1,0 +1,12 @@
+rules_version = '2';
+
+// Not deployed: no study bucket is linked to Firebase and the Cloud Storage for Firebase API is off in
+// logina-research, so the Firebase browser SDK cannot reach any study bucket. If a bucket is ever linked,
+// deploy these deny-all rules to it before anything else.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
