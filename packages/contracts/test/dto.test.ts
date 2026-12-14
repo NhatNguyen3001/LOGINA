@@ -85,9 +85,9 @@ describe('examples', () => {
     expect(contracts).not.toHaveProperty('exampleVariants');
   });
 
-  it('the package has a separate examples entry', () => {
+  it('the package has separate examples and study entries', () => {
     const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-    expect(Object.keys(manifest.exports).sort()).toEqual(['.', './examples']);
+    expect(Object.keys(manifest.exports).sort()).toEqual(['.', './examples', './study', './study/internal']);
   });
 });
 

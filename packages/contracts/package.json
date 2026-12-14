@@ -11,6 +11,14 @@
     "./examples": {
       "types": "./dist/examples/index.d.ts",
       "import": "./dist/examples/index.js"
+    },
+    "./study": {
+      "types": "./dist/study/index.d.ts",
+      "import": "./dist/study/index.js"
+    },
+    "./study/internal": {
+      "types": "./dist/study/server.d.ts",
+      "import": "./dist/study/server.js"
     }
   },
   "files": [

@@ -1,0 +1,168 @@
+{
+  "name": "q5-flush-at-lock",
+  "description": "Q5, unchallenged. The last edit burst is flushed by the lock, so initial_last_to_lock_ms is a measured 0. Correct (accepted \"Thành Mẫu\").",
+  "questionId": "q5-capital",
+  "attemptId": "sat_01JFSYNTHET1C0000000000003",
+  "assignmentId": null,
+  "events": [
+    {
+      "eventId": "00000000-0000-4000-8000-000000001052",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000003",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 1,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:01.000Z",
+      "elapsedMs": 1000,
+      "eventType": "TASK_DISPLAYED",
+      "payload": {
+        "displayOrdinal": 1,
+        "evidenceLoadMs": 0,
+        "assetsFailed": 0
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001053",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000003",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 2,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:02.000Z",
+      "elapsedMs": 2000,
+      "eventType": "CONFIDENCE_SELECTED",
+      "payload": {
+        "previousValue": null,
+        "value": 3
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001054",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000003",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 3,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:03.000Z",
+      "elapsedMs": 3000,
+      "eventType": "BLANK_UPDATED",
+      "payload": {
+        "blankId": "thu-phu",
+        "previousValue": "",
+        "value": "Thành"
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001055",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000003",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 4,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:06.000Z",
+      "elapsedMs": 6000,
+      "eventType": "BLANK_UPDATED",
+      "payload": {
+        "blankId": "thu-phu",
+        "previousValue": "Thành",
+        "value": "Thành Mẫu"
+      }
+    }
+  ],
+  "actions": {
+    "lock": {
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "elapsedMs": 6000,
+      "clientTimestamp": "2026-12-14T08:00:06.000Z",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "lastAllocatedSequence": 4
+    },
+    "submit": null,
+    "pauses": []
+  },
+  "initialAnswer": {
+    "type": "Q5",
+    "responses": {
+      "thu-phu": "Thành Mẫu"
+    }
+  },
+  "initialConfidence": 3,
+  "finalAnswer": null,
+  "finalConfidence": null,
+  "expected": {
+    "initial_selection_count": 2,
+    "initial_revision_count": 1,
+    "final_revision_count": null,
+    "initial_confidence_change_count": 0,
+    "final_confidence_change_count": null,
+    "answer_changed": null,
+    "correctness_transition": null,
+    "quality_flags": [],
+    "metrics": {
+      "initial_first_action_ms": {
+        "value": 2000,
+        "status": "MEASURED",
+        "active": 2000
+      },
+      "initial_last_action_ms": {
+        "value": 5000,
+        "status": "MEASURED",
+        "active": 5000
+      },
+      "initial_commit_ms": {
+        "value": 5000,
+        "status": "MEASURED",
+        "active": 5000
+      },
+      "initial_last_to_lock_ms": {
+        "value": 0,
+        "status": "MEASURED",
+        "active": 0
+      },
+      "challenge_wait_ms": {
+        "value": null,
+        "status": "NOT_APPLICABLE",
+        "active": null
+      },
+      "lock_to_final_ms": {
+        "value": null,
+        "status": "NOT_APPLICABLE",
+        "active": null
+      },
+      "reconsideration_ms": {
+        "value": null,
+        "status": "NOT_APPLICABLE",
+        "active": null
+      },
+      "first_revision_ms": {
+        "value": null,
+        "status": "NOT_APPLICABLE",
+        "active": null
+      },
+      "last_revision_ms": {
+        "value": null,
+        "status": "NOT_APPLICABLE",
+        "active": null
+      },
+      "lock_to_last_revision_ms": {
+        "value": null,
+        "status": "NOT_APPLICABLE",
+        "active": null
+      },
+      "last_revision_to_submit_ms": {
+        "value": null,
+        "status": "NOT_APPLICABLE",
+        "active": null
+      },
+      "skip_ms": {
+        "value": null,
+        "status": "NOT_APPLICABLE",
+        "active": null
+      }
+    }
+  }
+}

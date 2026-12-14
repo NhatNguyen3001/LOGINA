@@ -1,0 +1,379 @@
+{
+  "name": "q4-replace-swap",
+  "description": "Q4 with a replace and a swap in INITIAL (2 revisions of 6 actions), then remove and place in RECONSIDERATION. Incorrect before and after.",
+  "questionId": "q4-process",
+  "attemptId": "sat_01JFSYNTHET1C0000000000002",
+  "assignmentId": "sca_01JFSYNTHET1C0000000000002",
+  "events": [
+    {
+      "eventId": "00000000-0000-4000-8000-000000001040",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000002",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 1,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:01.000Z",
+      "elapsedMs": 1000,
+      "eventType": "TASK_DISPLAYED",
+      "payload": {
+        "displayOrdinal": 1,
+        "evidenceLoadMs": 0,
+        "assetsFailed": 0
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001041",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000002",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 2,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:03.000Z",
+      "elapsedMs": 3000,
+      "eventType": "CARD_PLACED",
+      "payload": {
+        "cardId": "thu-gom",
+        "fromSlotId": null,
+        "toSlotId": "buoc-1",
+        "affectedCardIds": [],
+        "stateAfter": {
+          "buoc-1": "thu-gom",
+          "buoc-2": null,
+          "buoc-3": null,
+          "buoc-4": null
+        }
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001042",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000002",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 3,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:04.000Z",
+      "elapsedMs": 4000,
+      "eventType": "CARD_PLACED",
+      "payload": {
+        "cardId": "phan-loai",
+        "fromSlotId": null,
+        "toSlotId": "buoc-2",
+        "affectedCardIds": [],
+        "stateAfter": {
+          "buoc-1": "thu-gom",
+          "buoc-2": "phan-loai",
+          "buoc-3": null,
+          "buoc-4": null
+        }
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001043",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000002",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 4,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:05.000Z",
+      "elapsedMs": 5000,
+      "eventType": "CARD_PLACED",
+      "payload": {
+        "cardId": "lam-sach",
+        "fromSlotId": null,
+        "toSlotId": "buoc-3",
+        "affectedCardIds": [],
+        "stateAfter": {
+          "buoc-1": "thu-gom",
+          "buoc-2": "phan-loai",
+          "buoc-3": "lam-sach",
+          "buoc-4": null
+        }
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001044",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000002",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 5,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:06.000Z",
+      "elapsedMs": 6000,
+      "eventType": "CARD_PLACED",
+      "payload": {
+        "cardId": "dot-bo",
+        "fromSlotId": null,
+        "toSlotId": "buoc-4",
+        "affectedCardIds": [],
+        "stateAfter": {
+          "buoc-1": "thu-gom",
+          "buoc-2": "phan-loai",
+          "buoc-3": "lam-sach",
+          "buoc-4": "dot-bo"
+        }
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001045",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000002",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 6,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:08.000Z",
+      "elapsedMs": 8000,
+      "eventType": "CARD_REPLACED",
+      "payload": {
+        "cardId": "tai-che",
+        "fromSlotId": null,
+        "toSlotId": "buoc-4",
+        "affectedCardIds": [
+          "dot-bo"
+        ],
+        "stateAfter": {
+          "buoc-1": "thu-gom",
+          "buoc-2": "phan-loai",
+          "buoc-3": "lam-sach",
+          "buoc-4": "tai-che"
+        }
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001046",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000002",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 7,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:09.000Z",
+      "elapsedMs": 9000,
+      "eventType": "CARDS_SWAPPED",
+      "payload": {
+        "cardId": "thu-gom",
+        "fromSlotId": "buoc-1",
+        "toSlotId": "buoc-2",
+        "affectedCardIds": [
+          "phan-loai"
+        ],
+        "stateAfter": {
+          "buoc-1": "phan-loai",
+          "buoc-2": "thu-gom",
+          "buoc-3": "lam-sach",
+          "buoc-4": "tai-che"
+        }
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001047",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000002",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 8,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:10.000Z",
+      "elapsedMs": 10000,
+      "eventType": "CONFIDENCE_SELECTED",
+      "payload": {
+        "previousValue": null,
+        "value": 3
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001048",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000002",
+      "phase": "RECONSIDERATION",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 9,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:13.000Z",
+      "elapsedMs": 13000,
+      "eventType": "CHALLENGE_DISPLAYED",
+      "payload": {
+        "assignmentId": "sca_01JFSYNTHET1C0000000000002",
+        "displayOrdinal": 1
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001049",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000002",
+      "phase": "RECONSIDERATION",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 10,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:15.000Z",
+      "elapsedMs": 15000,
+      "eventType": "CARD_REMOVED",
+      "payload": {
+        "cardId": "lam-sach",
+        "fromSlotId": "buoc-3",
+        "toSlotId": null,
+        "affectedCardIds": [],
+        "stateAfter": {
+          "buoc-1": "phan-loai",
+          "buoc-2": "thu-gom",
+          "buoc-3": null,
+          "buoc-4": "tai-che"
+        }
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001050",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000002",
+      "phase": "RECONSIDERATION",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 11,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:17.000Z",
+      "elapsedMs": 17000,
+      "eventType": "CARD_PLACED",
+      "payload": {
+        "cardId": "dot-bo",
+        "fromSlotId": null,
+        "toSlotId": "buoc-3",
+        "affectedCardIds": [],
+        "stateAfter": {
+          "buoc-1": "phan-loai",
+          "buoc-2": "thu-gom",
+          "buoc-3": "dot-bo",
+          "buoc-4": "tai-che"
+        }
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001051",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000002",
+      "phase": "RECONSIDERATION",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 12,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:18.000Z",
+      "elapsedMs": 18000,
+      "eventType": "CONFIDENCE_SELECTED",
+      "payload": {
+        "previousValue": null,
+        "value": 3
+      }
+    }
+  ],
+  "actions": {
+    "lock": {
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "elapsedMs": 11000,
+      "clientTimestamp": "2026-12-14T08:00:11.000Z",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "lastAllocatedSequence": 8
+    },
+    "submit": {
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "elapsedMs": 20000,
+      "clientTimestamp": "2026-12-14T08:00:20.000Z",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "lastAllocatedSequence": 12
+    },
+    "pauses": []
+  },
+  "initialAnswer": {
+    "type": "Q4",
+    "placements": {
+      "buoc-1": "phan-loai",
+      "buoc-2": "thu-gom",
+      "buoc-3": "lam-sach",
+      "buoc-4": "tai-che"
+    }
+  },
+  "initialConfidence": 3,
+  "finalAnswer": {
+    "type": "Q4",
+    "placements": {
+      "buoc-1": "phan-loai",
+      "buoc-2": "thu-gom",
+      "buoc-3": "dot-bo",
+      "buoc-4": "tai-che"
+    }
+  },
+  "finalConfidence": 3,
+  "expected": {
+    "initial_selection_count": 6,
+    "initial_revision_count": 2,
+    "final_revision_count": 2,
+    "initial_confidence_change_count": 0,
+    "final_confidence_change_count": 0,
+    "answer_changed": true,
+    "correctness_transition": "I_TO_I",
+    "quality_flags": [],
+    "metrics": {
+      "initial_first_action_ms": {
+        "value": 2000,
+        "status": "MEASURED",
+        "active": 2000
+      },
+      "initial_last_action_ms": {
+        "value": 8000,
+        "status": "MEASURED",
+        "active": 8000
+      },
+      "initial_commit_ms": {
+        "value": 10000,
+        "status": "MEASURED",
+        "active": 10000
+      },
+      "initial_last_to_lock_ms": {
+        "value": 2000,
+        "status": "MEASURED",
+        "active": 2000
+      },
+      "challenge_wait_ms": {
+        "value": 2000,
+        "status": "MEASURED",
+        "active": 2000
+      },
+      "lock_to_final_ms": {
+        "value": 9000,
+        "status": "MEASURED",
+        "active": 9000
+      },
+      "reconsideration_ms": {
+        "value": 7000,
+        "status": "MEASURED",
+        "active": 7000
+      },
+      "first_revision_ms": {
+        "value": 2000,
+        "status": "MEASURED",
+        "active": 2000
+      },
+      "last_revision_ms": {
+        "value": 4000,
+        "status": "MEASURED",
+        "active": 4000
+      },
+      "lock_to_last_revision_ms": {
+        "value": 6000,
+        "status": "MEASURED",
+        "active": 6000
+      },
+      "last_revision_to_submit_ms": {
+        "value": 3000,
+        "status": "MEASURED",
+        "active": 3000
+      },
+      "skip_ms": {
+        "value": null,
+        "status": "NOT_APPLICABLE",
+        "active": null
+      }
+    }
+  }
+}

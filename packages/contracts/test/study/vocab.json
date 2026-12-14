@@ -1,0 +1,27 @@
+{
+  "apiPaths": [
+    "/api/v1/study/about",
+    "/api/v1/study/completion",
+    "/api/v1/study/consent/final",
+    "/api/v1/study/consent/forms",
+    "/api/v1/study/debrief",
+    "/api/v1/study/debrief/acknowledge",
+    "/api/v1/study/evaluations/current",
+    "/api/v1/study/evaluations/current/draft",
+    "/api/v1/study/events/batch",
+    "/api/v1/study/information",
+    "/api/v1/study/session",
+    "/api/v1/study/session/code",
+    "/api/v1/study/session/exit",
+    "/api/v1/study/session/pause",
+    "/api/v1/study/session/resume",
+    "/api/v1/study/session/start",
+    "/api/v1/study/sessions",
+    "/api/v1/study/tasks/current",
+    "/api/v1/study/tasks/current/challenge",
+    "/api/v1/study/tasks/current/draft",
+    "/api/v1/study/tasks/current/lock",
+    "/api/v1/study/tasks/current/skip",
+    "/api/v1/study/tasks/current/submit"
+  ]
+}

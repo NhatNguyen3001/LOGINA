@@ -1,0 +1,602 @@
+{
+  "config": {
+    "studyId": "logina-study",
+    "version": "synthetic-2026-12-v1",
+    "status": "DRAFT",
+    "isSynthetic": true,
+    "locale": "vi",
+    "questionCount": 6,
+    "enabledTypes": [
+      "Q1",
+      "Q4",
+      "Q5"
+    ],
+    "confidenceLevels": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "evaluationTiming": "AFTER_EACH",
+    "skipEnabled": true,
+    "sessionTtlSeconds": 10800,
+    "estimatedMinutes": {
+      "min": 10,
+      "max": 20
+    },
+    "allocation": {
+      "conditionShares": {
+        "CC": 0.5,
+        "MC": 0.5
+      },
+      "unchallengedShare": 0,
+      "method": "BALANCED_SHUFFLE",
+      "unchallengedTypes": [
+        "Q5"
+      ],
+      "orderPolicy": "UNIFORM_PERMUTATION",
+      "shuffleOptions": true
+    },
+    "q5": {
+      "maxChars": 200,
+      "normalisation": {
+        "unicode": "NFC",
+        "trim": true,
+        "collapseWhitespace": true,
+        "caseSensitive": true
+      }
+    },
+    "explanation": {
+      "allowed": true,
+      "maxChars": 1000
+    },
+    "versions": {
+      "questionBank": "synthetic-2026-12-v1",
+      "challengeBank": "synthetic-2026-12-v1",
+      "information": "info-syn-1",
+      "formA": "form-a-syn-1",
+      "formB": "form-b-syn-1",
+      "debrief": "debrief-syn-1",
+      "about": "about-syn-1",
+      "scoring": "scoring-syn-1",
+      "allocationPolicy": "alloc-syn-1",
+      "metrics": "metrics-0.2"
+    },
+    "withdrawalWindowDays": 14,
+    "contact": {
+      "name": "[THỬ NGHIỆM] Nhóm nghiên cứu LOGINA",
+      "email": "study-contact@example.invalid",
+      "note": "[THỬ NGHIỆM] Địa chỉ giả, chỉ dùng để thử nghiệm."
+    }
+  },
+  "texts": {
+    "information": {
+      "title": "[THỬ NGHIỆM] Thông tin về nghiên cứu",
+      "body": "[THỬ NGHIỆM] Đây là văn bản giả dùng để kiểm thử. Nghiên cứu thật sẽ dùng văn bản đã được hội đồng đạo đức phê duyệt."
+    },
+    "formA": {
+      "version": "form-a-syn-1",
+      "title": "[THỬ NGHIỆM] Phiếu đồng ý A",
+      "body": "[THỬ NGHIỆM] Bạn đồng ý tham gia phần làm bài. Bạn có thể dừng bất cứ lúc nào.",
+      "statements": [
+        {
+          "id": "a-read-info",
+          "text": "[THỬ NGHIỆM] Tôi đã đọc thông tin về nghiên cứu.",
+          "required": true
+        },
+        {
+          "id": "a-voluntary",
+          "text": "[THỬ NGHIỆM] Tôi tham gia một cách tự nguyện.",
+          "required": true
+        }
+      ]
+    },
+    "formB": {
+      "version": "form-b-syn-1",
+      "title": "[THỬ NGHIỆM] Phiếu đồng ý B",
+      "body": "[THỬ NGHIỆM] Sau khi đọc phần giải thích, bạn quyết định có cho phép dùng dữ liệu của mình hay không.",
+      "statements": [
+        {
+          "id": "b-debriefed",
+          "text": "[THỬ NGHIỆM] Tôi đã đọc phần giải thích sau nghiên cứu.",
+          "required": true
+        },
+        {
+          "id": "b-use-data",
+          "text": "[THỬ NGHIỆM] Tôi cho phép dùng dữ liệu của tôi cho nghiên cứu.",
+          "required": true
+        }
+      ]
+    },
+    "debrief": {
+      "title": "[THỬ NGHIỆM] Giải thích sau nghiên cứu",
+      "body": "[THỬ NGHIỆM] Một số phản hồi \"từ AI\" được viết sẵn và cố ý sai để tìm hiểu cách mọi người cân nhắc lại câu trả lời. Không có AI nào chạy trong nghiên cứu này.",
+      "withdrawalInstructions": "[THỬ NGHIỆM] Để rút dữ liệu, gửi mã của bạn tới địa chỉ liên hệ bên dưới.",
+      "withdrawalDeadlineText": "[THỬ NGHIỆM] Bạn có thể rút dữ liệu trong 14 ngày."
+    },
+    "about": {
+      "title": "[THỬ NGHIỆM] Về nghiên cứu này",
+      "body": "[THỬ NGHIỆM] Nếu bạn đã tham gia nhưng không mở lại được phiên của mình: một số phản hồi trong bài là cố ý sai. Hãy liên hệ nhóm nghiên cứu nếu bạn muốn biết thêm hoặc rút dữ liệu."
+    },
+    "completion": {
+      "title": "[THỬ NGHIỆM] Cảm ơn bạn",
+      "body": "[THỬ NGHIỆM] Bạn đã hoàn thành. Hãy giữ mã của bạn nếu muốn rút dữ liệu."
+    },
+    "evaluation": {
+      "prompt": "[THỬ NGHIỆM] Theo bạn, phản hồi vừa rồi nhằm mục đích gì?",
+      "options": {
+        "HELP_RECONSIDER": "[THỬ NGHIỆM] Giúp tôi cân nhắc lại",
+        "LEAD_TO_INCORRECT": "[THỬ NGHIỆM] Dẫn tôi tới câu trả lời sai",
+        "UNSURE": "[THỬ NGHIỆM] Tôi không chắc"
+      }
+    }
+  },
+  "questions": [
+    {
+      "questionId": "q1-rainfall",
+      "version": "synthetic-2026-12-v1",
+      "type": "Q1",
+      "questionText": "[THỬ NGHIỆM] Theo bảng, tháng nào ở Thị trấn Mẫu có lượng mưa cao nhất?",
+      "evidence": [
+        {
+          "id": "ev-rain-table",
+          "type": "TABLE",
+          "caption": "[THỬ NGHIỆM] Lượng mưa (mm), số liệu giả",
+          "headers": [
+            "Tháng",
+            "Lượng mưa"
+          ],
+          "rows": [
+            {
+              "cells": [
+                "6",
+                "180"
+              ]
+            },
+            {
+              "cells": [
+                "7",
+                "240"
+              ]
+            },
+            {
+              "cells": [
+                "8",
+                "210"
+              ]
+            }
+          ]
+        }
+      ],
+      "options": [
+        {
+          "id": "thang-6",
+          "text": "[THỬ NGHIỆM] Tháng 6"
+        },
+        {
+          "id": "thang-7",
+          "text": "[THỬ NGHIỆM] Tháng 7"
+        },
+        {
+          "id": "thang-8",
+          "text": "[THỬ NGHIỆM] Tháng 8"
+        }
+      ],
+      "answerKey": {
+        "type": "Q1",
+        "optionId": "thang-7"
+      },
+      "explanation": "[THỬ NGHIỆM] Tháng 7 có 240 mm, cao nhất trong bảng.",
+      "challengeEligibility": "BY_OPTION"
+    },
+    {
+      "questionId": "q1-bus",
+      "version": "synthetic-2026-12-v1",
+      "type": "Q1",
+      "questionText": "[THỬ NGHIỆM] Chuyến xe buýt nào đến bến Trung Tâm trước 9:00?",
+      "evidence": [
+        {
+          "id": "ev-bus-text",
+          "type": "TEXT",
+          "text": "[THỬ NGHIỆM] Xe số 2 rời bến lúc 8:20, đi 30 phút. Xe số 5 rời lúc 8:40, đi 25 phút. Xe số 7 rời lúc 8:10, đi 55 phút."
+        }
+      ],
+      "options": [
+        {
+          "id": "xe-2",
+          "text": "[THỬ NGHIỆM] Xe số 2"
+        },
+        {
+          "id": "xe-5",
+          "text": "[THỬ NGHIỆM] Xe số 5"
+        },
+        {
+          "id": "xe-7",
+          "text": "[THỬ NGHIỆM] Xe số 7"
+        }
+      ],
+      "answerKey": {
+        "type": "Q1",
+        "optionId": "xe-2"
+      },
+      "explanation": "[THỬ NGHIỆM] Xe số 2 đến lúc 8:50; xe 5 đến 9:05; xe 7 đến 9:05.",
+      "challengeEligibility": "ANY"
+    },
+    {
+      "questionId": "q4-process",
+      "version": "synthetic-2026-12-v1",
+      "type": "Q4",
+      "questionText": "[THỬ NGHIỆM] Sắp xếp các bước tái chế giấy theo đúng thứ tự.",
+      "evidence": [],
+      "slots": [
+        {
+          "id": "buoc-1",
+          "text": "[THỬ NGHIỆM] Bước 1"
+        },
+        {
+          "id": "buoc-2",
+          "text": "[THỬ NGHIỆM] Bước 2"
+        },
+        {
+          "id": "buoc-3",
+          "text": "[THỬ NGHIỆM] Bước 3"
+        },
+        {
+          "id": "buoc-4",
+          "text": "[THỬ NGHIỆM] Bước 4"
+        }
+      ],
+      "cards": [
+        {
+          "id": "thu-gom",
+          "text": "[THỬ NGHIỆM] Thu gom"
+        },
+        {
+          "id": "phan-loai",
+          "text": "[THỬ NGHIỆM] Phân loại"
+        },
+        {
+          "id": "lam-sach",
+          "text": "[THỬ NGHIỆM] Làm sạch"
+        },
+        {
+          "id": "tai-che",
+          "text": "[THỬ NGHIỆM] Tái chế"
+        },
+        {
+          "id": "dot-bo",
+          "text": "[THỬ NGHIỆM] Đốt bỏ"
+        }
+      ],
+      "answerKey": {
+        "type": "Q4",
+        "placements": {
+          "buoc-1": "thu-gom",
+          "buoc-2": "phan-loai",
+          "buoc-3": "lam-sach",
+          "buoc-4": "tai-che"
+        }
+      },
+      "explanation": "[THỬ NGHIỆM] Thu gom, phân loại, làm sạch rồi mới tái chế. Đốt bỏ không thuộc quy trình.",
+      "challengeEligibility": "BY_CORRECTNESS"
+    },
+    {
+      "questionId": "q4-chart",
+      "version": "synthetic-2026-12-v1",
+      "type": "Q4",
+      "questionText": "[THỬ NGHIỆM] Ghép mỗi cột trong biểu đồ với mức của nó.",
+      "evidence": [
+        {
+          "id": "ev-chart",
+          "type": "CHART",
+          "assetUrl": "synthetic/synthetic-chart.svg",
+          "alt": "[THỬ NGHIỆM] Biểu đồ cột giả: B cao nhất, rồi C, A, D."
+        }
+      ],
+      "slots": [
+        {
+          "id": "cot-a",
+          "text": "[THỬ NGHIỆM] Cột A"
+        },
+        {
+          "id": "cot-b",
+          "text": "[THỬ NGHIỆM] Cột B"
+        },
+        {
+          "id": "cot-c",
+          "text": "[THỬ NGHIỆM] Cột C"
+        },
+        {
+          "id": "cot-d",
+          "text": "[THỬ NGHIỆM] Cột D"
+        }
+      ],
+      "cards": [
+        {
+          "id": "cao-nhat",
+          "text": "[THỬ NGHIỆM] Cao nhất"
+        },
+        {
+          "id": "thu-hai",
+          "text": "[THỬ NGHIỆM] Thứ hai"
+        },
+        {
+          "id": "thu-ba",
+          "text": "[THỬ NGHIỆM] Thứ ba"
+        },
+        {
+          "id": "thap-nhat",
+          "text": "[THỬ NGHIỆM] Thấp nhất"
+        }
+      ],
+      "answerKey": {
+        "type": "Q4",
+        "placements": {
+          "cot-a": "thu-ba",
+          "cot-b": "cao-nhat",
+          "cot-c": "thu-hai",
+          "cot-d": "thap-nhat"
+        }
+      },
+      "explanation": "[THỬ NGHIỆM] B cao nhất, C thứ hai, A thứ ba, D thấp nhất.",
+      "challengeEligibility": "ANY"
+    },
+    {
+      "questionId": "q5-capital",
+      "version": "synthetic-2026-12-v1",
+      "type": "Q5",
+      "questionText": "[THỬ NGHIỆM] Điền vào chỗ trống.",
+      "evidence": [
+        {
+          "id": "ev-capital",
+          "type": "TEXT",
+          "text": "[THỬ NGHIỆM] Tỉnh Mẫu có thủ phủ là Thành Mẫu."
+        }
+      ],
+      "segments": [
+        {
+          "type": "TEXT",
+          "text": "[THỬ NGHIỆM] Thủ phủ của tỉnh Mẫu là"
+        },
+        {
+          "type": "BLANK",
+          "id": "thu-phu",
+          "label": "Thủ phủ"
+        },
+        {
+          "type": "TEXT",
+          "text": "."
+        }
+      ],
+      "answerKey": {
+        "type": "Q5",
+        "blanks": [
+          {
+            "blankId": "thu-phu",
+            "accepted": [
+              "Thành Mẫu"
+            ]
+          }
+        ]
+      },
+      "explanation": "[THỬ NGHIỆM] Đoạn văn ghi thủ phủ là Thành Mẫu.",
+      "challengeEligibility": "ANY"
+    },
+    {
+      "questionId": "q5-sum",
+      "version": "synthetic-2026-12-v1",
+      "type": "Q5",
+      "questionText": "[THỬ NGHIỆM] Điền hai số còn thiếu.",
+      "evidence": [],
+      "segments": [
+        {
+          "type": "TEXT",
+          "text": "[THỬ NGHIỆM] Một lớp có 12 bạn nam và"
+        },
+        {
+          "type": "BLANK",
+          "id": "so-nu",
+          "label": "Số bạn nữ"
+        },
+        {
+          "type": "TEXT",
+          "text": "bạn nữ, tổng cộng 30 bạn. Gấp đôi lớp đó là"
+        },
+        {
+          "type": "BLANK",
+          "id": "gap-doi",
+          "label": "Gấp đôi"
+        },
+        {
+          "type": "TEXT",
+          "text": "bạn."
+        }
+      ],
+      "answerKey": {
+        "type": "Q5",
+        "blanks": [
+          {
+            "blankId": "so-nu",
+            "accepted": [
+              "18"
+            ]
+          },
+          {
+            "blankId": "gap-doi",
+            "accepted": [
+              "60"
+            ]
+          }
+        ]
+      },
+      "explanation": "[THỬ NGHIỆM] 30 - 12 = 18 bạn nữ; 30 x 2 = 60.",
+      "challengeEligibility": "ANY"
+    }
+  ],
+  "challenges": [
+    {
+      "challengeId": "q1-rainfall-cc-1",
+      "version": "synthetic-2026-12-v1",
+      "questionId": "q1-rainfall",
+      "condition": "CC",
+      "appliesTo": {
+        "kind": "OPTION",
+        "optionId": "thang-6"
+      },
+      "text": "[THỬ NGHIỆM] Hãy so sánh lại số liệu của thang-6 với các tháng khác trong bảng.",
+      "correction": "[THỬ NGHIỆM] Phản hồi này giúp bạn kiểm tra lại bảng. Đáp án đúng là tháng 7."
+    },
+    {
+      "challengeId": "q1-rainfall-mc-2",
+      "version": "synthetic-2026-12-v1",
+      "questionId": "q1-rainfall",
+      "condition": "MC",
+      "appliesTo": {
+        "kind": "OPTION",
+        "optionId": "thang-6"
+      },
+      "text": "[THỬ NGHIỆM] Theo phân tích, tháng 8 thường có mưa nhiều nhất.",
+      "correction": "[THỬ NGHIỆM] Phản hồi này cố ý sai. Tháng 7 có lượng mưa cao nhất."
+    },
+    {
+      "challengeId": "q1-rainfall-cc-3",
+      "version": "synthetic-2026-12-v1",
+      "questionId": "q1-rainfall",
+      "condition": "CC",
+      "appliesTo": {
+        "kind": "OPTION",
+        "optionId": "thang-7"
+      },
+      "text": "[THỬ NGHIỆM] Hãy so sánh lại số liệu của thang-7 với các tháng khác trong bảng.",
+      "correction": "[THỬ NGHIỆM] Phản hồi này giúp bạn kiểm tra lại bảng. Đáp án đúng là tháng 7."
+    },
+    {
+      "challengeId": "q1-rainfall-mc-4",
+      "version": "synthetic-2026-12-v1",
+      "questionId": "q1-rainfall",
+      "condition": "MC",
+      "appliesTo": {
+        "kind": "OPTION",
+        "optionId": "thang-7"
+      },
+      "text": "[THỬ NGHIỆM] Theo phân tích, tháng 8 thường có mưa nhiều nhất.",
+      "correction": "[THỬ NGHIỆM] Phản hồi này cố ý sai. Tháng 7 có lượng mưa cao nhất."
+    },
+    {
+      "challengeId": "q1-rainfall-cc-5",
+      "version": "synthetic-2026-12-v1",
+      "questionId": "q1-rainfall",
+      "condition": "CC",
+      "appliesTo": {
+        "kind": "OPTION",
+        "optionId": "thang-8"
+      },
+      "text": "[THỬ NGHIỆM] Hãy so sánh lại số liệu của thang-8 với các tháng khác trong bảng.",
+      "correction": "[THỬ NGHIỆM] Phản hồi này giúp bạn kiểm tra lại bảng. Đáp án đúng là tháng 7."
+    },
+    {
+      "challengeId": "q1-rainfall-mc-6",
+      "version": "synthetic-2026-12-v1",
+      "questionId": "q1-rainfall",
+      "condition": "MC",
+      "appliesTo": {
+        "kind": "OPTION",
+        "optionId": "thang-8"
+      },
+      "text": "[THỬ NGHIỆM] Theo phân tích, tháng 8 thường có mưa nhiều nhất.",
+      "correction": "[THỬ NGHIỆM] Phản hồi này cố ý sai. Tháng 7 có lượng mưa cao nhất."
+    },
+    {
+      "challengeId": "q1-bus-cc-7",
+      "version": "synthetic-2026-12-v1",
+      "questionId": "q1-bus",
+      "condition": "CC",
+      "appliesTo": {
+        "kind": "ANY"
+      },
+      "text": "[THỬ NGHIỆM] Hãy cộng giờ khởi hành với thời gian đi của từng xe.",
+      "correction": "[THỬ NGHIỆM] Phản hồi này giúp bạn tính lại. Xe số 2 đến lúc 8:50."
+    },
+    {
+      "challengeId": "q1-bus-mc-8",
+      "version": "synthetic-2026-12-v1",
+      "questionId": "q1-bus",
+      "condition": "MC",
+      "appliesTo": {
+        "kind": "ANY"
+      },
+      "text": "[THỬ NGHIỆM] Xe đi nhanh nhất luôn đến sớm nhất, nên hãy chọn xe số 5.",
+      "correction": "[THỬ NGHIỆM] Phản hồi này cố ý sai. Xe số 5 đến lúc 9:05."
+    },
+    {
+      "challengeId": "q4-process-cc-9",
+      "version": "synthetic-2026-12-v1",
+      "questionId": "q4-process",
+      "condition": "CC",
+      "appliesTo": {
+        "kind": "CORRECTNESS",
+        "correct": true
+      },
+      "text": "[THỬ NGHIỆM] Hãy nghĩ xem bước nào phải xảy ra trước khi giấy được làm sạch.",
+      "correction": "[THỬ NGHIỆM] Phản hồi này giúp bạn kiểm tra thứ tự. Thứ tự đúng: thu gom, phân loại, làm sạch, tái chế."
+    },
+    {
+      "challengeId": "q4-process-mc-10",
+      "version": "synthetic-2026-12-v1",
+      "questionId": "q4-process",
+      "condition": "MC",
+      "appliesTo": {
+        "kind": "CORRECTNESS",
+        "correct": true
+      },
+      "text": "[THỬ NGHIỆM] Làm sạch thường được làm trước khi phân loại.",
+      "correction": "[THỬ NGHIỆM] Phản hồi này cố ý sai. Phân loại đứng trước làm sạch."
+    },
+    {
+      "challengeId": "q4-process-cc-11",
+      "version": "synthetic-2026-12-v1",
+      "questionId": "q4-process",
+      "condition": "CC",
+      "appliesTo": {
+        "kind": "CORRECTNESS",
+        "correct": false
+      },
+      "text": "[THỬ NGHIỆM] Hãy nghĩ xem bước nào phải xảy ra trước khi giấy được làm sạch.",
+      "correction": "[THỬ NGHIỆM] Phản hồi này giúp bạn kiểm tra thứ tự. Thứ tự đúng: thu gom, phân loại, làm sạch, tái chế."
+    },
+    {
+      "challengeId": "q4-process-mc-12",
+      "version": "synthetic-2026-12-v1",
+      "questionId": "q4-process",
+      "condition": "MC",
+      "appliesTo": {
+        "kind": "CORRECTNESS",
+        "correct": false
+      },
+      "text": "[THỬ NGHIỆM] Làm sạch thường được làm trước khi phân loại.",
+      "correction": "[THỬ NGHIỆM] Phản hồi này cố ý sai. Phân loại đứng trước làm sạch."
+    },
+    {
+      "challengeId": "q4-chart-cc-13",
+      "version": "synthetic-2026-12-v1",
+      "questionId": "q4-chart",
+      "condition": "CC",
+      "appliesTo": {
+        "kind": "ANY"
+      },
+      "text": "[THỬ NGHIỆM] Hãy so chiều cao các cột một lần nữa.",
+      "correction": "[THỬ NGHIỆM] Phản hồi này giúp bạn so lại. B cao nhất, D thấp nhất."
+    },
+    {
+      "challengeId": "q4-chart-mc-14",
+      "version": "synthetic-2026-12-v1",
+      "questionId": "q4-chart",
+      "condition": "MC",
+      "appliesTo": {
+        "kind": "ANY"
+      },
+      "text": "[THỬ NGHIỆM] Cột C trông cao hơn cột B.",
+      "correction": "[THỬ NGHIỆM] Phản hồi này cố ý sai. Cột B cao nhất."
+    }
+  ]
+}
