@@ -50,9 +50,6 @@ export type EvaluationTiming = z.infer<typeof EvaluationTiming>;
 export const ClientPhase = z.enum(['INITIAL', 'RECONSIDERATION', 'EVALUATION', 'SESSION']);
 export type ClientPhase = z.infer<typeof ClientPhase>;
 
-/** Server-only. Never in a participant DTO, URL, log line or client event. */
-export const Condition = z.enum(['CC', 'MC', 'NONE']);
-export type Condition = z.infer<typeof Condition>;
 
 export const ExposureStatus = z.enum(['NOT_ASSIGNED', 'ASSIGNED_NOT_DELIVERED', 'DELIVERED_NOT_DISPLAYED', 'DISPLAYED']);
 export type ExposureStatus = z.infer<typeof ExposureStatus>;

@@ -23,7 +23,9 @@ import {
   StudyInformation,
   TaskRes,
 } from '../../src/study/index.js';
-import { StudyBundle } from '../../src/study/server.js';
+import * as studyPublic from '../../src/study/index.js';
+import * as studyServer from '../../src/study/server.js';
+import { EvaluationResponse, ExportManifest, StudyBundle } from '../../src/study/server.js';
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
 
@@ -134,5 +136,61 @@ describe('study contracts', () => {
     const bundle: unknown = JSON.parse(readFileSync(here('../../../../tools/study/fixtures/study.synthetic.json'), 'utf8'));
     const result = StudyBundle.safeParse(bundle);
     expect(result.success, result.error?.message).toBe(true);
+  });
+});
+
+describe('study contracts 0.3.0', () => {
+  const manifest = {
+    exportId: 'sex_01JFSYNTHET1C0000000000001',
+    request: {
+      studyId: 'study-synthetic',
+      studyVersion: 'synthetic-2026-12-v1',
+      cutoff: '2026-12-14T00:00:00.000Z',
+      recipientClass: 'CUSTODIAN',
+      recipients: ['custodian'],
+      files: ['manifest.json', 'session_summary.csv'],
+      synthetic: true,
+    },
+    readTime: '2026-12-14T00:00:00.000Z',
+    maxWithdrawalSeq: 0,
+    schemaVersion: 'v1',
+    metricVersion: 'v1',
+    contentVersions: { config: 'synthetic-2026-12-v1' },
+    counts: { 'manifest.json': 1, 'session_summary.csv': 3 },
+    sha256: { 'manifest.json': 'a'.repeat(64), 'session_summary.csv': 'b'.repeat(64) },
+    excluded: { notEnded: 0, formBNotAccepted: 0, withdrawn: 0, synthetic: 0, windowOpen: 0 },
+    generatedAt: '2026-12-14T00:00:01.000Z',
+    publishedAt: null,
+  };
+
+  it('L-1.6 ExportManifest accepts counts and hashes for only the requested files', () => {
+    const result = ExportManifest.safeParse(manifest);
+    expect(result.success, result.error?.message).toBe(true);
+    expect(ExportManifest.safeParse({ ...manifest, counts: { 'not-a-file.csv': 1 } }).success).toBe(false);
+  });
+
+  it('L-1.7 Condition is only in the server entry', () => {
+    expect('Condition' in studyPublic).toBe(false);
+    expect('Condition' in studyServer).toBe(true);
+  });
+
+  it('L-1.8 EvaluationResponse follows the same decision rule as SubmitEvaluationReq', () => {
+    const base = {
+      attemptId: studyExamples.evaluation.evaluation.attemptId,
+      actionTime: {
+        clockSegmentId: '00000000-0000-4000-8000-000000000901',
+        elapsedMs: 16000,
+        clientTimestamp: '2026-12-14T08:00:16.000Z',
+        sequenceEpochId: '00000000-0000-4000-8000-000000000900',
+        lastAllocatedSequence: 7,
+      },
+      decidedAt: '2026-12-14T00:00:00.000Z',
+    };
+    const ok = (r: object) => EvaluationResponse.safeParse({ ...base, ...r });
+    expect(ok({ decision: 'SUBMITTED', intent: 'HELP_RECONSIDER', explanation: null }).success).toBe(true);
+    expect(ok({ decision: 'SKIPPED', intent: null, explanation: null }).success).toBe(true);
+    expect(ok({ decision: 'SUBMITTED', intent: null, explanation: null }).success).toBe(false);
+    expect(ok({ decision: 'SKIPPED', intent: 'HELP_RECONSIDER', explanation: null }).success).toBe(false);
+    expect(ok({ decision: 'SKIPPED', intent: null, explanation: 'why' }).success).toBe(false);
   });
 });

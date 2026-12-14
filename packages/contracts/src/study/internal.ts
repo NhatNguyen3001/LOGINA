@@ -1,7 +1,11 @@
 import { z } from 'zod';
-import { AttemptOutcome, AttemptPhase, Condition, EndReason, EvaluationTiming, Intent, QuestionType, Stage, SessionStatus } from './enums.js';
+import { AttemptOutcome, AttemptPhase, EndReason, EvaluationTiming, Intent, QuestionType, Stage, SessionStatus } from './enums.js';
 import { ClientActionTime } from './events.js';
 import { AssignmentId, AttemptId, CommitId, ContentId, IsoTime, LIMITS, ServerEventId, SessionId, Version } from './primitives.js';
+
+/** Server-only (here, not in enums.ts, so the browser entry cannot export it). Never in a participant DTO, URL, log line or client event. */
+export const Condition = z.enum(['CC', 'MC', 'NONE']);
+export type Condition = z.infer<typeof Condition>;
 import { Answer, Choice, Contact, Evidence, FormDocument, Q5Segment } from './public.js';
 
 /**
@@ -211,7 +215,8 @@ export const EvaluationResponse = z
     actionTime: ClientActionTime,
     decidedAt: IsoTime,
   })
-  .strict();
+  .strict()
+  .refine((r) => (r.decision === 'SUBMITTED' ? r.intent !== null : r.intent === null && r.explanation === null), 'SUBMITTED needs an intent; SKIPPED has none');
 export type EvaluationResponse = z.infer<typeof EvaluationResponse>;
 
 // ---------- server events ----------
