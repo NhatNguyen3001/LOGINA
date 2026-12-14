@@ -27,6 +27,7 @@
     "@logina/contracts": "workspace:^",
     "@logina/db": "workspace:^",
     "@logina/domain": "workspace:^",
+    "@logina/test-utils": "workspace:^",
     "@types/node": "22",
     "@types/pdfkit": "^0.17.7",
     "eslint": "^10.14.0",
