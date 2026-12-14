@@ -130,3 +130,47 @@ export async function anonClient(config: LiveConfig, env: Env = process.env): Pr
     throw cause;
   }
 }
+
+export interface StudyLiveConfig {
+  projectId: string;
+  databaseId: string;
+  identityDatabaseId: string;
+  bucket: string;
+  webApiKey: string;
+  kmsKey: string;
+  /** base64 values, filled by loadStudyTestEnv() from Secret Manager */
+  codeHmacSecret: string;
+  exportHmacSecret: string;
+}
+
+const STUDY_PROJECTS = ['logina-research'];
+
+/**
+ * Research Mode test resources. No defaults: every value comes from the repo root `.env.study`
+ * (the lead's CLOUD-SETUP 1.8 values). Anything outside the test allowlist throws before any network call.
+ */
+export function studyLiveConfig(env: Env = process.env): StudyLiveConfig {
+  const need = (name: string) => {
+    const v = env[name];
+    if (!v) throw new Error(`${name} is not set. Use the values the lead sent (CLOUD-SETUP 1.8).`);
+    return v;
+  };
+  const cfg = {
+    projectId: need('STUDY_TEST_PROJECT_ID'),
+    databaseId: need('STUDY_TEST_DATABASE_ID'),
+    identityDatabaseId: need('STUDY_TEST_IDENTITY_DATABASE_ID'),
+    bucket: need('STUDY_TEST_BUCKET'),
+    webApiKey: need('STUDY_TEST_WEB_API_KEY'),
+    kmsKey: need('STUDY_TEST_KMS_KEY'),
+    codeHmacSecret: need('STUDY_TEST_CODE_HMAC_SECRET'),
+    exportHmacSecret: need('STUDY_TEST_EXPORT_HMAC_SECRET'),
+  };
+  if (!STUDY_PROJECTS.includes(cfg.projectId)) throw new Error(`Study tests run only on ${STUDY_PROJECTS.join(', ')}, not ${cfg.projectId}.`);
+  if (!cfg.databaseId.startsWith('study-test')) throw new Error(`Study tests run only on study-test databases, not ${cfg.databaseId}.`);
+  if (!cfg.identityDatabaseId.startsWith('study-identity-test')) {
+    throw new Error(`Study tests run only on study-identity-test databases, not ${cfg.identityDatabaseId}.`);
+  }
+  if (cfg.bucket !== 'logina-research-test') throw new Error(`Study tests run only on the logina-research-test bucket, not ${cfg.bucket}.`);
+  if (!cfg.kmsKey.includes('/keyRings/study-test/')) throw new Error(`Study tests use only the study-test key ring, not ${cfg.kmsKey}.`);
+  return cfg;
+}

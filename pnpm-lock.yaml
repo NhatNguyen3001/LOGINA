@@ -23,6 +23,9 @@ importers:
       '@logina/domain':
         specifier: workspace:^
         version: link:packages/domain
+      '@logina/test-utils':
+        specifier: workspace:^
+        version: link:packages/test-utils
       '@types/node':
         specifier: '22'
         version: 22.20.5
