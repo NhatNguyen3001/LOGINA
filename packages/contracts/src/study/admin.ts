@@ -49,8 +49,9 @@ export const ExportManifest = z
     schemaVersion: Version,
     metricVersion: Version,
     contentVersions: z.record(z.string(), Version),
-    counts: z.record(ExportFile, z.number().int().nonnegative()),
-    sha256: z.record(ExportFile, z.string().regex(/^[0-9a-f]{64}$/)),
+    /** Only the requested files: zod 4 makes an enum-keyed z.record require every key, so these are partial. */
+    counts: z.partialRecord(ExportFile, z.number().int().nonnegative()),
+    sha256: z.partialRecord(ExportFile, z.string().regex(/^[0-9a-f]{64}$/)),
     excluded: z.object({ notEnded: z.number().int(), formBNotAccepted: z.number().int(), withdrawn: z.number().int(), synthetic: z.number().int(), windowOpen: z.number().int() }).strict(),
     generatedAt: IsoTime,
     publishedAt: IsoTime.nullable(),
