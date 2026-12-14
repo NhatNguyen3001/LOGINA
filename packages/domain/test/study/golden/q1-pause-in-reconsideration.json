@@ -1,0 +1,334 @@
+{
+  "name": "q1-pause-in-reconsideration",
+  "description": "Main trace with a pause from 19500 to 20500 in the same segment. Values unchanged; `active` subtracts the 1000 ms pause from intervals that contain it.",
+  "questionId": "q1-rainfall",
+  "attemptId": "sat_01JFSYNTHET1C0000000000001",
+  "assignmentId": "sca_01JFSYNTHET1C0000000000001",
+  "events": [
+    {
+      "eventId": "00000000-0000-4000-8000-000000001027",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000001",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 1,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:01.000Z",
+      "elapsedMs": 1000,
+      "eventType": "TASK_DISPLAYED",
+      "payload": {
+        "displayOrdinal": 1,
+        "evidenceLoadMs": 40,
+        "assetsFailed": 0
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001028",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000001",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 2,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:04.000Z",
+      "elapsedMs": 4000,
+      "eventType": "ANSWER_SELECTED",
+      "payload": {
+        "previousOptionId": null,
+        "optionId": "thang-6"
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001029",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000001",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 3,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:06.000Z",
+      "elapsedMs": 6000,
+      "eventType": "ANSWER_SELECTED",
+      "payload": {
+        "previousOptionId": "thang-6",
+        "optionId": "thang-7"
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001030",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000001",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 4,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:09.000Z",
+      "elapsedMs": 9000,
+      "eventType": "ANSWER_SELECTED",
+      "payload": {
+        "previousOptionId": "thang-7",
+        "optionId": "thang-8"
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001031",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000001",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 5,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:10.000Z",
+      "elapsedMs": 10000,
+      "eventType": "ANSWER_SELECTED",
+      "payload": {
+        "previousOptionId": "thang-8",
+        "optionId": "thang-6"
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001032",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000001",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 6,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:13.000Z",
+      "elapsedMs": 13000,
+      "eventType": "ANSWER_SELECTED",
+      "payload": {
+        "previousOptionId": "thang-6",
+        "optionId": "thang-8"
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001033",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000001",
+      "phase": "INITIAL",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 7,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:14.000Z",
+      "elapsedMs": 14000,
+      "eventType": "CONFIDENCE_SELECTED",
+      "payload": {
+        "previousValue": null,
+        "value": 4
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001034",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000001",
+      "phase": "RECONSIDERATION",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 8,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:18.500Z",
+      "elapsedMs": 18500,
+      "eventType": "CHALLENGE_DISPLAYED",
+      "payload": {
+        "assignmentId": "sca_01JFSYNTHET1C0000000000001",
+        "displayOrdinal": 1
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001035",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000001",
+      "phase": "RECONSIDERATION",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 9,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:21.000Z",
+      "elapsedMs": 21000,
+      "eventType": "ANSWER_SELECTED",
+      "payload": {
+        "previousOptionId": "thang-8",
+        "optionId": "thang-7"
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001036",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000001",
+      "phase": "RECONSIDERATION",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 10,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:23.000Z",
+      "elapsedMs": 23000,
+      "eventType": "ANSWER_SELECTED",
+      "payload": {
+        "previousOptionId": "thang-7",
+        "optionId": "thang-8"
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001037",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000001",
+      "phase": "RECONSIDERATION",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 11,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:24.000Z",
+      "elapsedMs": 24000,
+      "eventType": "ANSWER_SELECTED",
+      "payload": {
+        "previousOptionId": "thang-8",
+        "optionId": "thang-6"
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001038",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000001",
+      "phase": "RECONSIDERATION",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 12,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:26.000Z",
+      "elapsedMs": 26000,
+      "eventType": "ANSWER_SELECTED",
+      "payload": {
+        "previousOptionId": "thang-6",
+        "optionId": "thang-8"
+      }
+    },
+    {
+      "eventId": "00000000-0000-4000-8000-000000001039",
+      "schemaVersion": "0.2",
+      "attemptId": "sat_01JFSYNTHET1C0000000000001",
+      "phase": "RECONSIDERATION",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "sequenceNumber": 13,
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "clientTimestamp": "2026-12-14T08:00:27.000Z",
+      "elapsedMs": 27000,
+      "eventType": "CONFIDENCE_SELECTED",
+      "payload": {
+        "previousValue": null,
+        "value": 2
+      }
+    }
+  ],
+  "actions": {
+    "lock": {
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "elapsedMs": 16000,
+      "clientTimestamp": "2026-12-14T08:00:16.000Z",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "lastAllocatedSequence": 7
+    },
+    "submit": {
+      "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+      "elapsedMs": 30000,
+      "clientTimestamp": "2026-12-14T08:00:30.000Z",
+      "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+      "lastAllocatedSequence": 13
+    },
+    "pauses": [
+      {
+        "pause": {
+          "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+          "elapsedMs": 19500,
+          "clientTimestamp": "2026-12-14T08:00:19.500Z",
+          "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+          "lastAllocatedSequence": 8
+        },
+        "resume": {
+          "clockSegmentId": "00000000-0000-4000-8000-000000000901",
+          "elapsedMs": 20500,
+          "clientTimestamp": "2026-12-14T08:00:20.500Z",
+          "sequenceEpochId": "00000000-0000-4000-8000-000000000900",
+          "lastAllocatedSequence": 8
+        }
+      }
+    ]
+  },
+  "initialAnswer": {
+    "type": "Q1",
+    "optionId": "thang-8"
+  },
+  "initialConfidence": 4,
+  "finalAnswer": {
+    "type": "Q1",
+    "optionId": "thang-8"
+  },
+  "finalConfidence": 2,
+  "expected": {
+    "initial_selection_count": 5,
+    "initial_revision_count": 4,
+    "final_revision_count": 4,
+    "initial_confidence_change_count": 0,
+    "final_confidence_change_count": 0,
+    "answer_changed": false,
+    "correctness_transition": "I_TO_I",
+    "quality_flags": [],
+    "metrics": {
+      "initial_first_action_ms": {
+        "value": 3000,
+        "status": "MEASURED",
+        "active": 3000
+      },
+      "initial_last_action_ms": {
+        "value": 12000,
+        "status": "MEASURED",
+        "active": 12000
+      },
+      "initial_commit_ms": {
+        "value": 15000,
+        "status": "MEASURED",
+        "active": 15000
+      },
+      "initial_last_to_lock_ms": {
+        "value": 3000,
+        "status": "MEASURED",
+        "active": 3000
+      },
+      "challenge_wait_ms": {
+        "value": 2500,
+        "status": "MEASURED",
+        "active": 2500
+      },
+      "lock_to_final_ms": {
+        "value": 14000,
+        "status": "MEASURED",
+        "active": 13000
+      },
+      "reconsideration_ms": {
+        "value": 11500,
+        "status": "MEASURED",
+        "active": 10500
+      },
+      "first_revision_ms": {
+        "value": 2500,
+        "status": "MEASURED",
+        "active": 1500
+      },
+      "last_revision_ms": {
+        "value": 7500,
+        "status": "MEASURED",
+        "active": 6500
+      },
+      "lock_to_last_revision_ms": {
+        "value": 10000,
+        "status": "MEASURED",
+        "active": 9000
+      },
+      "last_revision_to_submit_ms": {
+        "value": 4000,
+        "status": "MEASURED",
+        "active": 4000
+      },
+      "skip_ms": {
+        "value": null,
+        "status": "NOT_APPLICABLE",
+        "active": null
+      }
+    }
+  }
+}
