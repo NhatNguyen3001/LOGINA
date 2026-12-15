@@ -18,6 +18,7 @@
     "seed:snapshots": "tsx tools/seed/snapshots.ts",
     "deploy:dev": "bash tools/deploy-dev.sh",
     "smoke": "tsx tools/smoke.ts",
+    "study:smoke": "tsx tools/study/smoke.ts",
     "dev:stack": "tsx tools/dev-stack.ts",
     "e2e": "pnpm --filter @logina/web e2e"
   },
