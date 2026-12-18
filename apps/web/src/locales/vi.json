@@ -779,6 +779,11 @@
       "ASSIGNED": "Đã giao"
     },
     "uploaded": "Tệp của thầy/cô",
+    "resultAnswers_one": "{{right}}/{{count}} câu đúng",
+    "resultAnswers": "{{right}}/{{count}} câu đúng",
+    "resultStudents_one": "{{count}} học sinh đã làm xong",
+    "resultStudents": "{{count}} học sinh đã làm xong",
+    "resultLine": "{{answers}}, {{students}}",
     "deleteLabel": "Xóa {{title}}",
     "deleteTitle": "Xóa “{{title}}”?",
     "deleteBody": "Thao tác này xóa bộ bài, các bài và kết quả của lớp khỏi không gian làm việc này. Dữ liệu nghiên cứu đã ghi vẫn được giữ. Không thể hoàn tác.",

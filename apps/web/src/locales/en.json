@@ -779,6 +779,11 @@
       "ASSIGNED": "Assigned"
     },
     "uploaded": "Your file",
+    "resultAnswers_one": "{{right}} of {{count}} answer right",
+    "resultAnswers": "{{right}} of {{count}} answers right",
+    "resultStudents_one": "{{count}} student done",
+    "resultStudents": "{{count}} students done",
+    "resultLine": "{{answers}}, {{students}}",
     "deleteLabel": "Delete {{title}}",
     "deleteTitle": "Delete “{{title}}”?",
     "deleteBody": "This removes the lesson set, its tasks and its class results from this workspace. Research data already recorded stays. You cannot undo this.",

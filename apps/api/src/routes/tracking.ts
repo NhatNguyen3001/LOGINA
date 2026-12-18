@@ -1,14 +1,13 @@
-import { type DocumentData, type Firestore, type Timestamp } from 'firebase-admin/firestore';
+import { type DocumentData, type Timestamp } from 'firebase-admin/firestore';
 import { Hono } from 'hono';
 import { Artifact, ClassTrackingDTO, TraceDTO } from '@logina/contracts';
-import { AppError, decodeNested, scopedGet } from '@logina/db';
+import { AppError, scopedGet } from '@logina/db';
 import { FOLLOW_UP_MIN_WRONG, confidenceFlag, endedWrong, relationBucket, tenPointConfidence, type Outcome } from '@logina/domain';
 import type { AppDeps, AppEnv } from '../context.js';
 import { respond } from '../middleware/respond.js';
-import { displayNumbers, judgeTask, mistakeGroups, type WrongAnswer } from '../services/outcomes.js';
+import { SLOTS, displayNumbers, judgeTask, loadRelease, mistakeGroups, type WrongAnswer } from '../services/outcomes.js';
 import { artifactSummary } from '../services/runtime.js';
 
-const SLOTS = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'] as const;
 const LETTERS = 'ABCD';
 
 const average = (values: number[]): number | null =>
@@ -16,10 +15,6 @@ const average = (values: number[]): number | null =>
 const iso = (value: unknown): string => (value as Timestamp).toDate().toISOString();
 
 const emptyCounts = () => ({ full: 0, partial: 0, contradicts: 0, irrelevant: 0 });
-
-async function loadRelease(db: Firestore, lessonId: string, releaseId: string): Promise<DocumentData> {
-  return decodeNested((await db.doc(`lessons/${lessonId}/taskReleases/${releaseId}`).get()).data()!);
-}
 
 const pairOf = (release: DocumentData, artifact: DocumentData): DocumentData | undefined =>
   (release.teacherContent.pairs as DocumentData[]).find(

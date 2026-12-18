@@ -215,6 +215,7 @@ a.card-link:hover{border-color:var(--accent);box-shadow:var(--shadow);transform:
 .lesson-card:has(.lesson-link:hover){border-color:var(--accent);box-shadow:var(--shadow)}
 .lesson-card:has(.lesson-link:focus-visible){outline:2px solid var(--accent);outline-offset:3px}
 .lesson-link{color:inherit}
+.ll-result{margin:4px 0 0}
 .lesson-link::after{content:"";position:absolute;inset:0;border-radius:inherit}
 .lesson-link:focus-visible{outline:none}
 .lesson-del{position:relative;z-index:1}

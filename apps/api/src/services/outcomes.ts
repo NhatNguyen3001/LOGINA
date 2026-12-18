@@ -1,5 +1,6 @@
-import type { DocumentData } from 'firebase-admin/firestore';
+import type { DocumentData, Firestore } from 'firebase-admin/firestore';
 import { Artifact } from '@logina/contracts';
+import { decodeNested, scopedGet } from '@logina/db';
 import { judgeArtifact, outcomeOf, type Outcome, type Verdict } from '@logina/domain';
 import { q1Labels, toAuthoring } from './runtime.js';
 
@@ -47,4 +48,36 @@ export function mistakeGroups(wrong: WrongAnswer[]) {
   return [...groups.values()].sort(
     (x, y) => y.attemptIds.length - x.attemptIds.length || (x.slot < y.slot ? -1 : x.slot > y.slot ? 1 : 0) || (x.reasonKey < y.reasonKey ? -1 : x.reasonKey > y.reasonKey ? 1 : 0),
   );
+}
+
+export const SLOTS = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'] as const;
+
+export async function loadRelease(db: Firestore, lessonId: string, releaseId: string): Promise<DocumentData> {
+  return decodeNested((await db.doc(`lessons/${lessonId}/taskReleases/${releaseId}`).get()).data()!);
+}
+
+/**
+ * The one-line class summary for the lesson list, from the same judging as the class results page:
+ * an answer is right when its final verdict is right, a student is done when the attempt is COMPLETE.
+ * Reads one assignment, five releases (once per slot), one attempts query and one tasks query per attempt.
+ * Returns undefined when the assignment is not in this school or no task has been submitted.
+ */
+export async function classResultLine(db: Firestore, schoolId: string, assignmentId: string): Promise<{ studentsDone: number; answersRight: number; answersTotal: number } | undefined> {
+  const assignment = await scopedGet(db.doc(`assignments/${assignmentId}`), schoolId);
+  if (!assignment) return undefined;
+  const attempts = await db.collection('attempts').where('schoolId', '==', schoolId).where('assignmentId', '==', assignmentId).get();
+  if (attempts.empty) return undefined;
+  const submitted = await Promise.all(attempts.docs.map(async (doc) => (await doc.ref.collection('tasks').get()).docs.filter((t) => t.data().submittedAt)));
+  if (submitted.every((tasks) => tasks.length === 0)) return undefined;
+
+  const lessonId = assignment.lessonId as string;
+  const releaseIds = assignment.releaseIds as Record<string, string>;
+  const releases = Object.fromEntries(await Promise.all(SLOTS.map(async (slot) => [slot, await loadRelease(db, lessonId, releaseIds[slot]!)] as const)));
+  let answersRight = 0;
+  let answersTotal = 0;
+  for (const task of submitted.flat()) {
+    answersTotal += 1;
+    if (judgeTask(task.id, task.data(), releases[task.id]!).finalVerdict.right) answersRight += 1;
+  }
+  return { studentsDone: attempts.docs.filter((doc) => doc.data().status === 'COMPLETE').length, answersRight, answersTotal };
 }
