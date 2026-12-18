@@ -1,5 +1,5 @@
 import { Toast } from '@/components/logina/Toast';
-import { Outlet, createRootRoute, createRoute, createRouter, useNavigate, useParams } from '@tanstack/react-router';
+import { Outlet, createRootRoute, createRoute, createRouter, useParams } from '@tanstack/react-router';
 import { Suspense, useEffect, type ComponentType } from 'react';
 import { lazyScreen } from '@/lib/lazy-screen';
 import { UpdateBar } from '@/components/logina/UpdateBar';
@@ -27,7 +27,7 @@ const TasksPage = screen(() => import('@/features/tasks/TasksPage'), 'TasksPage'
 const SourceEditPage = screen(() => import('@/features/source/SourceEditPage'), 'SourceEditPage');
 const ClarifyPage = screen(() => import('@/features/source/ClarifyPage'), 'ClarifyPage');
 const SourcePage = screen(() => import('@/features/source/SourcePage'), 'SourcePage');
-const Consent = screen(() => import('@/features/student/Consent'), 'Consent');
+const Consent = screen(() => import('@/features/student/ConsentRoute'), 'ConsentRoute');
 const OpenAssignment = screen(() => import('@/features/student/OpenAssignment'), 'OpenAssignment');
 const ResultDetail = screen(() => import('@/features/student/ResultSet'), 'ResultDetail');
 const ResultSet = screen(() => import('@/features/student/ResultSet'), 'ResultSet');
@@ -76,11 +76,6 @@ function PreviewWithSession() {
   return <PreviewPage />;
 }
 
-function ConsentPage() {
-  const navigate = useNavigate();
-  return <Consent onDone={() => void navigate({ to: '/s/assignments' })} />;
-}
-
 const routeTree = rootRoute.addChildren([
   page('/', EntryPage),
   page('/privacy', () => <LegalPage doc="privacy" />),
@@ -110,7 +105,7 @@ const routeTree = rootRoute.addChildren([
     );
   }),
   teacher('/t/attempts/$id/trace/$slot', TracePage),
-  page('/s/thong-bao', ConsentPage),
+  page('/s/thong-bao', Consent),
   page('/s/assignments', StudentHome),
   page('/s/assignments/$id', OpenAssignment),
   page('/s/attempts/$id/results', ResultSet),

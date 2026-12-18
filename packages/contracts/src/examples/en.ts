@@ -982,6 +982,7 @@ export const examples = {
     uiLocale: 'en',
     demoMenu: true,
     consentRequired: false,
+    researchEnabled: true,
     currentConsentVersion: '2026-11-v1',
     participantCode: 'P-7K2M',
   },

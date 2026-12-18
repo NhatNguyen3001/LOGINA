@@ -46,6 +46,7 @@ export const MeDTO = z
     uiLocale: Locale,
     demoMenu: z.boolean(),
     consentRequired: z.boolean(),
+    researchEnabled: z.boolean(),
     currentConsentVersion: z.string(),
     participantCode: z.string().optional(),
   })

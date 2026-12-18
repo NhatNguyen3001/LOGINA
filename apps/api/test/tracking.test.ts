@@ -231,7 +231,7 @@ describe('research row IDs', () => {
 describe('me and consent', () => {
   it('new session has consentRequired true and the demo menu', async () => {
     const me = MeDTO.parse(await (await a.get('/me')).json());
-    expect(me).toMatchObject({ uid: a.session.uid, consentRequired: true, demoMenu: true, role: 'demo', currentConsentVersion: '2026-11-v1' });
+    expect(me).toMatchObject({ uid: a.session.uid, consentRequired: true, researchEnabled: true, demoMenu: true, role: 'demo', currentConsentVersion: '2026-11-v1' });
   });
 
   it('PATCH /me saves uiLocale on the workspace and rejects other values', async () => {

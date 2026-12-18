@@ -38,6 +38,7 @@ export function meRoutes({ db, config }: AppDeps): Hono<AppEnv> {
       classIds,
       uiLocale: school.data()?.uiLocale ?? 'en',
       demoMenu: config.demoMode,
+      researchEnabled: config.researchEnabled,
       consentRequired: person?.consentVersion !== CURRENT_CONSENT_VERSION,
       currentConsentVersion: CURRENT_CONSENT_VERSION,
       ...(person?.participantCode ? { participantCode: person.participantCode } : {}),

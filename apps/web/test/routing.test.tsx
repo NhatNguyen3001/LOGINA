@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Consent } from '@/features/student/Consent';
+import { ConsentRoute } from '@/features/student/ConsentRoute';
 import { DemoMenu } from '@/components/logina/DemoMenu';
 import { ResetRun } from '@/components/logina/ResetRun';
 import { TeacherShell } from '@/components/logina/TeacherShell';
@@ -27,7 +28,7 @@ vi.mock('@/lib/auth', () => ({ ensureSession: vi.fn(async () => {}), idToken: vi
 
 const withQuery = (ui: React.ReactElement) => <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>;
 
-const me = { uid: 'u', role: 'demo', displayName: 'x', schoolId: 's', classIds: ['c'], uiLocale: 'en', demoMenu: true, consentRequired: true, currentConsentVersion: '2026-11-v1' } as MeDTO;
+const me = { uid: 'u', role: 'demo', displayName: 'x', schoolId: 's', classIds: ['c'], uiLocale: 'en', demoMenu: true, consentRequired: true, researchEnabled: true, currentConsentVersion: '2026-11-v1' } as MeDTO;
 
 beforeEach(() => {
   navigate.mockReset();
@@ -170,6 +171,32 @@ describe('opening an assignment', () => {
     expect(api.startAttempt).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Continue to the tasks' }));
     await waitFor(() => expect(api.startAttempt).toHaveBeenCalled());
+  });
+});
+
+describe('research off', () => {
+  const off = { ...me, consentRequired: true, researchEnabled: false };
+
+  it('opening an assignment goes straight to the first task, with no consent step and nothing sent', async () => {
+    vi.mocked(api.getMe).mockResolvedValue(off);
+    await renderWithI18n(withQuery(<OpenAssignment />));
+    await waitFor(() => expect(api.startAttempt).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'I agree' })).toBeNull();
+    expect(api.sendConsent).not.toHaveBeenCalled();
+    expect(await screen.findByText('redirect /s/attempts/$id/$slot')).toBeInTheDocument();
+  });
+
+  it('the consent address sends the student on to the assignments', async () => {
+    vi.mocked(api.getMe).mockResolvedValue(off);
+    await renderWithI18n(withQuery(<ConsentRoute />));
+    expect(await screen.findByText('redirect /s/assignments')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'I agree' })).toBeNull();
+    expect(api.sendConsent).not.toHaveBeenCalled();
+  });
+
+  it('with research on the consent address still shows the consent step', async () => {
+    await renderWithI18n(withQuery(<ConsentRoute />));
+    expect(await screen.findByRole('button', { name: 'I agree' })).toBeInTheDocument();
   });
 });
 
