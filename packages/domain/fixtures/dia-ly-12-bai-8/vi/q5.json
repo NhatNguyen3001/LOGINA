@@ -37,7 +37,33 @@
         "đời sống",
         "nhà ở"
       ]
-    }
+    },
+    "facts": [
+      {
+        "factId": "F1",
+        "text": "Đến thành phố hoặc khu công nghiệp làm việc có thu nhập ổn định hơn làm nông."
+      },
+      {
+        "factId": "F2",
+        "text": "Nhiều việc ở nhà máy đòi hỏi tay nghề mà lao động nông thôn chưa được đào tạo."
+      },
+      {
+        "factId": "F3",
+        "text": "Ở thành phố, người lao động phải xa gia đình và chi phí sinh hoạt cao."
+      },
+      {
+        "factId": "F4",
+        "text": "Ở lại quê giúp thanh niên gắn bó với gia đình và quê hương."
+      },
+      {
+        "factId": "F5",
+        "text": "Ở quê, thu nhập thường thấp và không đều, cơ hội học nghề và thăng tiến ít hơn."
+      },
+      {
+        "factId": "F6",
+        "text": "Việc làm phù hợp phụ thuộc vào đào tạo nghề, doanh nghiệp địa phương và điều kiện sống tốt hơn."
+      }
+    ]
   },
   "challengeCandidates": [
     {

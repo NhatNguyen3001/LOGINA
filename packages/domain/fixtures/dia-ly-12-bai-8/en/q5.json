@@ -37,7 +37,33 @@
         "housing",
         "condition"
       ]
-    }
+    },
+    "facts": [
+      {
+        "factId": "F1",
+        "text": "Moving to a city or industrial zone pays more steadily than farming."
+      },
+      {
+        "factId": "F2",
+        "text": "Many factory jobs require skills rural workers have not been trained for."
+      },
+      {
+        "factId": "F3",
+        "text": "In the city, workers live far from their families and living costs are high."
+      },
+      {
+        "factId": "F4",
+        "text": "Staying home keeps young people close to family and community."
+      },
+      {
+        "factId": "F5",
+        "text": "At home, income is often lower and irregular, with fewer chances to learn a trade or move up."
+      },
+      {
+        "factId": "F6",
+        "text": "Suitable jobs depend on vocational training, growing local businesses, and better living conditions."
+      }
+    ]
   },
   "challengeCandidates": [
     {

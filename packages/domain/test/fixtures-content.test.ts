@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import type { Artifact } from '@logina/contracts';
+import { Q1TaskBody, Q2TaskBody, Q3TaskBody, Q4TaskBody, Q5TaskBody, type Artifact } from '@logina/contracts';
 import type { ServerBody } from '../src/facts.js';
 import { FOLLOW_UP_MIN_WRONG, confidenceFlag, endedWrong, judgeArtifact, outcomeOf } from '../src/outcome.js';
 import { tenPointConfidence } from '../src/confidence.js';
+import { materialProblems, tableMaterial } from '../src/material.js';
 import type { Q1Labels } from '../src/selector.js';
 import { FIXTURE_NAMES, FIXTURE_SCHEMAS, loadFixture, fixtureDir, type DraftFixture } from '../src/fixtures.js';
 
@@ -81,6 +82,81 @@ describe.each(LOCALES)('fixtures in %s', (locale) => {
 describe('en and vi', () => {
   it.each(FIXTURE_NAMES)('en and vi fixtures have identical IDs and structure: %s', (name) => {
     expect(structure(loadFixture(name, 'vi'))).toEqual(structure(loadFixture(name, 'en')));
+  });
+});
+
+describe.each(LOCALES)('lesson material in %s', (locale) => {
+  const HIDDEN = ['acceptedOrders', 'supportedReasons', 'slotFits', 'keywordPartitions'];
+  const SLOTS = {
+    'q1-v3': ['Q1', Q1TaskBody],
+    'q1-v4': ['Q1', Q1TaskBody],
+    q2: ['Q2', Q2TaskBody],
+    q3: ['Q3', Q3TaskBody],
+    'q4-v3': ['Q4', Q4TaskBody],
+    'q4-v4': ['Q4', Q4TaskBody],
+    q5: ['Q5', Q5TaskBody],
+  } as const;
+  const source = loadFixture('source', locale) as {
+    units: { id: string; text: string; figure?: { dataTable: string[][] } }[];
+  };
+  const unitTexts = source.units.map((u) => u.text);
+  const body = (name: keyof typeof SLOTS): Record<string, unknown> =>
+    (loadFixture(name, locale) as DraftFixture).taskBody as Record<string, unknown>;
+  const publicBody = (name: keyof typeof SLOTS): Record<string, unknown> =>
+    Object.fromEntries(Object.entries(body(name)).filter(([key]) => !HIDDEN.includes(key)));
+
+  it.each(Object.keys(SLOTS) as (keyof typeof SLOTS)[])('%s: the public part of the body parses and has no material problems', (name) => {
+    const [slot, schema] = SLOTS[name];
+    expect(() => schema.parse(publicBody(name))).not.toThrow();
+    expect(materialProblems(slot, body(name), unitTexts)).toEqual([]);
+  });
+
+  it('Q1 carries exactly the table lifted from the Table 8.1 unit, in both versions', () => {
+    const unit = source.units.find((u) => u.id === 'table 8.1')!;
+    for (const name of ['q1-v3', 'q1-v4'] as const) {
+      const table = (body(name) as { material?: { table: { caption: string; sourceRef: string } } }).material?.table;
+      expect(table).toBeDefined();
+      expect(table).toEqual(tableMaterial(unit.figure!.dataTable, table!.caption, table!.sourceRef));
+      expect(table!.sourceRef).toBe(locale === 'en' ? 'Table 8.1' : 'B\u1ea3ng 8.1');
+    }
+  });
+
+  it('every Q2 card has a source line, key phrase and question; Q3 options have gains; Q4 has checks; Q5 has facts', () => {
+    const cards = (body('q2') as { cards: Record<string, unknown>[] }).cards;
+    for (const card of cards) {
+      expect(typeof card.sourceLine).toBe('string');
+      expect(typeof card.keyPhrase).toBe('string');
+      expect(typeof card.ask).toBe('string');
+    }
+    for (const option of (body('q3') as { options: Record<string, unknown>[] }).options) {
+      expect(Array.isArray(option.gains)).toBe(true);
+    }
+    const checks = (body('q4-v4') as { checks: { inLesson: boolean }[] }).checks;
+    expect(checks).toHaveLength(6);
+    expect(checks.filter((c) => c.inLesson)).toHaveLength(3);
+    expect((body('q5') as { facts: unknown[] }).facts).toHaveLength(6);
+  });
+
+  it('the v3 and v4 versions of Q1 and Q4 carry the same material', () => {
+    expect(body('q1-v3')).toEqual(body('q1-v4'));
+    expect((body('q4-v3') as { checks: unknown }).checks).toEqual((body('q4-v4') as { checks: unknown }).checks);
+  });
+});
+
+describe('lesson material, en and vi', () => {
+  it.each(['q1-v4', 'q2', 'q3', 'q4-v4', 'q5'] as const)('%s: same ids and counts in en and vi', (name) => {
+    const ids = (locale: 'en' | 'vi'): unknown => {
+      const b = (loadFixture(name, locale) as DraftFixture).taskBody as Record<string, any>;
+      return {
+        rows: b.material?.table.rows.length,
+        columns: b.material?.table.columns.length,
+        cards: b.cards?.map((c: any) => [c.cardId, c.sourceLine !== undefined, c.keyPhrase !== undefined, c.ask !== undefined]),
+        gains: b.options?.map((o: any) => [o.optionId, o.gains?.length]),
+        checks: b.checks?.map((c: any) => [c.checkId, c.inLesson]),
+        facts: b.facts?.map((f: any) => f.factId),
+      };
+    };
+    expect(ids('vi')).toEqual(ids('en'));
   });
 });
 

@@ -7,11 +7,17 @@
     "options": [
       {
         "optionId": "O1",
-        "text": "Đến thành phố hoặc khu công nghiệp làm việc trong nhà máy"
+        "text": "Đến thành phố hoặc khu công nghiệp làm việc trong nhà máy",
+        "gains": [
+          "Thu nhập ổn định hơn làm nông."
+        ]
       },
       {
         "optionId": "O2",
-        "text": "Ở lại quê làm dịch vụ, làng nghề hoặc nông nghiệp kết hợp nghề phụ"
+        "text": "Ở lại quê làm dịch vụ, làng nghề hoặc nông nghiệp kết hợp nghề phụ",
+        "gains": [
+          "Giữ được gắn bó với gia đình và quê hương."
+        ]
       }
     ],
     "tradeOffs": [
