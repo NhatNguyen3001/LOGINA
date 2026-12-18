@@ -143,6 +143,18 @@ describe('locale files', () => {
     expect(keysOf(vi).sort()).toEqual(keysOf(en).sort());
   });
 
+  it('counts read right for one and for many', () => {
+    const t = i18n.getFixedT('en');
+    expect(t('teacher.t03.blockers', { count: 1 })).toBe('1 unresolved blocker');
+    expect(t('teacher.t03.blockers', { count: 2 })).toBe('2 unresolved blockers');
+    expect(t('teacher.t03.review', { count: 1 })).toBe('1 needs review');
+    expect(t('teacher.t03.review', { count: 2 })).toBe('2 need review');
+    expect(t('teacher.t03.lede', { count: 1 })).toMatch(/^LOGINA found 1 point that/);
+    expect(t('teacher.t05.blockers', { count: 1 })).toBe('1 blocker in review scope');
+    expect(t('teacher.t05.blockers', { count: 3 })).toBe('3 blockers in review scope');
+    expect(i18n.getFixedT('vi')('teacher.t03.blockers', { count: 1 })).toBe('1 điểm chặn chưa xử lý');
+  });
+
   it('no string in either locale contains an em-dash', () => {
     expect(JSON.stringify(en) + JSON.stringify(vi)).not.toContain(String.fromCharCode(0x2014));
   });
