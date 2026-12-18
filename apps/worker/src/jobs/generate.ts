@@ -5,7 +5,7 @@ import { generateStructured, validatorVersion } from '../ai/model.js';
 import { generatorSchema, XReasonOutput } from '../ai/schemas.js';
 import { JobFailure } from '../errors.js';
 import type { JobContext } from '../worker.js';
-import { deterministicChecks, saveDraft, saveReport, withQ1Table } from './content.js';
+import { deterministicChecks, saveDraft, saveReport, withQ1Table, type UnitDoc } from './content.js';
 import { beginTranslation, failTranslation, translateTask } from './translate.js';
 
 const SLOTS = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'] as const;
@@ -22,13 +22,13 @@ const SEEDED_REPORT: Record<Slot, FixtureName> = {
 const ASSESSMENT = { PASS: 'SUFFICIENT', REVIEW_REQUIRED: 'UNCERTAIN', BLOCKER: 'INSUFFICIENT' } as const;
 const bundleName = (slot: Slot): FixtureName => `rule-bundles/${slot.toLowerCase()}` as FixtureName;
 
-async function approvedSource(context: JobContext): Promise<{ text: string; evidenceTexts: string[]; units: Parameters<typeof withQ1Table>[1] }> {
+async function approvedSource(context: JobContext): Promise<{ text: string; evidenceTexts: string[]; units: UnitDoc[] }> {
   const { deps, lesson } = context;
   const read = async (name: string) =>
     (await deps.db.collection(`lessons/${lesson.id}/${name}`).get()).docs.map((doc) => ({ id: doc.id, ...doc.data() }));
   const [units, claims, evidence] = await Promise.all([read('sourceUnits'), read('sourceClaims'), read('sourceEvidence')]);
   const text = JSON.stringify({ units, claims, evidence });
-  return { text, evidenceTexts: (units as DocumentData[]).map((u) => u.text as string), units: units as Parameters<typeof withQ1Table>[1] };
+  return { text, evidenceTexts: (units as DocumentData[]).map((u) => u.text as string), units: units as UnitDoc[] };
 }
 
 export async function runGenerate(context: JobContext): Promise<void> {

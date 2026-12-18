@@ -457,7 +457,6 @@ describe('live GENERATE and RERUN', () => {
     expect(textOf(roleCalls(genai, 'xreason')[0]!)).not.toContain('supportExtentRationaleX');
   });
 
-
   describe('Q1 chart table', () => {
     const table = [['Sector', '2010', '2021'], ['Farming', '49.5', '29.1'], ['Industry', '21.0', '33.1']];
     const unit = (text: string, dataTable?: string[][], altText = 'Table 8.1', span: object = { page: 1, table: '8.1' }) => ({ text, span, ...(dataTable ? { figure: { altText, dataTable: encodeNested(dataTable) } } : {}) });
@@ -513,6 +512,43 @@ describe('live GENERATE and RERUN', () => {
       await worker(stubGenai({ xreason: { gates: gates('PASS') }, translator: translated(), translationCheck: { findings: [] } })).runJob(rerunId);
       const after = (await live.db.doc(`lessons/${lessonId}/taskDrafts/${draftId}`).get()).data()!;
       expect(after.taskBody.material.table.rows).toHaveLength(2);
+    });
+  });
+
+  describe('material on a recheck', () => {
+    const q2 = loadFixture('q2', 'en') as DraftFixture;
+    const q2Bundle = loadFixture('rule-bundles/q2', 'en');
+    const lines = (q2.taskBody!.cards as { sourceLine: string }[]).map((c) => c.sourceLine);
+    const rerunReport = async (draft: DraftFixture, slot: 'Q1' | 'Q2') => {
+      const { lessonId, jobId } = await setupGenerate();
+      await live.db.doc(`jobs/${jobId}`).update({ targetIds: [slot] });
+      await live.db.doc(`lessons/${lessonId}/sourceUnits/p9-9`).set({ text: lines.join(' ') });
+      const generator = { draft, ruleBundle: slot === 'Q2' ? q2Bundle : bundle };
+      await worker(stubGenai({ generator, xreason: { gates: gates('PASS') }, translator: translated(), translationCheck: { findings: [] } })).runJob(jobId);
+      const draftId = (await live.db.doc(`lessons/${lessonId}`).get()).data()?.currentTaskDraftIds[slot] as string;
+      const rerunId = `${jobId}_m`;
+      jobs.push(rerunId);
+      await live.db.doc(`jobs/${rerunId}`).set({ schoolId, lessonId, type: 'RERUN', status: 'QUEUED', steps: [], targetIds: [draftId] });
+      await worker(stubGenai({ xreason: { gates: gates('PASS') }, translator: translated(), translationCheck: { findings: [] } })).runJob(rerunId);
+      const after = (await live.db.doc(`lessons/${lessonId}/taskDrafts/${draftId}`).get()).data()!;
+      return (await live.db.doc(`lessons/${lessonId}/validationReports/${after.latestValidationReportId}`).get()).data()!.deterministic as { checkId: string; status: string; affectedIds: string[] }[];
+    };
+
+    it('a Q2 line missing from the units still fails on a recheck', async () => {
+      const bad = structuredClone(q2);
+      (bad.taskBody!.cards as { sourceLine: string }[])[0]!.sourceLine = 'A sentence the lesson never says.';
+      const checks = await rerunReport(bad, 'Q2');
+      expect(checks.find((c) => c.checkId === 'LESSON_MATERIAL')).toMatchObject({ status: 'FAIL', affectedIds: expect.arrayContaining(['Q2_LINE_NOT_IN_SOURCE']) });
+    });
+
+    it('a good Q2 passes on a recheck', async () => {
+      const checks = await rerunReport(q2, 'Q2');
+      expect(checks.find((c) => c.checkId === 'LESSON_MATERIAL')).toMatchObject({ status: 'PASS' });
+    });
+
+    it('a recheck still does not run the new-facts check', async () => {
+      const checks = await rerunReport(q1, 'Q1');
+      expect(checks.map((c) => c.checkId)).not.toContain('NEW_FACTS');
     });
   });
 

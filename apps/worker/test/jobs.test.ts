@@ -142,7 +142,7 @@ describe('seeded GENERATE and VALIDATE', () => {
     const lessonId = await seedLesson({ stage: 'GENERATE_PREVIEW' });
     const after = await generated(lessonId);
     const draft = (await live.db.doc(`lessons/${lessonId}/taskDrafts/${after.currentTaskDraftIds.Q1}`).get()).data()!;
-    expect(draft.taskBody.material.table.rows.length).toBeGreaterThanOrEqual(2);
+    expect(draft.taskBody.material.table).toEqual(((loadFixture('q1-v3', 'en') as DraftFixture).taskBody as { material: { table: unknown } }).material.table);
   });
 
   it('VALIDATE writes report with validatorVersion and sets the draft status', async () => {

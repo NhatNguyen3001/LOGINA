@@ -123,7 +123,7 @@ interface Q5Body {
 const q5Structured = ({ starters = [], keywordPartitions = {} }: Q5Body): boolean =>
   starters.length > 0 && starters.every(({ starterId }) => (keywordPartitions[starterId]?.length ?? 0) > 0);
 
-interface UnitDoc {
+export interface UnitDoc {
   id: string;
   text?: string;
   span?: { table?: string };
@@ -154,7 +154,24 @@ export function withQ1Table(draft: DraftFixture, units: UnitDoc[]): DraftFixture
 }
 
 /** The checks code can settle. They run for real in every mode. */
-export function deterministicChecks(draft: DraftFixture, bundle: Bundle, evidenceTexts: string[]) {
+const hasAny = (items: unknown, keys: string[]): boolean =>
+  Array.isArray(items) && items.some((item) => typeof item === 'object' && item !== null && keys.some((key) => (item as Record<string, unknown>)[key] !== undefined));
+
+/** Only the known material fields of each task count; a body with none gets no material check. */
+function carriesMaterial(draft: DraftFixture): boolean {
+  const body = (draft.taskBody ?? {}) as Record<string, unknown>;
+  if (draft.slot === 'Q2') return hasAny(body.cards, ['sourceLine', 'keyPhrase', 'ask']);
+  if (draft.slot === 'Q3') return hasAny(body.options, ['gains']);
+  if (draft.slot === 'Q4') return body.checks !== undefined;
+  if (draft.slot === 'Q5') return body.facts !== undefined;
+  return false;
+}
+
+/**
+ * `materialTexts` are the approved unit texts the material is judged against. They default to `evidenceTexts`,
+ * but a caller can give them without switching on the new-facts check (which runs only with `evidenceTexts`).
+ */
+export function deterministicChecks(draft: DraftFixture, bundle: Bundle, evidenceTexts: string[], materialTexts: string[] = evidenceTexts) {
   const candidates = draft.challengeCandidates;
   const fallbacks = candidates.filter((c) => c.isNeutralFallback);
   const known = new Set(candidates.map((c) => c.challengeId));
@@ -175,10 +192,9 @@ export function deterministicChecks(draft: DraftFixture, bundle: Bundle, evidenc
   if (draft.slot === 'Q3') results.push(check('STRUCT', 'Each option has a drawback, each with exactly 1 supported reason', q3Structured(draft.taskBody as Q3Body)));
   if (draft.slot === 'Q4') results.push(check('STRUCT', 'Every blank is in the sentence and has a card that fits, with spare cards', q4Structured(draft.taskBody as Q4Body)));
   if (draft.slot === 'Q5') results.push(check('STRUCT', 'Every sentence has a word list', q5Structured(draft.taskBody as Q5Body)));
-  const carriesMaterial = JSON.stringify(draft.taskBody ?? {}).match(/"(sourceLine|keyPhrase|ask|gains|checks|facts)":/);
-  if (draft.slot !== 'Q1' && carriesMaterial) {
+  if (carriesMaterial(draft)) {
     /** Without the approved texts the line cannot be judged, so only that code is skipped. */
-    const problems = materialProblems(draft.slot, draft.taskBody, evidenceTexts).filter((code) => evidenceTexts.length > 0 || code !== 'Q2_LINE_NOT_IN_SOURCE');
+    const problems = materialProblems(draft.slot, draft.taskBody, materialTexts).filter((code) => materialTexts.length > 0 || code !== 'Q2_LINE_NOT_IN_SOURCE');
     results.push(check('LESSON_MATERIAL', 'Lesson material matches the approved source', problems.length === 0, problems));
   }
   if (evidenceTexts.length > 0) {

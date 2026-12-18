@@ -143,17 +143,25 @@ describe.each(LOCALES)('lesson material in %s', (locale) => {
   });
 });
 
+interface Material {
+  material?: { table: { rows: unknown[]; columns: unknown[] } };
+  cards?: { cardId: string; sourceLine?: unknown; keyPhrase?: unknown; ask?: unknown }[];
+  options?: { optionId: string; gains?: unknown[] }[];
+  checks?: { checkId: string; inLesson: boolean }[];
+  facts?: { factId: string }[];
+}
+
 describe('lesson material, en and vi', () => {
   it.each(['q1-v4', 'q2', 'q3', 'q4-v4', 'q5'] as const)('%s: same ids and counts in en and vi', (name) => {
     const ids = (locale: 'en' | 'vi'): unknown => {
-      const b = (loadFixture(name, locale) as DraftFixture).taskBody as Record<string, any>;
+      const b = (loadFixture(name, locale) as DraftFixture).taskBody as Material;
       return {
         rows: b.material?.table.rows.length,
         columns: b.material?.table.columns.length,
-        cards: b.cards?.map((c: any) => [c.cardId, c.sourceLine !== undefined, c.keyPhrase !== undefined, c.ask !== undefined]),
-        gains: b.options?.map((o: any) => [o.optionId, o.gains?.length]),
-        checks: b.checks?.map((c: any) => [c.checkId, c.inLesson]),
-        facts: b.facts?.map((f: any) => f.factId),
+        cards: b.cards?.map((c) => [c.cardId, c.sourceLine !== undefined, c.keyPhrase !== undefined, c.ask !== undefined]),
+        gains: b.options?.map((o) => [o.optionId, o.gains?.length]),
+        checks: b.checks?.map((c) => [c.checkId, c.inLesson]),
+        facts: b.facts?.map((f) => f.factId),
       };
     };
     expect(ids('vi')).toEqual(ids('en'));

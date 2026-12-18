@@ -91,7 +91,9 @@ export async function runRerun(context: JobContext): Promise<void> {
     }
 
     const saved = { draftId, bundleHash: (bundleDoc as unknown as { hash: string }).hash, ruleBundleId: (draft as unknown as DocumentData).ruleBundleId as string };
-    const checks = deterministicChecks(draft, bundleDoc, []);
+    /** A live lesson's material is judged against its approved texts; NEW_FACTS stays off here, as before. */
+    const unitTexts = mode === 'LIVE' ? (await db.collection(`lessons/${lessonId}/sourceUnits`).get()).docs.map((d) => d.data().text as string) : [];
+    const checks = deterministicChecks(draft, bundleDoc, [], unitTexts);
     const runLive = mode === 'LIVE' || config.liveAi;
     /** With no earlier report there are no checks to fall back on, so a failed recheck stays FAILED. */
     const fallback = async (error?: unknown): Promise<ReportFixture['gates']> => {
