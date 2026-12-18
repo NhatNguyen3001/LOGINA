@@ -162,6 +162,8 @@ function Answering({ attemptId, task, trace, onLocked, onPhase }: { attemptId: s
 
   const complete = isComplete(task, draft);
   const missing = missingKey(task, draft);
+  /** While the answer saves, Continue stays in the tab order and says it is busy, but waits for the save. */
+  const waiting = complete && !autosave.done;
   const saveStatus = <SaveStatus save={autosave} />;
 
   if (locking) {
@@ -183,7 +185,9 @@ function Answering({ attemptId, task, trace, onLocked, onPhase }: { attemptId: s
     <WithLesson task={task} stem={<h1 className="stem" tabIndex={-1}>{task.stem}</h1>}>
       <ArtifactEditor task={task} value={draft} onChange={change} />
       <TaskActions note={<>{missing ? <span className="s13 sec">{t(missing)}</span> : null}{saveStatus}</>}>
-        <button type="button" className={buttonVariants()} disabled={!complete || !autosave.done} aria-busy={complete && autosave.state === 'saving'} onClick={() => setLocking(true)}>{t('student.continue')}</button>
+        <button type="button" className={buttonVariants()} disabled={!complete} aria-disabled={waiting || undefined} aria-busy={complete && autosave.state === 'saving'} onClick={() => {
+          if (!waiting) setLocking(true);
+        }}>{t('student.continue')}</button>
       </TaskActions>
     </WithLesson>
   );

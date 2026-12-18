@@ -82,13 +82,34 @@ describe('Q1 flow', () => {
     await render(<TaskRunner />);
     const next = await screen.findByRole('button', { name: 'Continue →' });
     choose('Card one');
-    expect(next).toBeDisabled();
+    expect(next).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('Saving…')).toBeInTheDocument();
     await waitFor(() => expect(api.saveDraft).toHaveBeenCalled(), { timeout: 2000 });
-    expect(next).toBeDisabled();
+    expect(next).toHaveAttribute('aria-disabled', 'true');
     finish({ ok: true });
-    await waitFor(() => expect(next).toBeEnabled());
+    await waitFor(() => expect(next).not.toHaveAttribute('aria-disabled'));
     expect(screen.getByText('Saved')).toBeInTheDocument();
+    vi.mocked(api.saveDraft).mockImplementation(async () => ({ ok: true }));
+  });
+
+  it('while the answer saves, Continue stays in the tab order, says it is busy, and does nothing yet', async () => {
+    let finish: (value: { ok: true }) => void = () => {};
+    vi.mocked(api.saveDraft).mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    vi.mocked(api.getStudentTask).mockResolvedValue(q1({ draftArtifact: { slot: 'Q1', answerId: 'a1' } }));
+    await render(<TaskRunner />);
+    const next = await screen.findByRole('button', { name: 'Continue →' });
+    choose('Card one');
+    expect(next).not.toBeDisabled();
+    expect(next).toHaveAttribute('aria-busy', 'true');
+    next.focus();
+    expect(next).toHaveFocus();
+    fireEvent.click(next);
+    expect(screen.queryByRole('button', { name: 'Lock in answer' })).toBeNull();
+    await waitFor(() => expect(api.saveDraft).toHaveBeenCalled(), { timeout: 2000 });
+    finish({ ok: true });
+    await waitFor(() => expect(next).not.toHaveAttribute('aria-disabled'));
+    fireEvent.click(next);
+    expect(screen.getByRole('button', { name: 'Lock in answer' })).toBeInTheDocument();
     vi.mocked(api.saveDraft).mockImplementation(async () => ({ ok: true }));
   });
 
@@ -99,9 +120,9 @@ describe('Q1 flow', () => {
     const next = await screen.findByRole('button', { name: 'Continue →' });
     choose('Card one');
     expect(await screen.findByText("Couldn't save your answer.", {}, { timeout: 2000 })).toBeInTheDocument();
-    expect(next).toBeDisabled();
+    expect(next).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(next).toBeEnabled());
+    await waitFor(() => expect(next).not.toHaveAttribute('aria-disabled'));
     expect(api.saveDraft).toHaveBeenCalledTimes(2);
   });
 
@@ -508,7 +529,7 @@ describe('answer trace', () => {
     choose('Second statement');
     fireEvent.click(screen.getAllByRole('radio')[2]!);
     const next = screen.getByRole('button', { name: 'Continue →' });
-    await waitFor(() => expect(next).toBeEnabled(), { timeout: 2000 });
+    await waitFor(() => expect(next).not.toHaveAttribute('aria-disabled'), { timeout: 2000 });
     fireEvent.click(next);
     fireEvent.click(screen.getByRole('button', { name: 'Lock in answer' }));
     await waitFor(() => expect(api.lockTask).toHaveBeenCalled());
