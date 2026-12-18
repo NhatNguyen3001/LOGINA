@@ -3,7 +3,7 @@ import { Outlet, createRootRoute, createRoute, createRouter, useParams } from '@
 import { Suspense, useEffect, type ComponentType } from 'react';
 import { lazyScreen } from '@/lib/lazy-screen';
 import { UpdateBar } from '@/components/logina/UpdateBar';
-import { CrashScreen } from '@/components/logina/CrashScreen';
+import { CrashScreen, NotFoundScreen } from '@/components/logina/CrashScreen';
 import { startUpdateChecks } from '@/lib/app-version';
 import { LoadingSkeleton } from '@/components/logina/LoadingSkeleton';
 import { useSessionLocale } from '@/lib/use-session-locale';
@@ -45,7 +45,7 @@ function Root() {
   );
 }
 
-const rootRoute = createRootRoute({ component: Root, errorComponent: CrashScreen });
+const rootRoute = createRootRoute({ component: Root, errorComponent: CrashScreen, notFoundComponent: NotFoundScreen });
 
 type Screen = ComponentType;
 
@@ -113,4 +113,4 @@ const routeTree = rootRoute.addChildren([
   page('/s/attempts/$id/$slot', TaskRunner),
 ]);
 
-export const router = createRouter({ routeTree, scrollRestoration: true, defaultErrorComponent: CrashScreen });
+export const router = createRouter({ routeTree, scrollRestoration: true, defaultErrorComponent: CrashScreen, defaultNotFoundComponent: NotFoundScreen });

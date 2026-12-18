@@ -522,6 +522,10 @@
     "body": "Phần đã lưu vẫn an toàn. Hãy tải lại trang để tiếp tục.",
     "home": "Về trang đầu"
   },
+  "notFound": {
+    "title": "Không tìm thấy trang này",
+    "body": "Địa chỉ có thể bị gõ sai, hoặc trang đã được chuyển đi."
+  },
   "common": {
     "lang": {
       "en": "tiếng Anh",
