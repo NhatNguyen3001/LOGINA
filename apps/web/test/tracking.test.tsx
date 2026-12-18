@@ -1,17 +1,21 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import type { ClassTrackingDTO } from '@logina/contracts';
+import type { ClassTrackingDTO, TraceDTO } from '@logina/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { TracePage } from '@/features/tracking/TracePage';
 import { TrackingPage } from '@/features/tracking/TrackingPage';
 import * as api from '@/lib/api';
 import { renderWithI18n } from './utils';
 
+/** The route params: the class results page reads the assignment, the one-student page an attempt and a task. */
+const params: { id: string; slot?: string } = { id: 'asg1' };
+
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<object>()),
-  useParams: () => ({ id: 'asg1' }),
+  useParams: () => params,
   /** A plain link with the route filled in, so a test can read where it goes. */
   Link: ({ children, to, params, ...rest }: { children: ReactNode; to: string; params?: Record<string, string> }) => (
     <a href={Object.entries(params ?? {}).reduce((path, [key, value]) => path.replace(`$${key}`, value), to)} {...rest}>{children}</a>
@@ -20,6 +24,7 @@ vi.mock('@tanstack/react-router', async (original) => ({
 vi.mock('@/lib/api', async (original) => ({
   ...(await original<object>()),
   getTracking: vi.fn(),
+  getTrace: vi.fn(),
   getMyAssignments: vi.fn(async () => ({ assignments: [] })),
 }));
 vi.mock('@/lib/auth', () => ({ ensureSession: vi.fn(async () => {}), idToken: vi.fn(async () => 't'), renewSession: vi.fn(async () => {}) }));
@@ -97,6 +102,8 @@ const faded = (el: HTMLElement) => el.classList.contains('cr-fade');
 
 beforeEach(() => {
   vi.clearAllMocks();
+  params.id = 'asg1';
+  delete params.slot;
   vi.mocked(api.getTracking).mockResolvedValue(tracking);
 });
 
@@ -310,5 +317,173 @@ describe('Class results', () => {
     expect(await screen.findByRole('heading', { level: 1, name: 'Kết quả lớp học' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Học sinh 7, Q3, Ban đầu đúng, sau đó lại sai' })).toBeInTheDocument();
     expect(screen.getByRole('switch', { name: 'Chỉ hiện học sinh cần hỗ trợ thêm' })).toBeInTheDocument();
+  });
+});
+
+const VERDICT_WRONG = { right: false, reasonKey: 'q1.contradicts' };
+const VERDICT_RIGHT = { right: true, reasonKey: 'q1.full' };
+
+/** Student 7 on Q1: wrong, saw Think again, stayed wrong. Q2 is right and stayed right; Q3 is not submitted yet. */
+const trace = (over: Partial<TraceDTO> = {}): TraceDTO => ({
+  assignmentId: 'asg1',
+  participantCode: 'P-7K2M',
+  isSimulated: false,
+  releaseLabel: 'r4',
+  outcome: 'WRONG_WRONG',
+  initialVerdict: VERDICT_WRONG,
+  finalVerdict: VERDICT_WRONG,
+  slotChips: [
+    { slot: 'Q1', choice: 'KEEP', outcome: 'WRONG_WRONG' },
+    { slot: 'Q2', choice: 'KEEP', outcome: 'RIGHT_RIGHT' },
+    { slot: 'Q3', choice: null, outcome: null },
+    { slot: 'Q4', choice: 'REVISE', outcome: 'RIGHT_WRONG' },
+    { slot: 'Q5', choice: 'REVISE', outcome: 'WRONG_RIGHT' },
+  ],
+  slot: 'Q1',
+  questionStem: 'Which statement does the source support?',
+  before: {
+    answer: { letter: 'B', authoringLabel: 'A2', text: 'Fewer people work in farming.' },
+    evidence: { letter: 'Card C', authoringLabel: 'E3', text: 'Table 8.1 shows shares.' },
+    confidence: 9,
+    lockedAt: '2026-10-31T03:31:00.000Z',
+    relationLabel: 'Refuted',
+  },
+  challenge: { label: 'TN1', message: 'Does Table 8.1 give the number of workers, or their share?', whySelected: 'The evidence does not back up the statement.', studentChoice: 'KEEP' },
+  after: {
+    answer: { letter: 'B', authoringLabel: 'A2', text: 'Fewer people work in farming.', changed: false },
+    evidence: { letter: 'Card C', authoringLabel: 'E3', text: 'Table 8.1 shows shares.', changed: false },
+    confidenceBefore: 9,
+    confidenceAfter: 9,
+    submittedAt: '2026-10-31T03:32:00.000Z',
+    relationLabel: 'Refuted',
+  },
+  ...over,
+});
+
+describe('One student', () => {
+  beforeEach(() => {
+    params.id = 'att7';
+    params.slot = 'Q1';
+    vi.mocked(api.getTrace).mockResolvedValue(trace());
+  });
+
+  it('is headed Student 7, read from the class results, and goes back to that class', async () => {
+    await render(<TracePage />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Student 7' })).toBeInTheDocument();
+    expect(api.getTracking).toHaveBeenCalledWith('asg1');
+    expect(screen.getByRole('link', { name: 'Back to class results' })).toHaveAttribute('href', '/t/assignments/asg1');
+  });
+
+  it('falls back to the participant code when the class results do not list the student', async () => {
+    vi.mocked(api.getTracking).mockResolvedValue({ ...tracking, participants: [] });
+    await render(<TracePage />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'P-7K2M' })).toBeInTheDocument();
+  });
+
+  it('five task chips carry the task and the outcome wording, and the current one is marked', async () => {
+    await render(<TracePage />);
+    const group = await screen.findByRole('group', { name: 'Task' });
+    expect(within(group).getAllByRole('link').map((link) => link.textContent)).toEqual([
+      'Q1 Was wrong and stayed wrong',
+      'Q2 Was right and stayed right',
+      'Q4 Was right, then got it wrong',
+      'Q5 Was wrong, then got it right',
+    ]);
+    const current = within(group).getByRole('link', { name: 'Q1 Was wrong and stayed wrong' });
+    expect(current).toHaveAttribute('aria-current', 'page');
+    expect(within(group).getByRole('link', { name: 'Q2 Was right and stayed right' })).not.toHaveAttribute('aria-current');
+    expect(within(group).getByRole('link', { name: 'Q2 Was right and stayed right' })).toHaveAttribute('href', '/t/attempts/att7/trace/Q2');
+    expect(current).toHaveTextContent('Was wrong and stayed wrong');
+  });
+
+  it('a task not submitted yet is a disabled chip, not a link', async () => {
+    await render(<TracePage />);
+    const group = await screen.findByRole('group', { name: 'Task' });
+    const chip = within(group).getByText('Q3').closest('[aria-disabled]');
+    expect(chip).toHaveAttribute('aria-disabled', 'true');
+    expect(chip).toHaveTextContent('Not answered yet');
+    expect(chip?.getAttribute('href')).toBeNull();
+    expect(chip).not.toHaveAttribute('tabindex');
+  });
+
+  it('says Why it is wrong when the final answer is wrong, with the reason, and no second line when nothing changed', async () => {
+    await render(<TracePage />);
+    expect(await screen.findByText('Why it is wrong:')).toBeInTheDocument();
+    expect(screen.getByText('The evidence says the opposite of the statement.')).toBeInTheDocument();
+    expect(screen.queryByText(/Why the first answer/)).toBeNull();
+  });
+
+  it('says Why it is right, and adds the first answer reason on a second line when the two verdicts differ', async () => {
+    vi.mocked(api.getTrace).mockResolvedValue(trace({ outcome: 'WRONG_RIGHT', finalVerdict: VERDICT_RIGHT }));
+    await render(<TracePage />);
+    expect(await screen.findByText('Why it is right:')).toBeInTheDocument();
+    expect(screen.getByText('The evidence backs up the whole statement.')).toBeInTheDocument();
+    expect(screen.getByText('Why the first answer was wrong:')).toBeInTheDocument();
+    expect(screen.getByText('The evidence says the opposite of the statement.')).toBeInTheDocument();
+  });
+
+  it('a right answer made wrong says why the first answer was right', async () => {
+    vi.mocked(api.getTrace).mockResolvedValue(trace({ outcome: 'RIGHT_WRONG', initialVerdict: VERDICT_RIGHT, finalVerdict: VERDICT_WRONG }));
+    await render(<TracePage />);
+    expect(await screen.findByText('Why it is wrong:')).toBeInTheDocument();
+    expect(screen.getByText('Why the first answer was right:')).toBeInTheDocument();
+  });
+
+  it('shows the first answer, the Think-again question, and a final answer that says Same as before when unchanged', async () => {
+    await render(<TracePage />);
+    expect(await screen.findByRole('heading', { level: 3, name: /^First answer, / })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: 'The “Think again” question they saw' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { level: 3, name: /^Final answer, / })).toBeInTheDocument();
+    expect(screen.getByText('Does Table 8.1 give the number of workers, or their share?')).toBeInTheDocument();
+    expect(screen.getByText(/The evidence does not back up the statement/)).toBeInTheDocument();
+    expect(screen.getAllByText(/Fewer people work in farming\./)).toHaveLength(1);
+    expect(screen.getAllByText('Same as before')).toHaveLength(2);
+    expect(screen.getAllByText('9 out of 10')).toHaveLength(2);
+    expect(screen.getByText('No change')).toBeInTheDocument();
+    expect(screen.queryByText('Changed')).toBeNull();
+  });
+
+  it('a changed answer shows its new wording marked Changed, and how sure moved', async () => {
+    const base = trace();
+    vi.mocked(api.getTrace).mockResolvedValue(
+      trace({
+        outcome: 'WRONG_RIGHT',
+        finalVerdict: VERDICT_RIGHT,
+        challenge: { ...base.challenge, studentChoice: 'REVISE' },
+        after: { ...base.after, answer: { letter: 'A', authoringLabel: 'A1', text: 'The share falls.', changed: true }, confidenceAfter: 8 },
+      }),
+    );
+    await render(<TracePage />);
+    expect(await screen.findByText(/The share falls\./)).toBeInTheDocument();
+    expect(screen.getAllByText('Changed')).toHaveLength(1);
+    expect(screen.getByText('8 out of 10')).toBeInTheDocument();
+    expect(screen.getByText('Was 9')).toBeInTheDocument();
+  });
+
+  it('a Q2 trace has no evidence row and no empty letters', async () => {
+    params.slot = 'Q2';
+    vi.mocked(api.getTrace).mockResolvedValue(
+      trace({
+        slot: 'Q2',
+        before: { answer: { letter: '', authoringLabel: '', text: 'Trade > Cities' }, confidence: 7, lockedAt: '2026-10-31T03:31:00.000Z', relationLabel: '' },
+        after: { answer: { letter: '', authoringLabel: '', text: 'Trade > Cities', changed: false }, confidenceBefore: 7, confidenceAfter: 7, submittedAt: '2026-10-31T03:34:00.000Z', relationLabel: '' },
+      }),
+    );
+    await render(<TracePage />);
+    expect(await screen.findByText('Trade > Cities')).toBeInTheDocument();
+    expect(screen.queryByText('Evidence card')).toBeNull();
+    expect(screen.queryByText('()')).toBeNull();
+  });
+
+  it('keeps the note that the trace does not show why a student changed their mind', async () => {
+    await render(<TracePage />);
+    expect(await screen.findByText(/does not show why the student changed their mind/)).toBeInTheDocument();
+  });
+
+  it('speaks Vietnamese too', async () => {
+    await render(<TracePage />, 'vi');
+    expect(await screen.findByRole('heading', { level: 1, name: 'Học sinh 7' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Q1 Sai từ đầu và vẫn sai' })).toHaveAttribute('aria-current', 'page');
+    expect(screen.getByText('Vì sao sai:')).toBeInTheDocument();
   });
 });

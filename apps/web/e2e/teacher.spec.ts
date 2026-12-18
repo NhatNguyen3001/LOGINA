@@ -121,8 +121,15 @@ test('tracking after Jump to T14 shows the class and a trace', async ({ page }) 
   await expectAccessible(page, 'T14 mistakes');
   await page.getByRole('tab', { name: 'Overview' }).click();
   await page.getByRole('link', { name: /^Student \d+, Q1, / }).first().click();
-  await expect(page.getByText('1. FIRST ANSWER')).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: /^Student \d+$/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Q1 / })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { level: 3, name: /^First answer, / })).toBeVisible();
+  await expect(page.getByText(/^Why it is (right|wrong):$/).first()).toBeVisible();
   await expectAccessible(page, 'T15');
+  await expectNoSideScroll(page);
+  await page.setViewportSize({ width: 390, height: 800 });
+  await expectNoSideScroll(page);
+  await expectAccessible(page, 'T15 narrow');
 });
 
 test('two browsers never see each other', async ({ browser }) => {

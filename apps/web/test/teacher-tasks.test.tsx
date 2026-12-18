@@ -1,5 +1,5 @@
 import { hasUnsavedText } from '@/lib/unsaved';
-import type { ClassTrackingDTO, LessonDTO, TaskApprovalDTO, TasksOverviewDTO, TeacherTaskPreviewDTO, TraceDTO } from '@logina/contracts';
+import type { ClassTrackingDTO, LessonDTO, TaskApprovalDTO, TasksOverviewDTO, TeacherTaskPreviewDTO } from '@logina/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -10,7 +10,6 @@ import { SourceEditPage } from '@/features/source/SourceEditPage';
 import { LogicPage } from '@/features/tasks/LogicPage';
 import { PreviewPage } from '@/features/tasks/PreviewPage';
 import { TasksPage } from '@/features/tasks/TasksPage';
-import { TracePage } from '@/features/tracking/TracePage';
 import { TrackingPage } from '@/features/tracking/TrackingPage';
 import * as api from '@/lib/api';
 import { renderWithI18n } from './utils';
@@ -46,7 +45,6 @@ vi.mock('@/lib/api', async (original) => ({
   getClass: vi.fn(async () => ({ id: 'c', name: '12A3' })),
   getSourceDraft: vi.fn(),
   getTracking: vi.fn(),
-  getTrace: vi.fn(),
   getLogicReview: vi.fn(),
 }));
 vi.mock('@/lib/auth', () => ({ ensureSession: vi.fn(async () => {}), idToken: vi.fn(async () => 't'), renewSession: vi.fn(async () => {}) }));
@@ -776,49 +774,6 @@ describe('T14 and T15', () => {
     const { container } = await render(<TrackingPage />);
     await screen.findByRole('table', { name: 'Every student, every task' });
     expect(container.textContent).not.toMatch(/\bKeep\b|\bRevise\b|kept|revised/);
-  });
-
-  it('a Q2 trace has no evidence card and no empty letters', async () => {
-    vi.mocked(api.getTrace).mockResolvedValue({
-      assignmentId: 'asg1',
-      isSimulated: false,
-      releaseLabel: 'r4',
-      slotChips: [{ slot: 'Q1', choice: 'REVISE' }, { slot: 'Q2', choice: 'KEEP' }, { slot: 'Q3', choice: null }],
-      slot: 'Q2',
-      questionStem: 'Rank them',
-      before: { answer: { letter: '', authoringLabel: '', text: 'Trade > Cities' }, confidence: 7, lockedAt: '2026-10-31T03:31:00.000Z', relationLabel: '' },
-      challenge: { label: 'TN1', message: 'Look again.', whySelected: '', studentChoice: 'KEEP' },
-      after: { answer: { letter: '', authoringLabel: '', text: 'Trade > Cities', changed: false }, confidenceBefore: 7, confidenceAfter: 8, submittedAt: '2026-10-31T03:34:00.000Z', relationLabel: '' },
-    } as unknown as TraceDTO);
-    await render(<TracePage />);
-    expect(await screen.findAllByText('Trade > Cities')).toHaveLength(2);
-    expect(screen.getByRole('link', { name: 'Back to class results' })).toHaveAttribute('href', '/t/assignments/$id');
-    expect(screen.queryByText('Evidence card')).toBeNull();
-    expect(screen.queryByText('()')).toBeNull();
-    expect(screen.getByRole('link', { name: 'Q1 Revise' })).toHaveAttribute('href', '/t/attempts/$id/trace/$slot');
-    expect(screen.queryByRole('link', { name: 'Q3' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Class results' })).toBeInTheDocument();
-  });
-
-  it('the trace shows labels, the prompt, why it was chosen, changes and the disclaimer', async () => {
-    vi.mocked(api.getTrace).mockResolvedValue({
-      assignmentId: 'asg1',
-      participantCode: 'P-7K2M',
-      isSimulated: false,
-      releaseLabel: 'r4',
-      slotChips: [{ slot: 'Q1', choice: 'REVISE' }, { slot: 'Q2', choice: null }],
-      slot: 'Q1',
-      questionStem: 'Which statement?',
-      before: { answer: { letter: 'B', authoringLabel: 'A2', text: 'Rises' }, evidence: { letter: 'Card C', authoringLabel: 'E3', text: 'Says rises' }, confidence: 7, lockedAt: '2026-10-31T03:31:00.000Z', relationLabel: 'Refuted' },
-      challenge: { label: 'TN1', message: 'Compare the figures.', whySelected: 'runs opposite to the source', studentChoice: 'REVISE' },
-      after: { answer: { letter: 'A', authoringLabel: 'A1', text: 'Falls', changed: true }, evidence: { letter: 'Card A', authoringLabel: 'E1', text: 'Says falls', changed: false }, confidenceBefore: 7, confidenceAfter: 8, submittedAt: '2026-10-31T03:34:00.000Z', relationLabel: 'Fully supports' },
-    } as unknown as TraceDTO);
-    await render(<TracePage />);
-    expect(await screen.findByText('Compare the figures.')).toBeInTheDocument();
-    expect(screen.getByText('(A2)')).toBeInTheDocument();
-    expect(screen.getByText(/runs opposite to the source/)).toBeInTheDocument();
-    expect(screen.getAllByText('Changed')).toHaveLength(1);
-    expect(screen.getByText(/does not show why the student changed their mind/)).toBeInTheDocument();
   });
 });
 
