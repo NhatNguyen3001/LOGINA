@@ -50,7 +50,7 @@ LOGINA turns a lesson source into a set of five reasoning tasks. AI reads the ma
 2. **Review the source.** AI reads the material, and the teacher resolves anything it flags. This ends in Approval 1.
 3. **Review the tasks.** AI drafts tasks Q1 to Q5, each with its student prompts, and every evidence quote is checked word for word against the approved source. AI also translates each task into the other language, English or Vietnamese, and a separate check compares the two versions. The teacher reviews both languages side by side. This ends in Approval 2.
 4. **Assign** the set to a class. Assigning distributes the tasks; it approves nothing.
-5. **Track** how students answered, with per-student traces and class summaries.
+5. **Track** how students answered. Each answer has one of four outcomes: was right and stayed right, was wrong then got it right, was right then got it wrong, or was wrong and stayed wrong. Class results show the four outcomes, the common mistakes and the students who need follow-up, with a trace for each student. Students see their own outcomes on their results page.
 
 ### For students
 
@@ -70,7 +70,7 @@ Each of the five tasks follows the same steps:
 
 Students can switch language at any time. All task content changes with it, and their answers stay the same. A translation only reaches students after a teacher approves it.
 
-LOGINA does not grade or rank students, and it makes no claims about learning gains from click data.
+LOGINA gives no marks and does not rank students, and it makes no claims about learning gains from click data.
 
 ## Screenshots
 
@@ -223,6 +223,8 @@ pnpm deploy:dev
 ```
 
 The script builds both container images with Cloud Build, deploys the worker and then the API to Cloud Run, deploys Firebase Hosting with the Firestore and Storage rules, and finishes with the smoke test. All regional resources are in `asia-southeast1`.
+
+The script now defaults `RESEARCH_ENABLED` to `false`, so the hackathon deploy writes no research rows unless the deployer sets it. The server treats any value other than the exact word `false` as on, so use `true` or `false` only.
 
 ## Security and privacy
 
