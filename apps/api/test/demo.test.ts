@@ -68,6 +68,9 @@ describe('demo menu', () => {
     const tracking = ClassTrackingDTO.parse(await (await b.get(`/assignments/${assignment!.assignmentId}/tracking`)).json());
     expect(tracking.counts).toEqual({ started: 30, complete: 30 });
     expect(tracking.participants.every((p) => p.isSimulated && p.participantCode?.startsWith('P-SIM'))).toBe(true);
+    expect(tracking.participants.filter((p) => p.needsFollowUp)).toHaveLength(8);
+    expect(tracking.participants.filter((p) => p.flag === 'CONFIDENT_NEEDS_HELP')).toHaveLength(3);
+    expect(tracking.participants.filter((p) => p.flag === 'UNSURE_DOING_WELL')).toHaveLength(3);
   });
 
   it('a repeat Simulate class press adds nothing', { timeout: 240_000 }, async () => {
