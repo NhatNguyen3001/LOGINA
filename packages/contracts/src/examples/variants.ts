@@ -84,4 +84,49 @@ export const exampleVariants = {
       initialConfidence: 7,
     },
   },
+
+  studentFeedback: {
+    q3: {
+      ...examples.studentFeedback,
+      slot: 'Q3',
+      taskBody: {
+        options: [
+          { optionId: 'o1', text: 'Invest in training', gains: ['Better skills', 'Higher pay'] },
+          { optionId: 'o2', text: 'Expand industrial zones', gains: ['More jobs'] },
+        ],
+        tradeOffs: [],
+      },
+    },
+    q4: {
+      ...examples.studentFeedback,
+      slot: 'Q4',
+      taskBody: {
+        frame: 'The share of [s1] fell.',
+        slots: [{ slotId: 's1', label: 'Sector' }],
+        cards: [
+          { cardId: 'c1', text: 'agriculture' },
+          { cardId: 'c2', text: 'services' },
+        ],
+        checks: [
+          { checkId: 'k1', text: 'Agriculture fell from 49.5% to 29.1%.', inLesson: true, note: 'Table 8.1' },
+          { checkId: 'k2', text: 'Services fell after 2010.', inLesson: false, note: 'Table 8.1 shows a rise' },
+          { checkId: 'k3', text: 'Industry rose.', inLesson: true, note: 'Table 8.1' },
+        ],
+      },
+    },
+    q5: {
+      ...examples.studentFeedback,
+      slot: 'Q5',
+      taskBody: {
+        instructions: 'Finish the sentences.',
+        maxCharsPerField: 120,
+        starters: [{ starterId: 's1', text: 'The share of agriculture' }],
+        facts: [
+          { factId: 'f1', text: 'Agriculture: 49.5% in 2010.' },
+          { factId: 'f2', text: 'Agriculture: 29.1% in 2021.' },
+          { factId: 'f3', text: 'Services: 37.8% in 2021.' },
+        ],
+      },
+    },
+  },
 } satisfies { [K in keyof Examples]?: Record<string, Examples[K]> };

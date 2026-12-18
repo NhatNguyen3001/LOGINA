@@ -18,3 +18,4 @@ export * from './option-letters.js';
 export * from './confidence.js';
 export * from './thoughts.js';
 export * from './outcome.js';
+export * from './material.js';

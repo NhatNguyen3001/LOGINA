@@ -92,6 +92,17 @@ const P8_2 = 'Even so, agriculture, forestry and fisheries still account for a l
 const P9_1 = 'Workforce quality keeps improving thanks to achievements in education and training.';
 const P8_SHARE = 'The share of workers in agriculture, forestry and fisheries has fallen';
 
+const TABLE_8_1 = {
+  caption: 'Employed workers in Vietnam by economic sector (%)',
+  columns: ['2010', '2021'],
+  rows: [
+    { label: 'Agriculture, forestry and fisheries', values: [49.5, 29.1] },
+    { label: 'Industry and construction', values: [21, 33.1] },
+    { label: 'Services', values: [29.5, 37.8] },
+  ],
+  sourceRef: 'Table 8.1',
+};
+
 export const examples = {
   lessonList: {
     lessons: [
@@ -435,7 +446,13 @@ export const examples = {
     questionStem: 'Rank these factors by how strongly they influence the shift in employment.',
     taskBody: {
       cards: [
-        { cardId: 'card_1', text: 'Industrialization and modernization create more jobs in industry and services.' },
+        {
+          cardId: 'card_1',
+          text: 'Industrialization and modernization create more jobs in industry and services.',
+          sourceLine: 'The share of workers in industry and construction and in services has risen.',
+          keyPhrase: 'has risen',
+          ask: 'Which part of the shift does this line explain?',
+        },
         { cardId: 'card_2', text: 'Urbanization draws workers from rural areas to cities and industrial zones.' },
         { cardId: 'card_3', text: 'International economic integration and foreign investment open new jobs.' },
         { cardId: 'card_4', text: 'Workforce quality improves thanks to education and training.' },
@@ -931,6 +948,7 @@ export const examples = {
       { id: 'ev_4', text: CARD_4 },
     ],
     draftArtifact: { slot: 'Q1', answerId: 'opt_2', evidenceId: 'ev_3' },
+    taskBody: { material: { table: TABLE_8_1 } },
   },
 
   studentChallenge: {
@@ -971,6 +989,7 @@ export const examples = {
         text: 'True according to the source, but it is about workforce quality and does not explain the shares.',
       },
     ],
+    taskBody: { material: { table: TABLE_8_1 } },
   },
 
   me: {

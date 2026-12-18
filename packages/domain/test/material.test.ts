@@ -1,0 +1,142 @@
+import { readFileSync } from 'node:fs';
+import { describe, expect, expectTypeOf, it } from 'vitest';
+import type { LessonTable } from '@logina/contracts';
+import { materialProblems, tableMaterial } from '../src/material.js';
+
+const source = JSON.parse(
+  readFileSync(new URL('../fixtures/dia-ly-12-bai-8/en/source.json', import.meta.url), 'utf8'),
+) as { units: { text: string; figure?: { dataTable: string[][] } }[] };
+const sampleTable = source.units.find((u) => u.figure)!.figure!.dataTable;
+
+describe('tableMaterial', () => {
+  it('turns Table 8.1 into numeric columns and rows, dropping the Total row', () => {
+    const table = tableMaterial(sampleTable, 'Table 8.1', 'Table 8.1');
+    expect(table).not.toBeNull();
+    expect(table!.columns).toEqual(['2010', '2021']);
+    expect(table!.rows).toHaveLength(3);
+    expect(table!.rows[0]).toEqual({ label: 'Agriculture, forestry and fisheries', values: [49.5, 29.1] });
+    expect(table!.caption).toBe('Table 8.1');
+    expect(table!.sourceRef).toBe('Table 8.1');
+    expectTypeOf(table!).toEqualTypeOf<LessonTable>();
+  });
+
+  it('keeps only the numeric columns when one column is text', () => {
+    const t = tableMaterial(
+      [
+        ['Sector', 'Note', '2010', '2021'],
+        ['A', 'big', '1', '2'],
+        ['B', 'small', '3', '4'],
+      ],
+      'c',
+      'r',
+    );
+    expect(t!.columns).toEqual(['2010', '2021']);
+    expect(t!.rows.map((r) => r.values)).toEqual([[1, 2], [3, 4]]);
+  });
+
+  it('reads thousands separators, decimal commas and percent signs', () => {
+    const t = tableMaterial(
+      [
+        ['x', 'a', 'b', 'c'],
+        ['r1', '1,234', '12,5', '49.5%'],
+        ['r2', ' 2,000 ', '3,5', '10%'],
+      ],
+      'c',
+      'r',
+    );
+    expect(t!.rows[0]!.values).toEqual([1234, 12.5, 49.5]);
+    expect(t!.rows[1]!.values).toEqual([2000, 3.5, 10]);
+  });
+
+  it('drops a row with a blank or n/a value in a kept column, and a column that fails everywhere', () => {
+    const t = tableMaterial(
+      [
+        ['x', '2010', '2021', 'bad'],
+        ['r1', '1', '2', 'n/a'],
+        ['r2', '3', '4', ''],
+        ['r3', '5', '6', 'n/a'],
+        ['r4', '7', '8', '9'],
+      ],
+      'c',
+      'r',
+    );
+    expect(t!.columns).toEqual(['2010', '2021']);
+    expect(t!.rows.map((r) => r.label)).toEqual(['r1', 'r2', 'r3', 'r4']);
+    const u = tableMaterial(
+      [
+        ['x', '2010', '2021'],
+        ['r1', '1', '2'],
+        ['r2', 'n/a', '4'],
+        ['r3', '5', '6'],
+      ],
+      'c',
+      'r',
+    );
+    expect(u!.rows.map((r) => r.label)).toEqual(['r1', 'r3']);
+  });
+
+  it('returns null with one numeric column or fewer than two rows', () => {
+    expect(
+      tableMaterial([['x', 'a', 'b'], ['r1', '1', 'no'], ['r2', '2', 'no']], 'c', 'r'),
+    ).toBeNull();
+    expect(tableMaterial([['x', 'a', 'b'], ['r1', '1', '2']], 'c', 'r')).toBeNull();
+    expect(tableMaterial([], 'c', 'r')).toBeNull();
+  });
+
+  it('keeps at most 8 rows', () => {
+    const rows = Array.from({ length: 12 }, (_, i) => [`r${i}`, String(i * 3 + 1), String(i * 7 + 2)]);
+    const t = tableMaterial([['x', 'a', 'b'], ...rows], 'c', 'r');
+    expect(t!.rows).toHaveLength(8);
+  });
+});
+
+const line = 'The share of agriculture has fallen.';
+const unit = `Intro. "${line}" More text.`;
+
+describe('materialProblems', () => {
+  it('returns [] for a body with none of the optional fields', () => {
+    expect(materialProblems('Q2', { cards: [{ cardId: 'c', text: 't' }], basis: 'b' }, [unit])).toEqual([]);
+    expect(materialProblems('Q1', {}, [unit])).toEqual([]);
+    expect(materialProblems('Q5', { starters: [] }, [unit])).toEqual([]);
+  });
+
+  it('Q2_LINE_NOT_IN_SOURCE fires when the line is not in any unit, tolerating quotes and whitespace', () => {
+    const ok = { cards: [{ cardId: 'c', text: 't', sourceLine: '\u201cThe  share of agriculture\nhas fallen.\u201d' }] };
+    expect(materialProblems('Q2', ok, [unit])).toEqual([]);
+    const bad = { cards: [{ cardId: 'c', text: 't', sourceLine: 'Invented sentence.' }] };
+    expect(materialProblems('Q2', bad, [unit])).toContain('Q2_LINE_NOT_IN_SOURCE');
+  });
+
+  it('Q2_PHRASE_NOT_IN_LINE fires when the key phrase is not in the line', () => {
+    const ok = { cards: [{ cardId: 'c', text: 't', sourceLine: line, keyPhrase: 'agriculture' }] };
+    expect(materialProblems('Q2', ok, [unit])).toEqual([]);
+    const bad = { cards: [{ cardId: 'c', text: 't', sourceLine: line, keyPhrase: 'services' }] };
+    expect(materialProblems('Q2', bad, [unit])).toContain('Q2_PHRASE_NOT_IN_LINE');
+  });
+
+  it('Q3_GAINS_COUNT fires on 0 or 4 gains', () => {
+    const body = (gains: string[]) => ({ options: [{ optionId: 'o', text: 't', gains }], tradeOffs: [] });
+    expect(materialProblems('Q3', body(['a', 'b']), [unit])).toEqual([]);
+    expect(materialProblems('Q3', body([]), [unit])).toContain('Q3_GAINS_COUNT');
+    expect(materialProblems('Q3', body(['a', 'b', 'c', 'd']), [unit])).toContain('Q3_GAINS_COUNT');
+  });
+
+  it('Q4_CHECKS_COUNT and Q4_CHECKS_ONE_SIDED fire', () => {
+    const mk = (flags: boolean[]) => ({
+      checks: flags.map((inLesson, i) => ({ checkId: `k${i}`, text: 't', inLesson, note: 'n' })),
+    });
+    expect(materialProblems('Q4', mk([true, false, true]), [unit])).toEqual([]);
+    expect(materialProblems('Q4', mk([true, false]), [unit])).toContain('Q4_CHECKS_COUNT');
+    expect(materialProblems('Q4', mk([true, false, true, false, true, false, true]), [unit])).toContain('Q4_CHECKS_COUNT');
+    expect(materialProblems('Q4', mk([true, true, true]), [unit])).toContain('Q4_CHECKS_ONE_SIDED');
+    expect(materialProblems('Q4', mk([false, false, false]), [unit])).toContain('Q4_CHECKS_ONE_SIDED');
+  });
+
+  it('Q5_FACTS_COUNT fires on 2 or 9 facts', () => {
+    const mk = (n: number) => ({ facts: Array.from({ length: n }, (_, i) => ({ factId: `f${i}`, text: 't' })) });
+    expect(materialProblems('Q5', mk(3), [unit])).toEqual([]);
+    expect(materialProblems('Q5', mk(8), [unit])).toEqual([]);
+    expect(materialProblems('Q5', mk(2), [unit])).toContain('Q5_FACTS_COUNT');
+    expect(materialProblems('Q5', mk(9), [unit])).toContain('Q5_FACTS_COUNT');
+  });
+});

@@ -3,7 +3,7 @@ import { Artifact, DraftArtifact } from '../artifacts.js';
 import { AttemptStatus, KeepRevise, Phase, Slot } from '../enums.js';
 import { Confidence, Timestamp } from './common.js';
 import { Judged } from './outcome.js';
-import { Q2TaskBody, Q3TaskBody, Q4TaskBody, Q5TaskBody } from './task-bodies.js';
+import { Q1TaskBody, Q2TaskBody, Q3TaskBody, Q4TaskBody, Q5TaskBody } from './task-bodies.js';
 
 export const AssignmentListDTO = z
   .object({
@@ -58,7 +58,13 @@ const taskFields = {
 
 export const StudentTaskDTO = z.discriminatedUnion('slot', [
   z
-    .object({ slot: z.literal('Q1'), ...taskFields, answers: z.array(RuntimeOption), evidence: z.array(RuntimeOption) })
+    .object({
+      slot: z.literal('Q1'),
+      ...taskFields,
+      answers: z.array(RuntimeOption),
+      evidence: z.array(RuntimeOption),
+      taskBody: Q1TaskBody.optional(),
+    })
     .strict(),
   z.object({ slot: z.literal('Q2'), ...taskFields, taskBody: Q2TaskBody }).strict(),
   z.object({ slot: z.literal('Q3'), ...taskFields, taskBody: Q3TaskBody }).strict(),
@@ -109,6 +115,8 @@ export const StudentFeedbackDTO = z
     explanations: z.array(
       z.object({ optionId: z.string(), relationLabel: z.string(), text: z.string() }).strict(),
     ),
+    /** The public body of this slot, so the lesson material can be shown again beside the feedback. */
+    taskBody: z.union([Q1TaskBody, Q2TaskBody, Q3TaskBody, Q4TaskBody, Q5TaskBody]).optional(),
   })
   .strict();
 export type StudentFeedbackDTO = z.infer<typeof StudentFeedbackDTO>;

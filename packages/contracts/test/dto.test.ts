@@ -14,6 +14,11 @@ import {
   LockReq,
   MaterialRefusalDTO,
   MaterialViewUrlDTO,
+  Q1TaskBody,
+  Q2TaskBody,
+  Q3TaskBody,
+  Q4TaskBody,
+  Q5TaskBody,
   Q2Artifact,
   Q5Artifact,
   RegisterMaterialReq,
@@ -88,6 +93,60 @@ describe('examples', () => {
   it('the package has a separate examples entry', () => {
     const manifest = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
     expect(Object.keys(manifest.exports).sort()).toEqual(['.', './examples']);
+  });
+});
+
+describe('lesson material on the task bodies', () => {
+  const table = {
+    caption: 'c',
+    columns: ['2010', '2021'],
+    rows: [
+      { label: 'a', values: [1, 2] },
+      { label: 'b', values: [3, 4] },
+    ],
+    sourceRef: 'Table 8.1',
+  };
+  const bare = {
+    Q2: { schema: Q2TaskBody, body: { cards: [{ cardId: 'c1', text: 'x' }], basis: 'y' } },
+    Q3: { schema: Q3TaskBody, body: { options: [{ optionId: 'o1', text: 'x' }], tradeOffs: [] } },
+    Q4: { schema: Q4TaskBody, body: { frame: 'f [s1]', slots: [{ slotId: 's1', label: 'l' }], cards: [{ cardId: 'c1', text: 'x' }] } },
+    Q5: { schema: Q5TaskBody, body: { instructions: 'i', maxCharsPerField: 120, starters: [{ starterId: 's1', text: 'x' }] } },
+  } as const;
+  const full = {
+    Q2: { cards: [{ cardId: 'c1', text: 'x', sourceLine: 'l', keyPhrase: 'k', ask: 'a' }], basis: 'y' },
+    Q3: { options: [{ optionId: 'o1', text: 'x', gains: ['g'] }], tradeOffs: [] },
+    Q4: {
+      ...bare.Q4.body,
+      checks: [1, 2, 3].map((n) => ({ checkId: 'k' + n, text: 't', inLesson: n > 1, note: 'n' })),
+    },
+    Q5: { ...bare.Q5.body, facts: [1, 2, 3].map((n) => ({ factId: 'f' + n, text: 't' })) },
+  } as const;
+
+  it('Q1 to Q5 bodies parse with and without their lesson material', () => {
+    expect(Q1TaskBody.parse({})).toEqual({});
+    expect(() => Q1TaskBody.parse({ material: { table } })).not.toThrow();
+    for (const slot of ['Q2', 'Q3', 'Q4', 'Q5'] as const) {
+      expect(() => bare[slot].schema.parse(bare[slot].body)).not.toThrow();
+      expect(() => bare[slot].schema.parse(full[slot])).not.toThrow();
+    }
+  });
+
+  it('an unknown key is still rejected, and the limits hold', () => {
+    expect(() => Q1TaskBody.parse({ material: { table }, extra: 1 })).toThrow();
+    expect(() => Q1TaskBody.parse({ material: { table: { ...table, extra: 1 } } })).toThrow();
+    expect(() => Q1TaskBody.parse({ material: { table: { ...table, rows: [table.rows[0]] } } })).toThrow();
+    expect(() => Q2TaskBody.parse({ ...full.Q2, extra: 1 })).toThrow();
+    expect(() => Q3TaskBody.parse({ options: [{ optionId: 'o1', text: 'x', gains: [] }], tradeOffs: [] })).toThrow();
+    expect(() => Q4TaskBody.parse({ ...full.Q4, checks: full.Q4.checks.slice(0, 2) })).toThrow();
+    expect(() => Q5TaskBody.parse({ ...full.Q5, facts: full.Q5.facts.slice(0, 2) })).toThrow();
+  });
+
+  it('the English examples carry the new fields and parse', () => {
+    expect(() => StudentTaskDTO.parse(examples.studentTask)).not.toThrow();
+    expect(examples.studentTask).toHaveProperty('taskBody.material.table');
+    for (const variant of Object.values(exampleVariants.studentFeedback)) {
+      expect(() => dtoSchemas.studentFeedback.parse(variant)).not.toThrow();
+    }
   });
 });
 
