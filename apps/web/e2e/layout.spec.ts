@@ -1,11 +1,10 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
-import { completeTask } from './helpers';
+import { completeTask, consentShown, passConsent } from './helpers';
 
 const startTasks = async (page: Page) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Try as student' }).click();
-  await page.getByRole('button', { name: 'I agree' }).click();
-  await page.getByRole('button', { name: 'Continue to the tasks' }).click();
+  await passConsent(page);
   await expect(page).toHaveURL(/\/Q1$/);
 };
 
@@ -110,6 +109,7 @@ test('the consent footer stays at the bottom', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 1600 });
   await page.goto('/');
   await page.getByRole('button', { name: 'Try as student' }).click();
+  test.skip(!(await consentShown(page)), 'Research is off, so there is no consent screen.');
   await expect(page.getByRole('heading', { name: 'Taking part in research' })).toBeVisible();
   await expectAtBottom(page, page.locator('.legal-foot'));
 });
