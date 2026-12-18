@@ -698,6 +698,62 @@
       "dontKnow": "I don't know how to answer",
       "notEnough": "I think there isn't enough evidence"
     },
+    "material": {
+      "title": "From the lesson",
+      "source": "Source: {{ref}}",
+      "q1": {
+        "how": "Switch the column and watch the bars move. Select a bar to compare.",
+        "columns": "Column to show",
+        "prompt": "Select a bar to compare {{a}} with {{b}}.",
+        "say": "{{a}} in {{colA}}, {{b}} in {{colB}}.",
+        "upPoints": "Up {{d}} points.",
+        "downPoints": "Down {{d}} points.",
+        "up": "Up {{d}}.",
+        "down": "Down {{d}}.",
+        "same": "No change.",
+        "marker": "{{col}}: {{value}}"
+      },
+      "q2": {
+        "how": "Select See the lesson line, or a card's folded corner, to turn it over.",
+        "step1Title": "Turn each card over.",
+        "step1": "The back shows its line from the lesson, with the words that matter marked.",
+        "step2Title": "Put them in order.",
+        "step2": "Drag the cards or use their arrows. The top of your ranking goes first.",
+        "done": "Done",
+        "top": "Top of your ranking",
+        "bottom": "Bottom of your ranking",
+        "see": "See the lesson line",
+        "seeFor": "See the lesson line: {{card}}",
+        "back": "Turn back",
+        "backFor": "Turn back: {{card}}",
+        "from": "In the lesson",
+        "read": "Read"
+      },
+      "q3": {
+        "how": "Each tile hides one thing the lesson says about a path. Turn them over.",
+        "gain": "Gain",
+        "cost": "Cost",
+        "turn": "Turn over",
+        "gains": "Gains {{n}} of {{total}}",
+        "costs": "Costs {{n}} of {{total}}"
+      },
+      "q4": {
+        "how": "What would you need to know to judge this? Turn over each tile to check whether the lesson has it.",
+        "check": "Is it in the lesson?",
+        "in": "In the lesson",
+        "out": "Not in the lesson",
+        "countIn": "In the lesson: {{n}}",
+        "countOut": "Not in the lesson: {{n}}"
+      },
+      "q5": {
+        "how": "Short facts from the lesson, one at a time. Go through them, then answer in your own words.",
+        "fact": "Fact {{n}} of {{total}}",
+        "back": "Back",
+        "next": "Next fact",
+        "goTo": "Go to fact {{n}}",
+        "dots": "Facts"
+      }
+    },
     "result": {
       "title": "You've completed all 5 tasks",
       "newRun": "Start a new run",

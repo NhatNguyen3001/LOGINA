@@ -20,6 +20,7 @@ import { ArtifactEditor, FilledFrame, describeChange, emptyDraft, isComplete, mi
 import { createTrace, type TaskTrace } from './use-task-trace';
 import { useAutosave } from './use-autosave';
 import { useLessonTitle } from './use-lesson-title';
+import { LessonBox, showsLessonBox } from './material/LessonBox';
 import { buttonVariants } from '@/components/ui/button';
 import { cardVariants } from '@/components/ui/card';
 import { errorText } from '@/lib/errors';
@@ -106,6 +107,25 @@ function LockedQ5({ body, answer }: { body: Q5TaskBody; answer: Q5Artifact }) {
   );
 }
 
+/** With lesson material, the question, the "From the lesson" box and the work sit in a grid; without it, as before. */
+function WithLesson({ task, stem, children }: { task: StudentTaskDTO; stem: ReactNode; children: ReactNode }) {
+  if (!showsLessonBox(task.slot, task.taskBody)) {
+    return (
+      <>
+        {stem}
+        {children}
+      </>
+    );
+  }
+  return (
+    <div className="fl-grid">
+      {stem}
+      <LessonBox slot={task.slot} body={task.taskBody} />
+      <div className="fl-work">{children}</div>
+    </div>
+  );
+}
+
 function Answering({ attemptId, task, trace, onLocked, onPhase }: { attemptId: string; task: StudentTaskDTO; trace: TaskTrace; onLocked: (challenge: StudentChallengeDTO, answer: Artifact, confidence: number) => void; onPhase: (phase: Phase) => void }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<DraftArtifact>(() => emptyDraft(task));
@@ -146,8 +166,7 @@ function Answering({ attemptId, task, trace, onLocked, onPhase }: { attemptId: s
 
   if (locking) {
     return (
-      <>
-        <h1 className="stem" tabIndex={-1}>{t('student.lock.question')}</h1>
+      <WithLesson task={task} stem={<h1 className="stem" tabIndex={-1}>{t('student.lock.question')}</h1>}>
         <ConfidenceSlider value={confidence} onChange={setConfidence} />
         <p className="s13 sec">{t('student.lock.hint')}</p>
         <p className="s13 sec">{t('student.lock.note')}</p>
@@ -156,18 +175,17 @@ function Answering({ attemptId, task, trace, onLocked, onPhase }: { attemptId: s
           <button type="button" className={buttonVariants({ variant: 'secondary' })} onClick={() => setLocking(false)}>{t('student.lock.back')}</button>
           <button type="button" className={buttonVariants()} aria-busy={lock.isPending} disabled={lock.isPending} onClick={sendLock}>{t('student.lock.button')}</button>
         </TaskActions>
-      </>
+      </WithLesson>
     );
   }
 
   return (
-    <>
-      <h1 className="stem" tabIndex={-1}>{task.stem}</h1>
+    <WithLesson task={task} stem={<h1 className="stem" tabIndex={-1}>{task.stem}</h1>}>
       <ArtifactEditor task={task} value={draft} onChange={change} />
       <TaskActions note={<>{missing ? <span className="s13 sec">{t(missing)}</span> : null}{saveStatus}</>}>
         <button type="button" className={buttonVariants()} disabled={!complete || !autosave.done} aria-busy={complete && autosave.state === 'saving'} onClick={() => setLocking(true)}>{t('student.continue')}</button>
       </TaskActions>
-    </>
+    </WithLesson>
   );
 }
 
@@ -240,15 +258,16 @@ function Reconsidering({ attemptId, task, trace, onSubmitted, onPhase }: { attem
         }}>{t('student.think.restore')}</button>
       </div>
       {showLocked ? lockedAnswer : null}
-      <h1 className="stem" tabIndex={-1}>{task.stem}</h1>
-      <ArtifactEditor task={task} value={answer} onChange={change} original={original} />
-      <div className={cardVariants({ tone: 'tight' })}>
-        <ConfidenceSlider value={finalConfidence} onChange={setFinalConfidence} />
-      </div>
-      {submit.isError ? <Note kind="err">{t(errorText(submit.error))}</Note> : null}
-      <TaskActions note={<span className="s13 sec">{t(missing ?? (unchanged ? 'student.final.willKeep' : 'student.final.willRevise'))}</span>}>
-        <button type="button" className={buttonVariants()} aria-busy={submit.isPending} disabled={!isComplete(task, answer) || submit.isPending} onClick={() => submit.mutate()}>{t('student.submit', { slot: task.slot })}</button>
-      </TaskActions>
+      <WithLesson task={task} stem={<h1 className="stem" tabIndex={-1}>{task.stem}</h1>}>
+        <ArtifactEditor task={task} value={answer} onChange={change} original={original} />
+        <div className={cardVariants({ tone: 'tight' })}>
+          <ConfidenceSlider value={finalConfidence} onChange={setFinalConfidence} />
+        </div>
+        {submit.isError ? <Note kind="err">{t(errorText(submit.error))}</Note> : null}
+        <TaskActions note={<span className="s13 sec">{t(missing ?? (unchanged ? 'student.final.willKeep' : 'student.final.willRevise'))}</span>}>
+          <button type="button" className={buttonVariants()} aria-busy={submit.isPending} disabled={!isComplete(task, answer) || submit.isPending} onClick={() => submit.mutate()}>{t('student.submit', { slot: task.slot })}</button>
+        </TaskActions>
+      </WithLesson>
     </>
   );
 }
@@ -306,9 +325,10 @@ export function TaskRunner() {
   }
 
   const nextAfter = SLOTS[SLOTS.indexOf(slot) + 1];
+  const wide = Boolean(task.data && task.data.phase !== 'SUBMITTED' && showsLessonBox(task.data.slot, task.data.taskBody));
 
   return (
-    <StudentShell lesson={lesson} current={t(`student.progress.${slot}`)} progress={<StudentProgress slots={progressFor(slot, task.data?.submittedSlots ?? [])} phase={task.data?.phase === 'SUBMITTED' ? 'SUBMITTED' : stepPhase} />} reset={<ResetRun attemptId={attemptId} />}>
+    <StudentShell wide={wide} lesson={lesson} current={t(`student.progress.${slot}`)} progress={<StudentProgress slots={progressFor(slot, task.data?.submittedSlots ?? [])} phase={task.data?.phase === 'SUBMITTED' ? 'SUBMITTED' : stepPhase} />} reset={<ResetRun attemptId={attemptId} />}>
       <BusyNote side="student" />
       {!task.data ? <LoadingSkeleton /> : null}
       {task.data?.phase === 'SUBMITTED' ? (

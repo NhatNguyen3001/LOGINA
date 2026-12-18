@@ -728,3 +728,187 @@ a.os-step:hover{border-color:var(--accent)}
   .cr-tip .cr-tip-flag{display:block}
   .cr-grid .cr-sq{width:28px;height:28px}
 }
+
+/* ---------- From the lesson: material to work with beside each student task (Mockup F, version 2) ---------- */
+.stu-in.fl-wide{max-width:1160px}
+.fl-grid{display:grid;grid-template-columns:minmax(0,1fr) 400px;grid-template-areas:"stem box" "work box";grid-template-rows:auto 1fr;gap:18px 28px;align-items:start}
+.fl-grid > .stem{grid-area:stem}
+.fl-grid > .fl-box{grid-area:box;position:sticky;top:20px;max-height:calc(100dvh - 40px);overflow-y:auto;overscroll-behavior:contain}
+.fl-work{grid-area:work;display:flex;flex-direction:column;gap:18px;min-width:0}
+@media (max-width:1100px){
+  .fl-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"stem" "box" "work";grid-template-rows:auto}
+  .fl-grid > .fl-box{position:static;max-height:none;overflow:visible}
+}
+.fl-box{display:flex;flex-direction:column;gap:14px;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--surface);min-width:0;overflow-wrap:anywhere}
+.fl-box h2{font-size:15px;font-weight:600}
+.fl-how{font-size:13px;color:var(--ink-2)}
+.fl-src{display:flex;flex-direction:column;gap:2px;font-size:12px;color:var(--ink-3)}
+.fl-mini{min-height:32px;padding:4px 10px;border-radius:8px;border:1px solid var(--line-strong);background:var(--surface);font-size:12px;font-weight:600;color:var(--accent-ink);cursor:pointer}
+.fl-mini:hover{background:var(--subtle);border-color:var(--accent)}
+.fl-mini[aria-disabled="true"]{opacity:.4;cursor:default}
+.fl-mini[aria-disabled="true"]:hover{background:var(--surface);border-color:var(--line-strong)}
+
+/* Q1: the chart */
+.fl-cols{display:inline-flex;gap:2px;max-width:100%;overflow-x:auto;align-self:flex-start;padding:3px;border-radius:8px;background:var(--gray)}
+.fl-cols button{flex:none;min-height:36px;padding:6px 18px;border:0;border-radius:6px;background:none;color:var(--ink-2);font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer}
+.fl-cols button:hover{color:var(--ink)}
+.fl-cols button[aria-pressed="true"]{background:var(--surface);color:var(--accent-ink);box-shadow:inset 0 0 0 1px var(--line)}
+.fl-cols button:focus-visible{outline-offset:-2px}
+.fl-bars{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.fl-bar{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;width:100%;min-height:44px;padding:8px 10px;border:1px solid transparent;border-radius:10px;background:none;text-align:left;cursor:pointer}
+.fl-bar:hover{background:var(--subtle);border-color:var(--line)}
+.fl-bar.sel{border-color:var(--accent);background:var(--accent-bg)}
+.fl-bar-nm{font-size:13px;font-weight:600}
+.fl-bar-val{font-family:var(--font-heading);font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.fl-bar:hover .fl-bar-val{color:var(--accent-ink)}
+.fl-trk{grid-column:1 / -1;position:relative;height:16px;border-radius:5px;background:var(--gray)}
+.fl-fill{position:absolute;inset:0 auto 0 0;border-radius:5px;background:var(--accent)}
+.fl-bar:hover .fl-fill{background:var(--accent-ink)}
+.fl-mark{position:absolute;top:-3px;bottom:-3px;width:2px;border-radius:1px;background:var(--ink-2)}
+.fl-tip{position:absolute;bottom:calc(100% + 6px);left:50%;translate:-50% 4px;padding:3px 8px;border-radius:6px;background:var(--ink);color:var(--surface);font-size:12px;font-weight:600;white-space:nowrap;opacity:0;pointer-events:none}
+.fl-tip.fl-tip-l{left:-4px;translate:0 4px}
+.fl-tip.fl-tip-r{left:auto;right:-4px;translate:0 4px}
+.fl-bar:hover .fl-tip,.fl-bar:focus-visible .fl-tip{opacity:1;translate:-50% 0}
+.fl-bar:hover .fl-tip-l,.fl-bar:focus-visible .fl-tip-l,.fl-bar:hover .fl-tip-r,.fl-bar:focus-visible .fl-tip-r{translate:0 0}
+.fl-say{min-height:42px;padding:10px 12px;border-radius:8px;background:var(--subtle);font-size:13px;color:var(--ink-2)}
+.fl-say b{color:var(--ink)}
+.fl-key{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink-3)}
+.fl-key i{display:inline-block;vertical-align:-2px;margin-right:5px}
+.fl-k-fill{width:18px;height:10px;border-radius:3px;background:var(--accent)}
+.fl-k-mark{width:2px;height:14px;background:var(--ink-2)}
+
+/* Q3 and Q4: tiles that turn over */
+.fl-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fl-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;min-height:64px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:10px;background:var(--subtle);text-align:left;font-size:13px;cursor:pointer}
+.fl-tiles .fl-tile{min-height:74px}
+.fl-tile:not(.open):hover{border-color:var(--accent);background:var(--surface)}
+.fl-tile.open{border-color:var(--line);background:var(--surface);cursor:default}
+.fl-t-k{font-size:12px;font-weight:700;color:var(--ink-3)}
+.fl-t-q{font-weight:600}
+.fl-t-a{display:flex;flex-direction:column;gap:2px}
+.fl-t-hint{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;color:var(--accent-ink)}
+.fl-gain.open{border-color:var(--green-line);background:var(--green-bg)}
+.fl-gain.open .fl-t-k{color:var(--green)}
+.fl-cost.open{border-color:var(--orange-line);background:var(--orange-bg)}
+.fl-cost.open .fl-t-k{color:var(--orange)}
+.fl-has.open{border-color:var(--accent-line);background:var(--accent-bg)}
+.fl-has.open .fl-t-k{color:var(--accent-ink)}
+.fl-none.open{border-style:dashed;border-color:var(--control);background:var(--gray)}
+.fl-roads{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}
+.fl-road{display:flex;flex-direction:column;gap:8px;min-width:0}
+.fl-road h3{font-size:13px;font-weight:600;line-height:1.3}
+.fl-tally,.fl-found{display:flex;gap:6px;flex-wrap:wrap}
+.fl-tally span,.fl-found span{display:inline-flex;align-items:center;padding:2px 8px;border:1px solid var(--line);border-radius:999px;background:var(--subtle);color:var(--ink-3);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+.fl-found{gap:8px}
+.fl-found span{flex:1 1 0;min-width:0;padding:8px 10px;border-radius:8px}
+.fl-tally .fl-g.hit{border-color:var(--green-line);background:var(--green-bg);color:var(--green)}
+.fl-tally .fl-c.hit{border-color:var(--orange-line);background:var(--orange-bg);color:var(--orange)}
+.fl-found .fl-in.hit{border-color:var(--accent-line);background:var(--accent-bg);color:var(--accent-ink)}
+.fl-found .fl-out.hit{border-style:dashed;border-color:var(--control);background:var(--gray);color:var(--ink-2)}
+
+/* Q5: a small deck of facts */
+.fl-deck{display:flex;flex-direction:column;gap:10px}
+.fl-stack{position:relative;padding-bottom:12px}
+.fl-stack::before,.fl-stack::after{content:"";position:absolute;border:1px solid var(--accent-line);border-radius:10px;background:var(--accent-bg)}
+.fl-stack::before{inset:6px 10px 6px;opacity:.5}
+.fl-stack::after{inset:12px 20px 0;opacity:.28}
+.fl-fact{position:relative;z-index:1;min-height:112px;display:flex;flex-direction:column;justify-content:center;gap:6px;padding:16px;border:1px solid var(--accent-line);border-radius:10px;background:var(--accent-bg)}
+.fl-f-n{font-size:12px;font-weight:700;color:var(--accent-ink)}
+.fl-f-t{font-family:var(--font-heading);font-size:16px;font-weight:600;line-height:1.4}
+.fl-deck-nav{display:flex;align-items:center;gap:10px}
+.fl-dots{display:flex;flex:1 1 auto;flex-wrap:wrap;justify-content:center}
+.fl-dot{display:grid;place-items:center;width:22px;height:32px;padding:0;border:0;border-radius:6px;background:none;cursor:pointer}
+.fl-dot span{width:9px;height:9px;border-radius:50%;background:var(--line-strong)}
+.fl-dot.seen span{background:var(--accent-line)}
+.fl-dot.on span{background:var(--accent);transform:scale(1.35)}
+@media (max-width:640px){
+  .fl-deck-nav{flex-wrap:wrap;justify-content:space-between}
+  .fl-dots{order:-1;flex:1 0 100%}
+}
+
+/* Q2: the lesson line behind each rank card */
+.fl-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.fl-steps li{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:13px}
+.fl-steps .fl-n{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--on-accent);font-size:12px;font-weight:700}
+.fl-steps li.done{border-color:var(--green-line);background:var(--green-bg)}
+.fl-steps li.done .fl-n{background:var(--green)}
+@media (max-width:640px){.fl-steps{grid-template-columns:minmax(0,1fr)}}
+.fl-ranking{display:flex;flex-direction:column;gap:10px}
+.fl-end{display:flex;align-items:center;gap:10px;padding-left:40px;font-size:12px;font-weight:700;color:var(--accent-ink)}
+.fl-end::after{content:"";flex:1;border-top:1px dashed var(--accent-line)}
+.fl-end.low{color:var(--ink-3)}
+.fl-end.low::after{border-color:var(--line-strong)}
+.fl-flip{min-width:0;perspective:900px;cursor:grab;touch-action:manipulation;user-select:none;-webkit-touch-callout:none}
+.fl-flip.dragging{position:relative;z-index:1;cursor:grabbing}
+.fl-flip-in{position:relative;display:grid;transform-style:preserve-3d}
+.fl-flip.on .fl-flip-in{transform:rotateX(180deg)}
+.fl-face{grid-area:1 / 1;position:relative;overflow:hidden;display:grid;grid-template-columns:18px minmax(0,1fr) auto;gap:12px;align-items:center;padding:12px 32px 12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface);font-size:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.fl-face .grip{color:var(--ink-3)}
+.fl-face .acts{position:relative;z-index:1;display:flex;flex-wrap:wrap;gap:6px;align-items:center;cursor:default}
+.fl-back{transform:rotateX(180deg);border-color:var(--accent-line);background:var(--accent-bg)}
+.fl-flip.seen .fl-front{border-color:var(--line-strong)}
+.fl-flip:not(.on):hover .fl-front{border-color:var(--accent);box-shadow:var(--shadow)}
+.fl-flip.dragging .fl-face{box-shadow:var(--shadow)}
+.fl-corner{position:absolute;top:0;right:0;width:22px;height:22px;padding:0;border:0;border-bottom-left-radius:8px;background:linear-gradient(225deg,var(--page) 50%,var(--accent-line) 50%);cursor:pointer}
+.fl-flip:hover .fl-corner{width:30px;height:30px}
+.fl-flip.seen .fl-corner{background:linear-gradient(225deg,var(--page) 50%,var(--green-line) 50%)}
+.fl-read{font-size:12px;font-weight:600;color:var(--green)}
+.fl-from{display:block;margin-bottom:2px;font-size:12px;font-weight:700;color:var(--accent-ink)}
+.fl-face mark,.fl-line mark{padding:1px 4px;border-radius:4px;background:color-mix(in srgb,var(--accent) 24%,transparent);color:inherit;font-weight:600}
+.fl-ask{display:block;margin-top:6px;font-size:12px;font-weight:600;color:var(--accent-ink)}
+.fl-lines{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.fl-line{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid var(--accent-line);border-radius:10px;background:var(--accent-bg);font-size:14px}
+.fl-card{font-weight:600}
+@media (max-width:860px){
+  .fl-face{grid-template-columns:18px minmax(0,1fr)}
+  .fl-face .acts{grid-column:2}
+}
+
+/* larger targets on touch screens */
+@media (pointer:coarse){
+  .fl-cols button,.fl-mini{min-height:44px}
+  .fl-dot{width:28px;height:44px}
+}
+
+/* hover lift on the student's answer choices only, not on teacher pages */
+.stu-body .pick:hover .radio{border-color:var(--accent)}
+
+/* all motion of this block: hover lifts, turning, stamps, shakes and slides */
+@media (prefers-reduced-motion:no-preference){
+  .stu-body .pick{transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease,border-color .18s ease}
+  .stu-body .pick:hover{transform:translateY(-1px);box-shadow:var(--shadow)}
+  .fl-cols button{transition:color .15s,background-color .15s}
+  .fl-bar,.fl-tile,.fl-mini,.fl-face,.fl-steps li,.fl-fact{transition:transform .18s ease,box-shadow .18s ease,background-color .18s ease,border-color .18s ease}
+  .fl-bar:hover{transform:translateX(3px)}
+  .fl-fill{transition:width .55s cubic-bezier(.3,.7,.2,1),background-color .18s ease}
+  .fl-mark{transition:left .55s cubic-bezier(.3,.7,.2,1)}
+  .fl-tip{transition:opacity .15s,translate .15s}
+  .fl-tile:not(.open):hover{transform:translateY(-3px) rotate(-1deg);box-shadow:var(--shadow)}
+  .fl-t-hint .ico{transition:transform .3s}
+  .fl-tile:not(.open):hover .fl-t-hint .ico{transform:rotate(180deg)}
+  .fl-tile.open:hover{transform:translateY(-1px)}
+  .fl-tile.open{animation:fl-turn .42s cubic-bezier(.3,.7,.2,1)}
+  .fl-tile.open .fl-t-a{animation:fl-rise .35s .12s both}
+  .fl-tile.open .fl-t-a .fl-t-k,.fl-gain.open .fl-t-k,.fl-cost.open .fl-t-k{animation:fl-stamp .4s .18s both}
+  .fl-none.open{animation:fl-turn .42s cubic-bezier(.3,.7,.2,1),fl-shake .35s .42s}
+  .fl-tally .hit,.fl-found .hit{animation:fl-pop .35s ease-out}
+  .fl-mini:not([aria-disabled="true"]):hover{transform:translateY(-1px)}
+  .fl-fact:hover{box-shadow:var(--shadow)}
+  .fl-fact.fl-next{animation:fl-slide-l .32s cubic-bezier(.3,.7,.2,1)}
+  .fl-fact.fl-prev{animation:fl-slide-r .32s cubic-bezier(.3,.7,.2,1)}
+  .fl-dot span{transition:transform .2s,background-color .2s}
+  .fl-dot:hover span{transform:scale(1.4)}
+  .fl-flip-in{transition:transform .45s cubic-bezier(.3,.7,.2,1)}
+  .fl-corner{transition:width .2s,height .2s}
+  .fl-flip:not(.on):hover .fl-front{transform:translateY(-2px)}
+  .fl-nudge .fl-flip-in{animation:fl-peek 1.4s ease-in-out .5s 1}
+  .fl-steps li.done .fl-n{animation:fl-pop .45s ease-out}
+}
+@keyframes fl-turn{0%{transform:perspective(600px) rotateY(88deg)}100%{transform:perspective(600px) rotateY(0)}}
+@keyframes fl-rise{0%{opacity:0;transform:translateY(6px)}100%{opacity:1;transform:none}}
+@keyframes fl-stamp{0%{opacity:0;transform:scale(1.7) rotate(-8deg)}100%{opacity:1;transform:none}}
+@keyframes fl-shake{0%,100%{translate:0}25%{translate:-3px 0}75%{translate:3px 0}}
+@keyframes fl-pop{0%{transform:scale(1)}45%{transform:scale(1.18)}100%{transform:scale(1)}}
+@keyframes fl-slide-l{0%{opacity:0;transform:translateX(28px)}100%{opacity:1;transform:none}}
+@keyframes fl-slide-r{0%{opacity:0;transform:translateX(-28px)}100%{opacity:1;transform:none}}
+@keyframes fl-peek{0%,100%{transform:rotateX(0)}50%{transform:rotateX(24deg)}}

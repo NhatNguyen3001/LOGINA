@@ -8,6 +8,7 @@ import { LegalFooter } from './LegalFooter';
 import { PanelShell } from './PanelShell';
 import { SwitchSide } from './SwitchSide';
 import { buttonVariants } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 
 interface StudentShellProps {
   /** The page's own heading. A task has none here: its question is the heading. */
@@ -18,10 +19,12 @@ interface StudentShellProps {
   progress?: ReactNode;
   reset?: ReactNode;
   footer?: ReactNode;
+  /** A task with lesson material beside it gets a wider page. */
+  wide?: boolean;
   children: ReactNode;
 }
 
-export function StudentShell({ title, lesson, current, progress, reset, footer, children }: StudentShellProps) {
+export function StudentShell({ title, lesson, current, progress, reset, footer, wide = false, children }: StudentShellProps) {
   const { t } = useTranslation();
   const panel = (
     <>
@@ -46,7 +49,7 @@ export function StudentShell({ title, lesson, current, progress, reset, footer, 
 
   return (
     <PanelShell phoneTitle={current ?? title ?? lesson} label={t('student.shell.panel')} panel={panel}>
-      <main className="stu-in stu-body w-full grow">
+      <main className={cn('stu-in stu-body w-full grow', wide && 'fl-wide')}>
         {title ? <h1 className="h1">{title}</h1> : null}
         {children}
       </main>

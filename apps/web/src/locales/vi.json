@@ -698,6 +698,62 @@
       "dontKnow": "Em chưa biết cách trả lời",
       "notEnough": "Em cho rằng chưa đủ dữ kiện"
     },
+    "material": {
+      "title": "Từ bài học",
+      "source": "Nguồn: {{ref}}",
+      "q1": {
+        "how": "Đổi cột để xem các thanh thay đổi. Chọn một thanh để so sánh.",
+        "columns": "Cột số liệu",
+        "prompt": "Chọn một thanh để so sánh {{a}} với {{b}}.",
+        "say": "{{colA}} là {{a}}, {{colB}} là {{b}}.",
+        "upPoints": "Tăng {{d}} điểm phần trăm.",
+        "downPoints": "Giảm {{d}} điểm phần trăm.",
+        "up": "Tăng {{d}}.",
+        "down": "Giảm {{d}}.",
+        "same": "Không thay đổi.",
+        "marker": "{{col}}: {{value}}"
+      },
+      "q2": {
+        "how": "Chọn “Xem câu trong bài” hoặc góc gấp của thẻ để lật thẻ.",
+        "step1Title": "Lật từng thẻ.",
+        "step1": "Mặt sau là câu trong bài học, những chữ quan trọng đã được đánh dấu.",
+        "step2Title": "Sắp xếp thứ tự.",
+        "step2": "Kéo thẻ hoặc dùng các nút mũi tên. Thẻ em xếp đầu tiên nằm trên cùng.",
+        "done": "Xong",
+        "top": "Đầu bảng xếp hạng của em",
+        "bottom": "Cuối bảng xếp hạng của em",
+        "see": "Xem câu trong bài",
+        "seeFor": "Xem câu trong bài: {{card}}",
+        "back": "Lật lại",
+        "backFor": "Lật lại: {{card}}",
+        "from": "Trong bài học",
+        "read": "Đã đọc"
+      },
+      "q3": {
+        "how": "Mỗi ô giấu một điều bài học nói về một hướng. Hãy lật từng ô.",
+        "gain": "Lợi ích",
+        "cost": "Đánh đổi",
+        "turn": "Lật ô",
+        "gains": "Lợi ích {{n}}/{{total}}",
+        "costs": "Đánh đổi {{n}}/{{total}}"
+      },
+      "q4": {
+        "how": "Cần biết những gì để đánh giá ý kiến này? Lật từng ô để xem bài học có nói đến không.",
+        "check": "Bài học có nói không?",
+        "in": "Có trong bài",
+        "out": "Không có trong bài",
+        "countIn": "Có trong bài: {{n}}",
+        "countOut": "Không có trong bài: {{n}}"
+      },
+      "q5": {
+        "how": "Các ý ngắn trong bài học, lần lượt từng ý. Đọc hết rồi trả lời bằng lời của em.",
+        "fact": "Ý {{n}}/{{total}}",
+        "back": "Trước",
+        "next": "Ý tiếp theo",
+        "goTo": "Đến ý {{n}}",
+        "dots": "Các ý"
+      }
+    },
     "result": {
       "title": "Em đã hoàn thành cả 5 nhiệm vụ",
       "newRun": "Làm một lần mới",
