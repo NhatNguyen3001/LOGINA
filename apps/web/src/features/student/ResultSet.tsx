@@ -73,7 +73,7 @@ export function ResultSet() {
             <Table className="results-table">
               <TableHeader>
                 <TableRow>
-                  <TableHead>{t('student.result.task')}</TableHead>
+                  <TableHead className="whitespace-nowrap">{t('student.result.task')}</TableHead>
                   <TableHead>{t('student.result.whatHappened')}</TableHead>
                   <TableHead className="max-sm:hidden">{t('student.result.howSure')}</TableHead>
                   <TableHead><span className="sr-only">{t('student.result.seeWhy')}</span></TableHead>
