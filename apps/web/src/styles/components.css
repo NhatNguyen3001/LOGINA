@@ -624,6 +624,8 @@ a.task:hover{background:var(--subtle)}
 .cr-card{position:relative;width:100%;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s}
 .cr-card:hover,.cr-card:focus-visible,.cr-card[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),var(--shadow)}
 .cr-card .metric-top{padding-right:22px}
+/* A label that wraps to two lines must not push its count and bar below the other cards' ones. */
+.cr-card .metric-val{margin-top:auto}
 /* Only a pressed card fills in and carries the check, so a pinned card differs from one being pointed at. */
 .cr-card[aria-pressed="true"]{background:var(--accent-bg)}
 .cr-pin{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--on-accent)}
