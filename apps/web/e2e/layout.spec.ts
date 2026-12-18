@@ -77,7 +77,10 @@ test('Q2 cards reorder by drag and by the buttons', async ({ page }) => {
   await expect(page).toHaveURL(/\/Q2$/);
   const rows = page.locator('li.rank');
   await expect(rows).toHaveCount(4);
-  const lastCard = await rows.nth(3).locator('.rank-card > span').first().innerText();
+  // A card with a lesson line is a turnable .fl-flip card; one without is a plain .rank-card.
+  const lastCard = await rows.nth(3).locator('.rank-card > span, .fl-front > .fl-text').first().innerText();
+  // The step slides in over 180ms; positions are compared only once it has stopped moving.
+  await page.waitForFunction(() => [...document.querySelectorAll('.step-in')].every((step) => step.getAnimations().every((a) => a.playState !== 'running')));
 
   const last = (await rows.nth(3).boundingBox())!;
   const first = (await rows.nth(0).boundingBox())!;
