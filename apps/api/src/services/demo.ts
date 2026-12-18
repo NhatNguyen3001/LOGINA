@@ -107,7 +107,10 @@ export async function simulateClass(
     if ((await db.doc(`attempts/att_${uid}_${assignment.id as string}`).get()).exists) return;
 
     const participantCode = `P-SIM${n}`;
-    await db.doc(`participants/${uid}`).set({ consent: 'AGREED', consentVersion: 'simulated', consentAt: FieldValue.serverTimestamp(), participantCode, isSimulated: true });
+    /** A consent-shaped record only while research is on; the attempt carries the code and the Simulated mark either way. */
+    if (research.enabled) {
+      await db.doc(`participants/${uid}`).set({ consent: 'AGREED', consentVersion: 'simulated', consentAt: FieldValue.serverTimestamp(), participantCode, isSimulated: true });
+    }
     const { attemptId } = await startAttempt(db, actor, assignment.id as string, { participantCode, isSimulated: true });
     const attempt = await db.doc(`attempts/${attemptId}`).get();
     const loaded = { id: attemptId, ...attempt.data() };

@@ -13,6 +13,8 @@ let judge: Client;
 let other: Client;
 let assignmentId: string;
 const steps: StepId[] = [];
+/** Removed in afterAll even when present, so a regression leaves nothing behind. */
+const simParticipants: string[] = [];
 
 const restore = (client: Client, step: StepId) => client.post(`/demo/snapshots/${stepOf(step)}/restore`);
 const lessonOf = async (client: Client) => LessonListDTO.parse(await (await client.get('/lessons')).json()).lessons[0]!.id;
@@ -30,6 +32,7 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await Promise.all((['t07', 't12', 's01', 't14'] as const).map((step) => deleteSnapshot(h.live.db, snapshotId('en', stepOf(step)))));
+  await Promise.all(simParticipants.map((path) => h.live.db.doc(path).delete()));
   await h.close();
 });
 
@@ -48,6 +51,18 @@ describe('demo path', () => {
   it('writes no research rows', async () => {
     const rows = await h.live.db.collection('researchRows').where('assignment_id', '==', assignmentId).get();
     expect(rows.empty).toBe(true);
+  });
+
+  it('with research off the simulated class writes no participant records and still shows 30 simulated students', async () => {
+    const { revision } = (await h.live.db.doc(`assignments/${assignmentId}`).get()).data()!;
+    simParticipants.push(...Array.from({ length: 30 }, (_, i) => `participants/sim_${assignmentId}_r${revision as number}_${i + 1}`));
+    const docs = await h.live.db.getAll(...simParticipants.map((path) => h.live.db.doc(path)));
+    expect(docs.filter((doc) => doc.exists)).toHaveLength(0);
+    const tracking = ClassTrackingDTO.parse(await (await seed.get(`/assignments/${assignmentId}/tracking`)).json());
+    const simulated = tracking.participants.filter((p) => p.isSimulated);
+    expect(simulated).toHaveLength(30);
+    expect(simulated.every((p) => p.participantCode?.startsWith('P-SIM'))).toBe(true);
+    expect(tracking.participants.map((p) => p.displayNumber).sort((x, y) => x - y)).toEqual(Array.from({ length: 31 }, (_, i) => i + 1));
   });
 
   it('s01 holds no attempts, t14 holds the 31 finished ones (the demo student and the sample class of 30)', async () => {
