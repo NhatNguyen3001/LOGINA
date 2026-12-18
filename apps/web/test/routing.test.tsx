@@ -58,6 +58,12 @@ describe('entry', () => {
     await renderWithI18n(withQuery(<EntryPage />), { lang: 'vi' });
     expect(screen.getByRole('button', { name: 'Dùng thử với vai trò giáo viên' })).toBeInTheDocument();
   });
+
+  it('says in one line under the logo what LOGINA is', async () => {
+    await renderWithI18n(withQuery(<EntryPage />));
+    const line = screen.getByText("LOGINA turns a teacher's own lesson material into five reasoning tasks, and shows how students' answers change when they think again.");
+    expect(line.closest('header')).toBeInTheDocument();
+  });
 });
 
 describe('lessons', () => {

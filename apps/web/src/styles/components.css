@@ -447,8 +447,10 @@ a.task:hover{background:var(--subtle)}
 /* Step numbers sit in the middle of their circle: equal-width digits, no line-height above them, no x-height boost. */
 .tasks .task .n,.phase .dot,.steps .n{line-height:1;font-variant-numeric:tabular-nums;font-size-adjust:none}
 /* ---------- entry: one column, two equal role cards that show their side ---------- */
-.entry-top{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;max-width:1080px;margin:0 auto;padding:20px 24px 0}
+.entry-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;width:100%;max-width:1080px;margin:0 auto;padding:20px 24px 0}
 .entry-top .logo{padding:0}
+/* What LOGINA is, in one line under the logo: its own row below the logo and the preferences. */
+.entry-what{flex-basis:100%;max-width:72ch;font-size:15px;line-height:1.5;color:var(--ink-2);text-wrap:pretty}
 .entry{flex:1 0 auto;width:100%;max-width:1080px;margin:0 auto;padding:40px 24px 32px;display:flex;flex-direction:column;gap:20px}
 .entry-intro{display:flex;flex-direction:column;gap:10px}
 .entry-h{font-size:38px;font-weight:700;letter-spacing:-.015em;line-height:1.15;text-wrap:pretty}
