@@ -1,6 +1,7 @@
 import { deterministicChecks } from '../src/jobs/content.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { loadFixture, studentTexts, type DraftFixture } from '@logina/domain';
+import { encodeNested } from '@logina/db';
+import { loadFixture, studentTexts, tableMaterial, type DraftFixture } from '@logina/domain';
 import { liveSetup, testSchoolId, type LiveProject } from '@logina/test-utils';
 import { z } from 'zod';
 import { generateStructured, modelFor, type AiWait } from '../src/ai/model.js';
@@ -43,6 +44,11 @@ const worker = (genai: StubGenai, overrides: Partial<WorkerDeps> = {}) =>
   createWorker({ db: live.db, bucket: live.bucket, genai, config: testWorkerConfig(), loadFixture, ...overrides });
 const job = async (id: string) => (await live.db.doc(`jobs/${id}`).get()).data()!;
 const docs = async (path: string) => (await live.db.collection(path).get()).docs;
+/** The sample lesson's table unit, stored the way the parser stores it (inner arrays wrapped). */
+async function seedTableUnit(lessonId: string): Promise<void> {
+  const { id, figure, ...sample } = (loadFixture('source', 'en') as unknown as { units: { id: string; figure: { dataTable: string[][] } }[] }).units.find((u) => u.id === 'table 8.1')!;
+  await live.db.doc(`lessons/${lessonId}/sourceUnits/${id}`).set({ ...sample, figure: { ...figure, dataTable: encodeNested(figure.dataTable) } });
+}
 const roleCalls = (genai: StubGenai, role: string) => genai.calls.filter((c) => c.role === role);
 const textOf = (call: StubGenai['calls'][number]) => call.parts.map((p) => ('text' in p ? p.text : '')).join('\n');
 
@@ -221,6 +227,40 @@ describe('generator output', () => {
   });
 });
 
+describe('lesson material', () => {
+  const emptyBundle = (slot: string) => ({ slot, version: 1, fallbackChallengeId: 'FB', candidates: [] }) as never;
+  const material = (slot: 'Q2' | 'Q3' | 'Q4' | 'Q5', taskBody: object, texts: string[]) =>
+    deterministicChecks({ slot, challengeCandidates: [{ challengeId: 'FB', isNeutralFallback: true }], taskBody } as unknown as DraftFixture, emptyBundle(slot), texts).find((c) => c.checkId === 'LESSON_MATERIAL');
+  const q2 = (sourceLine: string) => ({ cards: [{ cardId: 'a', text: 'x', sourceLine, keyPhrase: 'fell sharply' }] });
+
+  it('a Q2 line that is not in the units fails and names the code', () => {
+    const texts = ['Farming fell sharply from 2010 to 2021.'];
+    expect(material('Q2', q2('Farming fell sharply from 2010 to 2021.'), texts)).toMatchObject({ status: 'PASS' });
+    expect(material('Q2', q2('Farming rose slowly.'), texts)).toMatchObject({ status: 'FAIL', affectedIds: expect.arrayContaining(['Q2_LINE_NOT_IN_SOURCE']) });
+  });
+
+  it('with no unit texts the line is not judged, but other problems still are', () => {
+    expect(material('Q2', q2('Anything at all.'), [])?.affectedIds).toEqual(['Q2_PHRASE_NOT_IN_LINE']);
+    expect(material('Q5', { facts: [{ factId: 'f', text: 't' }] }, [])).toMatchObject({ status: 'FAIL', affectedIds: ['Q5_FACTS_COUNT'] });
+  });
+
+  it('a body with no material fields gets no material check', () => {
+    expect(material('Q3', { options: [{ optionId: 'o' }] }, ['x'])).toBeUndefined();
+  });
+
+  it('the generator schema accepts the material fields and still needs the rule fields', () => {
+    const q = (name: 'q2' | 'q3' | 'q4-v4' | 'q5') => loadFixture(name, 'en') as DraftFixture;
+    const withRule = (slot: 'Q2' | 'Q3' | 'Q4' | 'Q5', draft: DraftFixture) => generatorSchema(slot).safeParse({ draft, ruleBundle: loadFixture(`rule-bundles/${slot.toLowerCase()}` as 'rule-bundles/q2', 'en') });
+    const pairs = [['Q2', 'q2', 'acceptedOrders'], ['Q3', 'q3', 'supportedReasons'], ['Q4', 'q4-v4', 'slotFits'], ['Q5', 'q5', 'keywordPartitions']] as const;
+    for (const [slot, name, rule] of pairs) {
+      expect(withRule(slot, q(name)).success).toBe(true);
+      const stripped = { ...q(name), taskBody: { ...q(name).taskBody, [rule]: undefined } };
+      expect(withRule(slot, stripped as DraftFixture).success).toBe(false);
+    }
+    expect(JSON.stringify(q('q2').taskBody)).toContain('sourceLine');
+  });
+});
+
 describe('translateTask', () => {
   const q5 = loadFixture('q5', 'en') as DraftFixture;
   const texts = studentTexts(q5);
@@ -337,6 +377,7 @@ describe('TRANSLATE jobs', () => {
   const drafted = async () => {
     const context = await setup({ stage: 'GENERATE_PREVIEW' });
     await live.db.doc(`lessons/${context.lessonId}/sourceUnits/p1-1`).set({ text: q1.answerOptions!.map((a) => a.text).join(' ') + q1.generatedE!.map((e) => e.text).join(' ') });
+    await seedTableUnit(context.lessonId);
     await live.db.doc(`jobs/${context.jobId}`).update({ type: 'GENERATE', targetIds: ['Q1'] });
     await worker(stubGenai({ generator: { draft: q1, ruleBundle: bundle }, xreason: { gates: pass }, translator: translated(), translationCheck: { findings: [] } })).runJob(context.jobId);
     const translateId = `${context.jobId}_t`;
@@ -401,6 +442,7 @@ describe('live GENERATE and RERUN', () => {
   const setupGenerate = async () => {
     const context = await setup({ stage: 'GENERATE_PREVIEW' });
     await live.db.doc(`lessons/${context.lessonId}/sourceUnits/p1-1`).set({ text: q1.answerOptions!.map((a) => a.text).join(' ') + q1.generatedE!.map((e) => e.text).join(' ') });
+    await seedTableUnit(context.lessonId);
     await live.db.doc(`jobs/${context.jobId}`).update({ type: 'GENERATE', targetIds: ['Q1'] });
     return context;
   };
@@ -413,6 +455,65 @@ describe('live GENERATE and RERUN', () => {
     expect((await live.db.doc(`lessons/${lessonId}/taskDrafts/${draftId}`).get()).data()?.status).toBe('MACHINE_PASS');
     expect(genai.calls.map((c) => c.role).slice(0, 2)).toEqual(['generator', 'xreason']);
     expect(textOf(roleCalls(genai, 'xreason')[0]!)).not.toContain('supportExtentRationaleX');
+  });
+
+
+  describe('Q1 chart table', () => {
+    const table = [['Sector', '2010', '2021'], ['Farming', '49.5', '29.1'], ['Industry', '21.0', '33.1']];
+    const unit = (text: string, dataTable?: string[][], altText = 'Table 8.1', span: object = { page: 1, table: '8.1' }) => ({ text, span, ...(dataTable ? { figure: { altText, dataTable: encodeNested(dataTable) } } : {}) });
+    const run = async (units: Record<string, object>, ids: string[]) => {
+      const draft = structuredClone(q1);
+      delete draft.taskBody;
+      draft.dependencyManifest.sourceUnitIds = ids;
+      const { lessonId, jobId } = await setupGenerate();
+      for (const [id, doc] of Object.entries(units)) await live.db.doc(`lessons/${lessonId}/sourceUnits/${id}`).set(doc);
+      await worker(stubGenai({ generator: { draft, ruleBundle: bundle }, xreason: { gates: gates('PASS') }, translator: translated(), translationCheck: { findings: [] } })).runJob(jobId);
+      return (await draftOf(lessonId)).draft;
+    };
+
+    it('is the sample lesson table when its unit is listed', async () => {
+      const { lessonId, jobId } = await setupGenerate();
+      await worker(stubGenai({ generator: { draft: q1, ruleBundle: bundle }, xreason: { gates: gates('PASS') }, translator: translated(), translationCheck: { findings: [] } })).runJob(jobId);
+      const { table } = (await draftOf(lessonId)).draft.taskBody.material;
+      expect(table).toMatchObject({ caption: 'Table 8.1. Employed workers in Vietnam by economic sector, 2010\u20132021 (%)', sourceRef: 'Table 8.1', columns: ['2010', '2021'] });
+      expect(table.rows).toHaveLength(3);
+    });
+
+    it('is filled from the first listed unit that gives a table', async () => {
+      const text = 'Farming 49.5 29.1 Industry 21.0 33.1';
+      const draft = await run({ 'p1-2': unit('Words only 49.5'), 't1-2': unit(text, [['a', 'b'], ['x', 'y']], 'Bad'), 't1-1': unit(text, table) }, ['p1-2', 't1-2', 't1-1']);
+      expect(draft.taskBody.material.table).toEqual(tableMaterial(table, 'Table 8.1', 'Table 8.1'));
+    });
+
+    it('gets no material when no listed unit has a usable table', async () => {
+      const draft = await run({ 't1-1': unit('Farming 49.5', [['a', 'b'], ['x', 'y']]) }, ['t1-1']);
+      expect(draft.taskBody?.material).toBeUndefined();
+    });
+
+    it('never keeps a table the model wrote itself', async () => {
+      const own = structuredClone(q1);
+      own.dependencyManifest.sourceUnitIds = ['p1-1'];
+      expect(own.taskBody?.material).toBeDefined();
+      const { lessonId, jobId } = await setupGenerate();
+      await worker(stubGenai({ generator: { draft: own, ruleBundle: bundle }, xreason: { gates: gates('PASS') }, translator: translated(), translationCheck: { findings: [] } })).runJob(jobId);
+      expect((await draftOf(lessonId)).draft.taskBody?.material).toBeUndefined();
+    });
+
+    it('survives a recheck of the saved draft', async () => {
+      const draft = structuredClone(q1);
+      delete draft.taskBody;
+      draft.dependencyManifest.sourceUnitIds = ['t1-1'];
+      const { lessonId, jobId } = await setupGenerate();
+      await live.db.doc(`lessons/${lessonId}/sourceUnits/t1-1`).set(unit('Farming 49.5 29.1', table));
+      await worker(stubGenai({ generator: { draft, ruleBundle: bundle }, xreason: { gates: gates('PASS') }, translator: translated(), translationCheck: { findings: [] } })).runJob(jobId);
+      const { draftId } = await draftOf(lessonId);
+      const rerunId = `${jobId}_t`;
+      jobs.push(rerunId);
+      await live.db.doc(`jobs/${rerunId}`).set({ schoolId, lessonId, type: 'RERUN', status: 'QUEUED', steps: [], targetIds: [draftId], edit: { editScope: 'CONTENT', payload: { optionId: 'A2', text: 'x' } } });
+      await worker(stubGenai({ xreason: { gates: gates('PASS') }, translator: translated(), translationCheck: { findings: [] } })).runJob(rerunId);
+      const after = (await live.db.doc(`lessons/${lessonId}/taskDrafts/${draftId}`).get()).data()!;
+      expect(after.taskBody.material.table.rows).toHaveLength(2);
+    });
   });
 
   it('LIVE GENERATE fills the evidence column from QG2', async () => {

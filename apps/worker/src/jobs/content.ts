@@ -1,11 +1,13 @@
 import type { DocumentData, Firestore } from 'firebase-admin/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
-import { encodeNested } from '@logina/db';
+import { decodeNested, encodeNested } from '@logina/db';
 import {
   aggregateGates,
   canonicalHash,
   checkCoverage,
   detectNewFacts,
+  materialProblems,
+  tableMaterial,
   type DraftFixture,
   type LockFacts,
   type QualityGate,
@@ -121,6 +123,36 @@ interface Q5Body {
 const q5Structured = ({ starters = [], keywordPartitions = {} }: Q5Body): boolean =>
   starters.length > 0 && starters.every(({ starterId }) => (keywordPartitions[starterId]?.length ?? 0) > 0);
 
+interface UnitDoc {
+  id: string;
+  text?: string;
+  span?: { table?: string };
+  figure?: { altText?: string; dataTable?: string[][] };
+}
+
+/**
+ * Q1's chart table is written by code, never by the model: the first unit the draft depends on whose data
+ * table gives a numeric table. A draft with no such unit carries no material.
+ */
+export function withQ1Table(draft: DraftFixture, units: UnitDoc[]): DraftFixture {
+  const { material: _dropped, ...rest } = (draft.taskBody ?? {}) as Record<string, unknown>;
+  let table = null;
+  for (const id of draft.dependencyManifest.sourceUnitIds) {
+    const unit = units.find((u) => u.id === id);
+    const dataTable = unit?.figure?.dataTable;
+    if (!unit || !dataTable) continue;
+    const label = unit.span?.table ? `Table ${unit.span.table}` : unit.id;
+    /** A table unit's text is its caption, then its rows; a first line that is not a row is the caption. */
+    const [first = '', ...more] = (unit.text ?? '').split('\n');
+    const caption = more.length > 0 && first.trim() !== '' && !first.includes(' | ') ? first.trim() : unit.figure?.altText?.trim() || label;
+    table = tableMaterial(decodeNested(dataTable), caption, label);
+    if (table) break;
+  }
+  const taskBody = table ? { ...rest, material: { table } } : rest;
+  const { taskBody: _old, ...others } = draft;
+  return Object.keys(taskBody).length > 0 ? { ...others, taskBody } : others;
+}
+
 /** The checks code can settle. They run for real in every mode. */
 export function deterministicChecks(draft: DraftFixture, bundle: Bundle, evidenceTexts: string[]) {
   const candidates = draft.challengeCandidates;
@@ -143,6 +175,12 @@ export function deterministicChecks(draft: DraftFixture, bundle: Bundle, evidenc
   if (draft.slot === 'Q3') results.push(check('STRUCT', 'Each option has a drawback, each with exactly 1 supported reason', q3Structured(draft.taskBody as Q3Body)));
   if (draft.slot === 'Q4') results.push(check('STRUCT', 'Every blank is in the sentence and has a card that fits, with spare cards', q4Structured(draft.taskBody as Q4Body)));
   if (draft.slot === 'Q5') results.push(check('STRUCT', 'Every sentence has a word list', q5Structured(draft.taskBody as Q5Body)));
+  const carriesMaterial = JSON.stringify(draft.taskBody ?? {}).match(/"(sourceLine|keyPhrase|ask|gains|checks|facts)":/);
+  if (draft.slot !== 'Q1' && carriesMaterial) {
+    /** Without the approved texts the line cannot be judged, so only that code is skipped. */
+    const problems = materialProblems(draft.slot, draft.taskBody, evidenceTexts).filter((code) => evidenceTexts.length > 0 || code !== 'Q2_LINE_NOT_IN_SOURCE');
+    results.push(check('LESSON_MATERIAL', 'Lesson material matches the approved source', problems.length === 0, problems));
+  }
   if (evidenceTexts.length > 0) {
     const options = [...(draft.answerOptions ?? []).map((a) => a.text), ...(draft.generatedE ?? []).map((e) => e.text)];
     const added = options.flatMap((text) => detectNewFacts(text, evidenceTexts));
