@@ -2,7 +2,7 @@ import { acceptOldConfidence } from '../services/old-clients.js';
 import type { DocumentData } from 'firebase-admin/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
 import { Hono } from 'hono';
-import { Artifact, AttemptDTO, DraftReq, LockReq, StudentChallengeDTO, StudentFeedbackDTO, StudentTaskDTO, SubmitReq, SubmitResultDTO } from '@logina/contracts';
+import { Artifact, AttemptDTO, DraftReq, LockReq, Q1TaskBody, StudentChallengeDTO, StudentFeedbackDTO, StudentTaskDTO, SubmitReq, SubmitResultDTO } from '@logina/contracts';
 import { AppError } from '@logina/db';
 import { applyTexts, letterOptionIds, tenPointConfidence } from '@logina/domain';
 import { z } from 'zod';
@@ -15,6 +15,15 @@ import { answerLabel, artifactSummary, loadAttempt, loadRelease, lockTask, reset
 
 const SLOTS = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'] as const;
 const CARD_WORD = { en: 'Card', vi: 'Thẻ' };
+
+/** Q1's body is only its chart, as on the teacher's task review: any other stored key is left out, and a chart that does not parse is not sent. */
+function q1Body(body: DocumentData | undefined): { taskBody?: Q1TaskBody } {
+  const parsed = Q1TaskBody.safeParse({ material: body?.material });
+  return parsed.success && parsed.data.material ? { taskBody: parsed.data } : {};
+}
+
+/** The public body a task route sends: Q1 through `q1Body`, the others as stored. */
+const bodyFor = (slot: string, body: DocumentData | undefined) => (slot === 'Q1' ? q1Body(body) : body ? { taskBody: body } : {});
 
 export function studentRoutes({ db, enqueue, config }: AppDeps): Hono<AppEnv> {
   const routes = new Hono<AppEnv>();
@@ -70,7 +79,7 @@ export function studentRoutes({ db, enqueue, config }: AppDeps): Hono<AppEnv> {
       c,
       StudentTaskDTO,
       (slot === 'Q1'
-        ? { ...shared, answers: content.answerOptions, evidence: content.evidenceOptions.map((e: DocumentData) => ({ id: e.evidenceId, text: e.text })), ...(content.taskBody ? { taskBody: content.taskBody } : {}) }
+        ? { ...shared, answers: content.answerOptions, evidence: content.evidenceOptions.map((e: DocumentData) => ({ id: e.evidenceId, text: e.text })), ...q1Body(content.taskBody) }
         : { ...shared, taskBody: content.taskBody }) as never,
     );
   });
@@ -149,7 +158,7 @@ export function studentRoutes({ db, enqueue, config }: AppDeps): Hono<AppEnv> {
           confidenceBefore: tenPointConfidence(task.initialConfidence),
           confidenceAfter: tenPointConfidence(task.finalConfidence),
           explanations: release.feedbackContent,
-          ...((release.publicContent as DocumentData).taskBody ? { taskBody: (release.publicContent as DocumentData).taskBody } : {}),
+          ...bodyFor(slot, (release.publicContent as DocumentData).taskBody as DocumentData | undefined),
         };
       }),
     );

@@ -1,4 +1,4 @@
-import { deterministicChecks } from '../src/jobs/content.js';
+import { deterministicChecks, withQ1Table, type UnitDoc } from '../src/jobs/content.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { encodeNested } from '@logina/db';
 import { loadFixture, studentTexts, tableMaterial, type DraftFixture } from '@logina/domain';
@@ -242,6 +242,15 @@ describe('lesson material', () => {
   it('with no unit texts the line is not judged, but other problems still are', () => {
     expect(material('Q2', q2('Anything at all.'), [])?.affectedIds).toEqual(['Q2_PHRASE_NOT_IN_LINE']);
     expect(material('Q5', { facts: [{ factId: 'f', text: 't' }] }, [])).toMatchObject({ status: 'FAIL', affectedIds: ['Q5_FACTS_COUNT'] });
+  });
+
+  it('a Q1 body keeps only the chart, whatever else the model wrote', () => {
+    const q1 = loadFixture('q1-v4', 'en') as DraftFixture;
+    const { units } = loadFixture('source', 'en') as unknown as { units: UnitDoc[] };
+    const withJunk = { ...q1, taskBody: { ...q1.taskBody, junk: 1 }, dependencyManifest: { ...q1.dependencyManifest, sourceUnitIds: ['table 8.1'] } };
+    expect(Object.keys(withQ1Table(withJunk, units).taskBody!)).toEqual(['material']);
+    const noTable = { ...withJunk, dependencyManifest: { ...q1.dependencyManifest, sourceUnitIds: [] } };
+    expect(withQ1Table(noTable, units).taskBody).toBeUndefined();
   });
 
   it('a body with no material fields gets no material check', () => {

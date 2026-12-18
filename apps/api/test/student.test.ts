@@ -387,6 +387,30 @@ describe('lesson material with the tasks and "See why"', () => {
     expect(q4vi.map((c: Loose) => [c.checkId, c.inLesson])).toEqual(q4en.map((c: Loose) => [c.checkId, c.inLesson]));
   });
 
+  it('a Q1 body with keys the student schema does not know still opens, on the task and on "See why"', async () => {
+    const attemptId = await finished();
+    const { releaseIds, lessonId } = (await h.live.db.doc(`attempts/${attemptId}`).get()).data()!;
+    const ref = h.live.db.doc(`lessons/${lessonId}/taskReleases/${releaseIds.Q1}`);
+    const release = (await ref.get()).data()!;
+    const content = decodeNested(release.publicContent);
+    const { material } = content.taskBody;
+    expect(material).toBeDefined();
+    try {
+      for (const taskBody of [{ junk: 1 }, { material, junk: 1 }]) {
+        await ref.update({ publicContent: encodeNested({ ...content, taskBody }) });
+        const res = await a.get(`/attempts/${attemptId}/tasks/Q1`);
+        expect(res.status).toBe(200);
+        const expected = 'material' in taskBody ? { material } : undefined;
+        expect(((await res.json()) as Loose).taskBody).toEqual(expected);
+        const feedback = await a.get(`/attempts/${attemptId}/feedback`);
+        expect(feedback.status).toBe(200);
+        expect(((await feedback.json()) as Loose[]).find((r) => r.slot === 'Q1')!.taskBody).toEqual(expected);
+      }
+    } finally {
+      await ref.set(release);
+    }
+  });
+
   it('a release written before the material existed still opens, with no body on Q1', async () => {
     const attemptId = await finished();
     const { releaseIds, lessonId } = (await h.live.db.doc(`attempts/${attemptId}`).get()).data()!;

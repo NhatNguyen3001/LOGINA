@@ -132,10 +132,9 @@ export interface UnitDoc {
 
 /**
  * Q1's chart table is written by code, never by the model: the first unit the draft depends on whose data
- * table gives a numeric table. A draft with no such unit carries no material.
+ * table gives a numeric table. A draft with no such unit carries no body at all.
  */
 export function withQ1Table(draft: DraftFixture, units: UnitDoc[]): DraftFixture {
-  const { material: _dropped, ...rest } = (draft.taskBody ?? {}) as Record<string, unknown>;
   let table = null;
   for (const id of draft.dependencyManifest.sourceUnitIds) {
     const unit = units.find((u) => u.id === id);
@@ -148,9 +147,9 @@ export function withQ1Table(draft: DraftFixture, units: UnitDoc[]): DraftFixture
     table = tableMaterial(decodeNested(dataTable), caption, label);
     if (table) break;
   }
-  const taskBody = table ? { ...rest, material: { table } } : rest;
+  /** Q1's body is only its chart: any other key the model wrote would fail the strict student schema. */
   const { taskBody: _old, ...others } = draft;
-  return Object.keys(taskBody).length > 0 ? { ...others, taskBody } : others;
+  return table ? { ...others, taskBody: { material: { table } } } : others;
 }
 
 /** The checks code can settle. They run for real in every mode. */
