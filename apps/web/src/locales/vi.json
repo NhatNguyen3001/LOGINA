@@ -392,7 +392,15 @@
       "counts": "{{started}} học sinh đã bắt đầu, {{finished}} em đã xong.",
       "rightSummary": "{{right}} trên {{total}} câu trả lời đúng ở bản cuối, so với {{before}} trước khi “Thử nghĩ thêm”.",
       "disclaimer": "Tỉ lệ Sửa, tự tin tăng hay chọn đúng không đủ để kết luận học sinh học tốt hơn. Cần thiết kế đánh giá riêng.",
-      "rightNote": "Một câu trả lời là “đúng” khi khớp với tài liệu thầy cô đã duyệt. Đây không phải là điểm số.",
+      "rightNote": "Một câu trả lời là “đúng” khi khớp với nguồn bài học giáo viên đã duyệt. Đây không phải là điểm số.",
+      "followUpNote": "Học sinh ở trên đường gạch đứt đã sai ở bản cuối trong từ hai nhiệm vụ trở lên.",
+      "emptyLegend": "Ô viền trống: chưa trả lời",
+      "tipLine": {
+        "RIGHT_RIGHT": "Câu trả lời đầu tiên đúng, câu trả lời cuối cùng cũng đúng.",
+        "WRONG_RIGHT": "Câu trả lời đầu tiên sai. Câu trả lời cuối cùng đúng.",
+        "RIGHT_WRONG": "Câu trả lời đầu tiên đúng. Câu trả lời cuối cùng sai.",
+        "WRONG_WRONG": "Cả câu trả lời đầu tiên và cuối cùng đều sai."
+      },
       "notInResearch": "Không tham gia nghiên cứu",
       "simulated": "Mô phỏng",
       "tab": {
@@ -404,8 +412,8 @@
       "empty": "Chưa có học sinh nào bắt đầu.",
       "byOutcome": "Câu trả lời theo kết quả",
       "topMistakeTag": "Lỗi gặp nhiều nhất",
-      "topMistake_one": "{{slot}}: {{reason}} ({{count}} học sinh)",
-      "topMistake": "{{slot}}: {{reason}} ({{count}} học sinh)",
+      "topMistake_one": "{{slot}} ({{count}} học sinh): {{reason}}",
+      "topMistake": "{{slot}} ({{count}} học sinh): {{reason}}",
       "seeMistakes_one": "Xem lỗi này",
       "seeMistakes": "Xem cả {{count}} lỗi",
       "gridTitle": "Mọi học sinh, mọi nhiệm vụ",

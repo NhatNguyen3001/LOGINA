@@ -15,7 +15,7 @@ import { Badge } from '@/components/ui/badge';
 import { ProgressBar } from '@/components/tremor/ProgressBar';
 import { MistakeGroups } from './MistakeGroups';
 import { OutcomeCards } from './OutcomeCards';
-import { OutcomeGrid } from './OutcomeGrid';
+import { OutcomeGrid, type Highlight } from './OutcomeGrid';
 
 type TaskRow = ClassTrackingDTO['perTask'][number];
 type TabId = 'overview' | 'mistakes' | 'prompts';
@@ -66,14 +66,25 @@ function Prompts({ rows }: { rows: TaskRow[] }) {
   );
 }
 
-/** The largest mistake group in one line; pressing it opens the Common mistakes tab. */
-function TopMistake({ data, onOpen }: { data: ClassTrackingDTO; onOpen: () => void }) {
+/** The largest mistake group in one line. Pointing at or focusing it lights its squares; pressing it opens the Common mistakes tab. */
+function TopMistake({ data, onOpen, onPreview }: { data: ClassTrackingDTO; onOpen: () => void; onPreview: (highlight: Highlight) => void }) {
   const { t } = useTranslation();
   const top = data.mistakes[0];
   if (!top) return null;
-  const reason = reasonText(t, { right: false, ...top }).replace(/\.$/, '');
+  const reason = reasonText(t, { right: false, ...top });
   return (
-    <button type="button" className="cr-teaser" onClick={onOpen}>
+    <button
+      type="button"
+      className="cr-teaser"
+      onClick={() => {
+        onPreview(null);
+        onOpen();
+      }}
+      onMouseEnter={() => onPreview(top)}
+      onMouseLeave={() => onPreview(null)}
+      onFocus={() => onPreview(top)}
+      onBlur={() => onPreview(null)}
+    >
       <Badge kind="review">{t('teacher.t14.topMistakeTag')}</Badge>
       <span className="m">{t('teacher.t14.topMistake', { slot: top.slot, reason, count: top.attemptIds.length })}</span>
       <span className="lnk">{t('teacher.t14.seeMistakes', { count: data.mistakes.length })}</span>
@@ -87,7 +98,7 @@ export function TrackingPage() {
   const [tab, setTab] = useState<TabId>('overview');
   /** A pressed outcome card stays; pointing at or focusing a card shows its highlight only while it lasts. */
   const [pinned, setPinned] = useState<Outcome | null>(null);
-  const [preview, setPreview] = useState<Outcome | null>(null);
+  const [preview, setPreview] = useState<Highlight>(null);
   const [onlyFollowUp, setOnlyFollowUp] = useState(false);
   const tracking = useQuery({ queryKey: qk.tracking(id), queryFn: () => getTracking(id) });
   const assignments = useQuery({ queryKey: qk.myAssignments(), queryFn: getMyAssignments });
@@ -136,7 +147,7 @@ export function TrackingPage() {
           ) : (
             <>
               <OutcomeCards totals={outcomeTotals} highlight={pinned} onHighlight={setPinned} onPreview={setPreview} />
-              <TopMistake data={data} onOpen={() => setTab('mistakes')} />
+              <TopMistake data={data} onOpen={() => setTab('mistakes')} onPreview={setPreview} />
               <section className="dash-card cr-grid-card">
                 <div className="dash-head">
                   <h2>{t('teacher.t14.gridTitle')}</h2>
@@ -148,7 +159,9 @@ export function TrackingPage() {
                 <p className="s13 muted">{t('teacher.t14.gridHint')}</p>
                 <OutcomeGrid data={data} highlight={preview ?? pinned} onlyFollowUp={onlyFollowUp} />
               </section>
-              <p className="small muted">{`${t('teacher.t14.rightNote')} ${t('teacher.t14.disclaimer')}`}</p>
+              <p className="small muted">
+                {[participants.some((p) => p.needsFollowUp) ? t('teacher.t14.followUpNote') : null, t('teacher.t14.rightNote'), t('teacher.t14.disclaimer')].filter(Boolean).join(' ')}
+              </p>
             </>
           )}
         </TabsContent>

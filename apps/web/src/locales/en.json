@@ -392,7 +392,15 @@
       "counts": "{{started}} students started, {{finished}} finished.",
       "rightSummary": "{{right}} of {{total}} answers were right at the end, {{before}} before “Think again”.",
       "disclaimer": "Revision rates, rising confidence or correct choices are not enough to conclude that students learned better. That needs a separate evaluation design.",
-      "rightNote": "An answer is “right” when it matches the material you approved. It is not a grade.",
+      "rightNote": "An answer is “right” when it matches the lesson source the teacher approved. It is not a grade.",
+      "followUpNote": "Students above the dashed line were wrong at the end on two or more tasks.",
+      "emptyLegend": "Empty outline: not answered yet",
+      "tipLine": {
+        "RIGHT_RIGHT": "Their first answer was right, and so was their final one.",
+        "WRONG_RIGHT": "Their first answer was wrong. Their final one is right.",
+        "RIGHT_WRONG": "Their first answer was right. Their final one is wrong.",
+        "WRONG_WRONG": "Both their first and final answers were wrong."
+      },
       "notInResearch": "Not in research",
       "simulated": "Simulated",
       "tab": {
@@ -404,8 +412,8 @@
       "empty": "No student has started yet.",
       "byOutcome": "Answers by outcome",
       "topMistakeTag": "Most common mistake",
-      "topMistake_one": "{{slot}}: {{reason}} ({{count}} student)",
-      "topMistake": "{{slot}}: {{reason}} ({{count}} students)",
+      "topMistake_one": "{{slot}} ({{count}} student): {{reason}}",
+      "topMistake": "{{slot}} ({{count}} students): {{reason}}",
       "seeMistakes_one": "See the mistake",
       "seeMistakes": "See all {{count}} mistakes",
       "gridTitle": "Every student, every task",

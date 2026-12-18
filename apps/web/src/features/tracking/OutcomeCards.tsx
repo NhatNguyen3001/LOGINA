@@ -1,4 +1,5 @@
 import type { ClassTrackingDTO, Outcome } from '@logina/contracts';
+import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { OUTCOMES, outcomeClass, outcomeIcon, outcomeLabelKey } from '@/lib/outcome';
 
@@ -43,6 +44,8 @@ export function OutcomeCards({
               <span className="metric-ic"><Icon className="ico" aria-hidden="true" /></span>
               {t(outcomeLabelKey(outcome))}
             </span>
+            {/* Only a pressed card carries this mark, so a pinned card never looks like one being pointed at. */}
+            {highlight === outcome ? <span className="cr-pin" aria-hidden="true"><Check className="ico" /></span> : null}
             <span className="metric-val num">
               {count}
               <small> {t('teacher.t14.ofTotal', { total })}</small>

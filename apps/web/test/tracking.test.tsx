@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import type { ClassTrackingDTO } from '@logina/contracts';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, screen, within } from '@testing-library/react';
@@ -163,14 +165,62 @@ describe('Class results', () => {
     expect(faded(square('Student 1, Q1, Was right and stayed right'))).toBe(false);
   });
 
-  it('students who need follow-up are listed last, under their own heading, with their badge', async () => {
+  it('students who need follow-up are listed first, above the dashed line, with their badge and the footnote', async () => {
     await render(<TrackingPage />);
     const grid = await screen.findByRole('table', { name: 'Every student, every task' });
-    const names = within(grid).getAllByRole('rowheader').map((cell) => cell.textContent);
-    expect(names).toEqual(['Student 1', 'Student 3', 'Needs follow-up', 'Student 7', 'Student 9', 'Right at the end']);
-    expect(within(grid).getByText('Confident, but needs help')).toBeInTheDocument();
-    expect(within(grid).getByText('Unsure, but doing well')).toBeInTheDocument();
+    expect(within(grid).getAllByRole('link', { name: /^Student \d+$/ }).map((link) => link.textContent)).toEqual(['Student 7', 'Student 9', 'Student 1', 'Student 3']);
+    expect(within(grid).getByRole('rowheader', { name: 'Needs follow-up' })).toBeInTheDocument();
+    const [followUp, others] = grid.querySelectorAll('tbody');
+    expect(within(followUp!).getByRole('link', { name: 'Student 9' })).toBeInTheDocument();
+    expect(within(others!).getByRole('link', { name: 'Student 1' })).toBeInTheDocument();
+    expect(within(grid).getAllByText('Confident, but needs help')[0]).toHaveAttribute('data-slot', 'badge');
+    expect(within(grid).getAllByText('Unsure, but doing well')[0]).toHaveAttribute('data-slot', 'badge');
     expect(within(grid).getByRole('link', { name: 'Student 7' })).toHaveAttribute('href', '/t/attempts/att7/trace/Q1');
+    expect(screen.getByText(/^Students above the dashed line were wrong at the end on two or more tasks\./)).toBeInTheDocument();
+  });
+
+  it('on a narrow screen the badge column hides, and the flag stays in the row header for assistive tech and in the tooltip', async () => {
+    await render(<TrackingPage />);
+    const grid = await screen.findByRole('table', { name: 'Every student, every task' });
+    const header = within(grid).getByRole('link', { name: 'Student 7' }).closest('th')!;
+    expect(header.querySelector('.cr-flag-sr')).toHaveTextContent('Confident, but needs help');
+    expect(within(grid).getAllByText('Confident, but needs help', { selector: '[data-slot="badge"]' })[0]!.closest('td')).toHaveClass('cr-flagcol');
+    act(() => square('Student 7, Q3, Was right, then got it wrong').focus());
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Confident, but needs help');
+  });
+
+  it('a legend explains the empty outline', async () => {
+    await render(<TrackingPage />);
+    expect(await screen.findByText('Empty outline: not answered yet')).toBeInTheDocument();
+  });
+
+  it('a pressed card shows a mark that hovering does not', async () => {
+    await render(<TrackingPage />);
+    const card = await screen.findByRole('button', { name: /^Was right and stayed right/ });
+    fireEvent.mouseEnter(card);
+    expect(card.querySelector('.cr-pin')).toBeNull();
+    fireEvent.click(card);
+    expect(card.querySelector('.cr-pin')).not.toBeNull();
+  });
+
+  it('pointing at or focusing the most common mistake highlights that group', async () => {
+    await render(<TrackingPage />);
+    const top = await screen.findByRole('button', { name: /Most common mistake/ });
+    for (const [on, off] of [[fireEvent.mouseEnter, fireEvent.mouseLeave], [fireEvent.focus, fireEvent.blur]] as const) {
+      on(top);
+      expect(square('Student 7, Q3, Was right, then got it wrong')).toHaveClass('cr-on');
+      expect(square('Student 9, Q3, Was right, then got it wrong')).toHaveClass('cr-on');
+      expect(faded(square('Student 7, Q1, Was wrong and stayed wrong'))).toBe(true);
+      expect(faded(square('Student 1, Q3, Was right and stayed right'))).toBe(true);
+      off(top);
+      expect(faded(square('Student 7, Q1, Was wrong and stayed wrong'))).toBe(false);
+    }
+  });
+
+  it('a focused square keeps a visible ring while a highlight is on (checked in the CSS: jsdom draws no focus rings)', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/components.css'), 'utf8');
+    expect(css).toMatch(/\.cr-sq\.cr-fade:focus-visible\{opacity:1\}/);
+    expect(css).toMatch(/\.cr-sq\.cr-on:focus-visible\{outline:[^}]*var\(--accent\)[^}]*box-shadow:[^}]*var\(--ink\)/);
   });
 
   it('the follow-up switch hides everyone else', async () => {
@@ -199,7 +249,7 @@ describe('Class results', () => {
     const tip = await screen.findByRole('tooltip');
     expect(tip).toHaveTextContent('Student 7, Q3 Trade-off');
     expect(tip).toHaveTextContent('Was right, then got it wrong');
-    expect(tip).toHaveTextContent('The reason is not backed by the material.');
+    expect(tip).toHaveTextContent('Their first answer was right. Their final one is wrong. The reason is not backed by the material.');
     expect(tip).toHaveTextContent('How sure at the end: 9 out of 10');
   });
 
@@ -209,6 +259,7 @@ describe('Class results', () => {
     act(() => right.focus());
     const tip = await screen.findByRole('tooltip');
     expect(tip).toHaveTextContent('Was wrong, then got it right');
+    expect(tip).toHaveTextContent('Their first answer was wrong. Their final one is right.');
     expect(tip).not.toHaveTextContent('The evidence');
     expect(tip).toHaveTextContent('How sure at the end: 6 out of 10');
   });
@@ -216,7 +267,7 @@ describe('Class results', () => {
   it('the most common mistake leads to the Common mistakes tab', async () => {
     await render(<TrackingPage />);
     const top = await screen.findByRole('button', { name: /Most common mistake/ });
-    expect(top).toHaveTextContent('Q3: The reason is not backed by the material (2 students)');
+    expect(top).toHaveTextContent('Q3 (2 students): The reason is not backed by the material.');
     expect(top).toHaveTextContent('See all 4 mistakes');
     fireEvent.click(top);
     expect(screen.getByRole('tab', { name: /Common mistakes/ })).toHaveAttribute('aria-selected', 'true');

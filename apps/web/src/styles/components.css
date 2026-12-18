@@ -609,14 +609,19 @@ a.task:hover{background:var(--subtle)}
 .cr-o.o-wr{--bg:var(--accent);--fg:var(--on-accent);--edge:var(--accent)}
 .cr-o.o-rw{--bg:var(--orange-bg);--fg:var(--orange);--edge:var(--orange-line)}
 .cr-o.o-ww{--bg:var(--gray);--fg:var(--ink-3);--edge:var(--control)}
-.cr-card{width:100%;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s}
+.cr-card{position:relative;width:100%;text-align:left;cursor:pointer;transition:border-color .15s,box-shadow .15s,transform .15s}
 .cr-card:hover,.cr-card:focus-visible,.cr-card[aria-pressed="true"]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent),var(--shadow)}
+.cr-card .metric-top{padding-right:22px}
+/* Only a pressed card fills in and carries the check, so a pinned card differs from one being pointed at. */
+.cr-card[aria-pressed="true"]{background:var(--accent-bg)}
+.cr-pin{position:absolute;top:10px;right:10px;display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--accent);color:var(--on-accent)}
+.cr-pin .ico{width:12px;height:12px;stroke-width:3}
 .cr-card .metric-ic{background:var(--bg);color:var(--fg);box-shadow:inset 0 0 0 1px var(--edge)}
 .cr-card .metric-ic .ico,.cr-sq .ico{stroke-width:2.6}
 .cr-bar{display:block;height:6px;border-radius:999px;background:var(--gray);overflow:hidden}
 .cr-bar i{display:block;height:100%;border-radius:999px;background:var(--sw)}
 .cr-teaser{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;padding:10px 16px;background:var(--surface);border:1px solid var(--line);border-radius:12px;box-shadow:0 1px 2px rgba(24,33,47,.05);text-align:left;cursor:pointer;transition:border-color .15s,background-color .15s}
-.cr-teaser:hover{border-color:var(--accent);background:var(--accent-bg)}
+.cr-teaser:hover,.cr-teaser:focus-visible{border-color:var(--accent);background:var(--accent-bg)}
 .cr-teaser .lnk{white-space:nowrap}
 .cr-switch{display:inline-flex;align-items:center;gap:8px;min-height:32px;font-size:13px;font-weight:500;color:var(--ink-2);cursor:pointer}
 .cr-switch input{appearance:none;position:relative;flex:none;width:34px;height:20px;margin:0;border-radius:999px;background:var(--control);cursor:pointer;transition:background-color .15s}
@@ -635,7 +640,10 @@ a.task:hover{background:var(--subtle)}
 .cr-grid tbody tr:hover > *{background:var(--subtle)}
 .cr-grid tbody tr > :first-child{border-radius:8px 0 0 8px}
 .cr-grid tbody tr > :last-child{border-radius:0 8px 8px 0;text-align:left}
-.cr-grid tbody tr.cr-gap > th{padding:12px 8px 4px;border-top:1px dashed var(--line-strong);border-radius:0;background:none;font-size:12px;font-weight:600;color:var(--ink-2)}
+/* The follow-up group comes first; a dashed line divides it from everyone else. */
+.cr-grid tr.cr-group > th{height:0;padding:0;border:0;background:none}
+.cr-grid tbody.cr-below > tr:first-child > *{border-top:1px dashed var(--line-strong);border-radius:0}
+.cr-flag-sr{display:none}
 .cr-grid .cr-none-row{padding:14px 8px;color:var(--ink-2);text-align:left}
 .cr-grid tfoot th,.cr-grid tfoot td{padding:10px 4px 2px;border-top:1px solid var(--line);font-size:12px;font-weight:400;color:var(--ink-2)}
 .cr-grid tfoot th{padding-left:8px;text-align:left}
@@ -645,11 +653,18 @@ a.task:hover{background:var(--subtle)}
 .cr-sq.cr-none{background:none;box-shadow:none;border:1.5px dashed var(--control)}
 .cr-sq.cr-fade{opacity:.25}
 .cr-sq.cr-on{outline:2px solid var(--ink);outline-offset:2px}
+/* Keyboard focus stays visible during a highlight: a faded square comes back to full strength, and a lit one gets an accent ring outside its ink ring. */
+.cr-sq:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cr-sq.cr-fade:focus-visible{opacity:1}
+.cr-sq.cr-on:focus-visible{outline:3px solid var(--accent);outline-offset:4px;box-shadow:inset 0 0 0 1px var(--edge),0 0 0 2px var(--ink)}
+.cr-legend{display:flex;align-items:center;gap:8px}
+.cr-legend .cr-sq{width:16px;height:16px;border-radius:4px}
 .cr-tip{z-index:50;width:260px;max-width:calc(100vw - 16px);padding:12px 14px;background:var(--surface);color:var(--ink);border:1px solid var(--line-strong);border-radius:10px;box-shadow:var(--shadow);font-size:13px}
 .cr-tip-who{color:var(--ink-3);font-weight:600;margin-bottom:4px}
 .cr-tip .outcome{font-size:14px;font-weight:700}
 .cr-tip p + p,.cr-tip .outcome + p{margin-top:6px;color:var(--ink-2)}
 .cr-tip .cr-tip-conf{margin-top:8px;padding-top:8px;border-top:1px solid var(--line);color:var(--ink-3)}
+.cr-tip .cr-tip-flag{display:none;margin-top:6px;font-weight:600;color:var(--ink-2)}
 .cr-mistakes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 .cr-mistake{transition:border-color .15s}
 .cr-mistake:hover{border-color:var(--accent)}
@@ -666,4 +681,9 @@ a.task:hover{background:var(--subtle)}
 @media (max-width:860px){
   .cr-teaser{grid-template-columns:minmax(0,1fr);gap:6px}
   .cr-teaser [data-slot="badge"]{justify-self:start}
+  /* As drawn: the badge column hides and squares shrink. The flag moves to the row header (for assistive tech) and the tooltip. */
+  .cr-flagcol{display:none}
+  .cr-flag-sr{display:inline}
+  .cr-tip .cr-tip-flag{display:block}
+  .cr-grid .cr-sq{width:28px;height:28px}
 }
