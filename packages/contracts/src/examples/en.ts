@@ -103,6 +103,7 @@ export const examples = {
         updatedAt: '2026-11-05T07:40:00.000Z',
         primaryClassName: '12A3',
         latestAssignmentId: 'asg_01JB8',
+        result: { studentsDone: 8, answersRight: 31, answersTotal: 40 },
       },
       {
         id: 'les_01JLIVE',
@@ -690,6 +691,17 @@ export const examples = {
     revision: 1,
     releaseLabels: RELEASE_LABELS,
     counts: { started: 8, complete: 8 },
+    outcomeTotals: { RIGHT_RIGHT: 24, WRONG_RIGHT: 7, RIGHT_WRONG: 3, WRONG_WRONG: 6 },
+    rightAtEndBySlot: { Q1: 6, Q2: 7, Q3: 6, Q4: 7, Q5: 5 },
+    mistakes: [
+      { slot: 'Q1', reasonKey: 'verdict.q1.optionWrong', attemptIds: ['att_01JNORES'] },
+      {
+        slot: 'Q2',
+        reasonKey: 'verdict.q2.stepWrong',
+        reasonParams: { step: '2' },
+        attemptIds: ['att_01JSIM1', 'att_01JNORES'],
+      },
+    ],
     participants: [
       {
         attemptId: 'att_01JP7K2M',
@@ -701,6 +713,11 @@ export const examples = {
         reviseCount: 1,
         confidenceBefore: 7,
         confidenceAfter: 8,
+        displayNumber: 1,
+        outcomes: { Q1: 'RIGHT_RIGHT', Q2: 'WRONG_RIGHT', Q3: 'RIGHT_RIGHT', Q4: 'RIGHT_RIGHT', Q5: 'RIGHT_RIGHT' },
+        confidences: { Q1: 8, Q2: 7, Q3: 7, Q4: 6, Q5: 7 },
+        endedWrongCount: 0,
+        needsFollowUp: false,
       },
       {
         attemptId: 'att_01JSIM1',
@@ -712,6 +729,11 @@ export const examples = {
         reviseCount: 1,
         confidenceBefore: 7,
         confidenceAfter: 7,
+        displayNumber: 2,
+        outcomes: { Q1: 'RIGHT_RIGHT', Q2: 'RIGHT_WRONG', Q3: 'RIGHT_RIGHT', Q4: 'RIGHT_RIGHT', Q5: 'RIGHT_RIGHT' },
+        confidences: { Q1: 8, Q2: 7, Q3: 7, Q4: 6, Q5: 7 },
+        endedWrongCount: 1,
+        needsFollowUp: true,
       },
       {
         attemptId: 'att_01JNORES',
@@ -722,6 +744,11 @@ export const examples = {
         reviseCount: 1,
         confidenceBefore: 7,
         confidenceAfter: 7,
+        displayNumber: 3,
+        outcomes: { Q1: 'WRONG_RIGHT', Q2: 'WRONG_WRONG', Q3: 'RIGHT_RIGHT', Q4: 'RIGHT_RIGHT', Q5: 'RIGHT_RIGHT' },
+        confidences: { Q1: 8, Q2: 7, Q3: 7, Q4: 6, Q5: 7 },
+        endedWrongCount: 1,
+        needsFollowUp: true,
       },
     ],
     perTask: [
@@ -803,12 +830,15 @@ export const examples = {
     isSimulated: false,
     completedAt: '2026-11-06T03:42:00.000Z',
     releaseLabel: 'r4',
+    outcome: 'WRONG_RIGHT',
+    initialVerdict: { right: false, reasonKey: 'verdict.q1.optionWrong' },
+    finalVerdict: { right: true, reasonKey: 'verdict.q1.optionRight' },
     slotChips: [
-      { slot: 'Q1', choice: 'REVISE' },
-      { slot: 'Q2', choice: 'KEEP' },
-      { slot: 'Q3', choice: 'KEEP' },
-      { slot: 'Q4', choice: 'KEEP' },
-      { slot: 'Q5', choice: 'KEEP' },
+      { slot: 'Q1', choice: 'REVISE', outcome: 'WRONG_RIGHT' },
+      { slot: 'Q2', choice: 'KEEP', outcome: 'RIGHT_RIGHT' },
+      { slot: 'Q3', choice: 'KEEP', outcome: 'RIGHT_RIGHT' },
+      { slot: 'Q4', choice: 'KEEP', outcome: 'RIGHT_RIGHT' },
+      { slot: 'Q5', choice: 'KEEP', outcome: 'RIGHT_RIGHT' },
     ],
     slot: 'Q1',
     questionStem: STEM,
@@ -914,6 +944,9 @@ export const examples = {
   studentFeedback: {
     slot: 'Q1',
     choice: 'REVISE',
+    outcome: 'WRONG_RIGHT',
+    initialVerdict: { right: false, reasonKey: 'verdict.q1.optionWrong' },
+    finalVerdict: { right: true, reasonKey: 'verdict.q1.optionRight' },
     initial: {
       label: 'B · Card C',
       text: 'Share of agriculture, forestry and fisheries rises · card says the share rises',

@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { Artifact, DraftArtifact } from '../artifacts.js';
 import { AttemptStatus, KeepRevise, Phase, Slot } from '../enums.js';
 import { Confidence, Timestamp } from './common.js';
+import { Judged } from './outcome.js';
 import { Q2TaskBody, Q3TaskBody, Q4TaskBody, Q5TaskBody } from './task-bodies.js';
 
 export const AssignmentListDTO = z
@@ -99,6 +100,7 @@ export const StudentFeedbackDTO = z
   .object({
     slot: Slot,
     choice: KeepRevise,
+    ...Judged,
     initial: FeedbackAnswer,
     challengeMessage: z.string(),
     final: FeedbackAnswer,

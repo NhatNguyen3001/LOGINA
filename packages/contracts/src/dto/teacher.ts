@@ -30,6 +30,7 @@ import {
   TranslationStatus,
   UnitKind,
 } from '../enums.js';
+import { ConfidenceFlag, Judged, Outcome } from './outcome.js';
 import { Confidence, ReleaseLabels, Timestamp, Version } from './common.js';
 import { Q2TaskBody, Q3TaskBody, Q4TaskBody, Q5TaskBody } from './task-bodies.js';
 
@@ -47,6 +48,14 @@ export const LessonListDTO = z
           updatedAt: Timestamp,
           primaryClassName: z.string(),
           latestAssignmentId: z.string().optional(),
+          result: z
+            .object({
+              studentsDone: z.number().int().nonnegative(),
+              answersRight: z.number().int().nonnegative(),
+              answersTotal: z.number().int().nonnegative(),
+            })
+            .strict()
+            .optional(),
         })
         .strict(),
     ),
@@ -435,10 +444,60 @@ export const ClassTrackingDTO = z
     revision: Version,
     releaseLabels: ReleaseLabels,
     counts: z.object({ started: z.number().int().nonnegative(), complete: z.number().int().nonnegative() }).strict(),
+    outcomeTotals: z
+      .object({
+        RIGHT_RIGHT: z.number().int().nonnegative(),
+        WRONG_RIGHT: z.number().int().nonnegative(),
+        RIGHT_WRONG: z.number().int().nonnegative(),
+        WRONG_WRONG: z.number().int().nonnegative(),
+      })
+      .strict(),
+    rightAtEndBySlot: z
+      .object({
+        Q1: z.number().int().nonnegative(),
+        Q2: z.number().int().nonnegative(),
+        Q3: z.number().int().nonnegative(),
+        Q4: z.number().int().nonnegative(),
+        Q5: z.number().int().nonnegative(),
+      })
+      .strict(),
+    mistakes: z.array(
+      z
+        .object({
+          slot: Slot,
+          reasonKey: z.string(),
+          reasonParams: z.record(z.string(), z.string()).optional(),
+          attemptIds: z.array(z.string()),
+        })
+        .strict(),
+    ),
     participants: z.array(
       z
         .object({
           attemptId: z.string(),
+          displayNumber: z.number().int().positive(),
+          outcomes: z
+            .object({
+              Q1: Outcome.optional(),
+              Q2: Outcome.optional(),
+              Q3: Outcome.optional(),
+              Q4: Outcome.optional(),
+              Q5: Outcome.optional(),
+            })
+            .strict(),
+          /** Final confidence per submitted task, for the tooltip. */
+          confidences: z
+            .object({
+              Q1: z.number().optional(),
+              Q2: z.number().optional(),
+              Q3: z.number().optional(),
+              Q4: z.number().optional(),
+              Q5: z.number().optional(),
+            })
+            .strict(),
+          endedWrongCount: z.number().int().nonnegative(),
+          needsFollowUp: z.boolean(),
+          flag: ConfidenceFlag.optional(),
           participantCode: z.string().optional(),
           isSimulated: z.boolean(),
           status: AttemptStatus,
@@ -488,8 +547,9 @@ export const TraceDTO = z
     isSimulated: z.boolean(),
     completedAt: Timestamp.optional(),
     releaseLabel: z.string(),
-    /** `choice` is null for a slot not yet submitted. */
-    slotChips: z.array(z.object({ slot: Slot, choice: KeepRevise.nullable() }).strict()),
+    ...Judged,
+    /** `choice` and `outcome` are null for a slot not yet submitted. */
+    slotChips: z.array(z.object({ slot: Slot, choice: KeepRevise.nullable(), outcome: Outcome.nullable() }).strict()),
     slot: Slot,
     questionStem: z.string(),
     before: z
