@@ -135,13 +135,16 @@ export interface UnitDoc {
  * Q1's chart table is written by code, never by the model: the first unit the draft depends on whose data
  * table gives a numeric table. A draft with no such unit carries no body at all.
  */
+const TABLE_WORD: Record<ContentLocale, string> = { en: 'Table', vi: 'Bảng' };
+
 export function withQ1Table(draft: DraftFixture, units: UnitDoc[], locale: ContentLocale): DraftFixture {
   let table = null;
   for (const id of draft.dependencyManifest.sourceUnitIds) {
     const unit = units.find((u) => u.id === id);
     const dataTable = unit?.figure?.dataTable;
     if (!unit || !dataTable) continue;
-    const label = unit.span?.table ? `Table ${unit.span.table}` : unit.id;
+    /** In the lesson's own language, as the caption and the student read it. */
+    const label = unit.span?.table ? `${TABLE_WORD[locale]} ${unit.span.table}` : unit.id;
     /** A table unit's text is its caption, then its rows; a first line that is not a row is the caption. */
     const [first = '', ...more] = (unit.text ?? '').split('\n');
     const caption = more.length > 0 && first.trim() !== '' && !first.includes(' | ') ? first.trim() : unit.figure?.altText?.trim() || label;

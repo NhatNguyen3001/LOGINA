@@ -258,6 +258,17 @@ describe('lesson material', () => {
     expect(withQ1Table(noTable, units, 'en').taskBody).toBeUndefined();
   });
 
+  it('a Vietnamese lesson names its table in Vietnamese', () => {
+    const q1 = loadFixture('q1-v4', 'vi') as DraftFixture;
+    const { units } = loadFixture('source', 'vi') as unknown as { units: UnitDoc[] };
+    const draft = { ...q1, dependencyManifest: { ...q1.dependencyManifest, sourceUnitIds: ['table 8.1'] } };
+    expect((withQ1Table(draft, units, 'vi').taskBody!.material as { table: { sourceRef: string } }).table.sourceRef).toBe('B\u1ea3ng 8.1');
+    const bare = (list: UnitDoc[]) => list.map((u) => (u.id === 'table 8.1' ? { ...u, text: '', figure: { dataTable: u.figure!.dataTable! } } : u));
+    expect((withQ1Table(draft, bare(units), 'vi').taskBody!.material as { table: { caption: string } }).table.caption).toBe('B\u1ea3ng 8.1');
+    const english = (loadFixture('source', 'en') as unknown as { units: UnitDoc[] }).units;
+    expect((withQ1Table(draft, bare(english), 'en').taskBody!.material as { table: { caption: string } }).table.caption).toBe('Table 8.1');
+  });
+
   it('a body with no material fields gets no material check', () => {
     expect(material('Q3', { options: [{ optionId: 'o' }] }, ['x'])).toBeUndefined();
   });
