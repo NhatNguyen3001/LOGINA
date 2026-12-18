@@ -16,6 +16,7 @@ import { cardVariants } from '@/components/ui/card';
 import { buttonVariants } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { errorText } from '@/lib/errors';
+import { cn } from '@/lib/utils';
 
 const SLOTS: Slot[] = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'];
 
@@ -96,7 +97,7 @@ export function ResultSet() {
             </Table>
           </div>
           {current ? (
-            <button type="button" className={buttonVariants()} aria-busy={restart.isPending} disabled={restart.isPending} onClick={() => restart.mutate(current.assignmentId)}>
+            <button type="button" className={cn(buttonVariants({ variant: 'secondary' }), 'self-start')} aria-busy={restart.isPending} disabled={restart.isPending} onClick={() => restart.mutate(current.assignmentId)}>
               {t('student.result.newRun')}
             </button>
           ) : null}
