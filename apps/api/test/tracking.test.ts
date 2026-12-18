@@ -13,6 +13,8 @@ let attemptId: string;
 let copyAttemptId: string;
 let copyId: string;
 const mixId = (): string => `${assignmentId}_mix`;
+const traceId = (): string => `${assignmentId}_trace`;
+const traceAttemptId = (): string => `att_fakeE_${assignmentId}_trace`;
 const emptyId = (): string => `${assignmentId}_empty`;
 const fakeAttempts = ['fakeA', 'fakeB', 'fakeC', 'fakeD'].map((n) => (): string => `att_${n}_${assignmentId}_mix`);
 
@@ -76,12 +78,23 @@ async function seedMistakes(): Promise<void> {
     await db.doc(`attempts/${id}/tasks/Q1`).set({ ...base, initialArtifact, finalArtifact });
     await db.doc(`attempts/${id}/tasks/Q1/deliveries/${base.deliveryId as string}`).set(delivery);
   }
+
+  // One attempt with two submitted tasks, on its own assignment so the mistake counts above stay exact.
+  const q2 = { slot: 'Q2', orderedCardIds: ['K1', 'K2', 'K3', 'K4'] };
+  await db.doc(`assignments/${traceId()}`).set(assignment);
+  await db.doc(`attempts/${traceAttemptId()}`).set({ ...attempt, assignmentId: traceId(), studentId: 'fakeE', status: 'IN_PROGRESS', submittedCount: 2, startedAt: Timestamp.now() });
+  await db.doc(`attempts/${traceAttemptId()}/tasks/Q1`).set({ ...base, initialArtifact: art(1, 2), finalArtifact: art(0, 0) });
+  await db.doc(`attempts/${traceAttemptId()}/tasks/Q1/deliveries/${base.deliveryId as string}`).set(delivery);
+  await db.doc(`attempts/${traceAttemptId()}/tasks/Q2`).set({ ...base, initialArtifact: q2, finalArtifact: q2 });
+  await db.doc(`attempts/${traceAttemptId()}/tasks/Q2/deliveries/${base.deliveryId as string}`).set(delivery);
 }
 
 afterAll(async () => {
   await h.live.db.doc(`assignments/${copyId}`).delete();
   await h.live.db.doc(`assignments/${mixId()}`).delete();
   await h.live.db.doc(`assignments/${emptyId()}`).delete();
+  await h.live.db.doc(`assignments/${traceId()}`).delete();
+  await h.live.db.recursiveDelete(h.live.db.doc(`attempts/${traceAttemptId()}`));
   await Promise.all(fakeAttempts.map((id) => h.live.db.recursiveDelete(h.live.db.doc(`attempts/${id()}`))));
   await Promise.all(['Q1', 'Q2', 'Q3', 'Q4', 'Q5'].map((slot) => h.live.db.doc(`researchRows/${researchRowId(copyAttemptId, slot, 1)}`).delete()));
   await h.live.db.doc(`participants/${a.session.uid}`).delete();
@@ -191,6 +204,14 @@ describe('T15 trace', () => {
     expect(tr.initialVerdict).toEqual({ right: false, reasonKey: 'q1.wrongStatement' });
     expect(tr.finalVerdict).toEqual({ right: true, reasonKey: 'q1.full' });
     expect(tr.slotChips.filter((c) => c.outcome !== null).map((c) => c.slot)).toEqual(['Q1']);
+  });
+
+  it('slot chips carry the outcome of every submitted slot, not only the one requested', async () => {
+    const q1 = TraceDTO.parse(await (await a.get(`/attempts/${traceAttemptId()}/trace/Q1`)).json());
+    const q2 = TraceDTO.parse(await (await a.get(`/attempts/${traceAttemptId()}/trace/Q2`)).json());
+    expect(q1.slotChips.map((c) => c.outcome)).toEqual(['WRONG_RIGHT', q2.outcome, null, null, null]);
+    expect(q2.slotChips.map((c) => c.outcome)).toEqual(['WRONG_RIGHT', q2.outcome, null, null, null]);
+    expect(q2.outcome).toMatch(/^(RIGHT_RIGHT|WRONG_WRONG)$/);
   });
 
   it('a trace in another workspace is 404', async () => {
