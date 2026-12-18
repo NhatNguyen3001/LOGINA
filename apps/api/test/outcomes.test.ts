@@ -24,11 +24,16 @@ describe('mistakeGroups ordering', () => {
     expect(order(groups)).toEqual(['Q1:q1.contradicts:1', 'Q1:q1.irrelevant:1', 'Q1:q1.partial:1']);
   });
 
-  it('keeps different reason params apart and lists every attempt in a group', () => {
-    const groups = mistakeGroups([wrong('a', 'Q4', 'q4.misfit', { slotId: 'x' }), wrong('b', 'Q4', 'q4.misfit', { slotId: 'y' }), wrong('c', 'Q4', 'q4.misfit', { slotId: 'x' })]);
+  it('groups by slot and reason only: different reason params still make one group, keeping the first params', () => {
+    const groups = mistakeGroups([wrong('a', 'Q4', 'q4.misfit', { slotId: 'x' }), wrong('b', 'Q4', 'q4.misfit', { slotId: 'y' })]);
+    expect(groups).toEqual([{ slot: 'Q4', reasonKey: 'q4.misfit', reasonParams: { slotId: 'x' }, attemptIds: ['a', 'b'] }]);
+  });
+
+  it('lists every attempt in a group, and keeps the same reason in another slot apart', () => {
+    const groups = mistakeGroups([wrong('a', 'Q4', 'q4.misfit'), wrong('b', 'Q4', 'q4.misfit', { slotId: 'y' }), wrong('c', 'Q4', 'q4.misfit'), wrong('d', 'Q5', 'q4.misfit')]);
     expect(groups).toEqual([
-      { slot: 'Q4', reasonKey: 'q4.misfit', reasonParams: { slotId: 'x' }, attemptIds: ['a', 'c'] },
-      { slot: 'Q4', reasonKey: 'q4.misfit', reasonParams: { slotId: 'y' }, attemptIds: ['b'] },
+      { slot: 'Q4', reasonKey: 'q4.misfit', attemptIds: ['a', 'b', 'c'] },
+      { slot: 'Q5', reasonKey: 'q4.misfit', attemptIds: ['d'] },
     ]);
   });
 });

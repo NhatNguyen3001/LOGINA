@@ -32,11 +32,14 @@ export interface WrongAnswer {
   verdict: { reasonKey: string; reasonParams?: Record<string, string> };
 }
 
-/** Group answers that ended wrong by slot and reason: biggest group first, then slot, then reason key. */
+/**
+ * Group answers that ended wrong by slot and reason: biggest group first, then slot, then reason key.
+ * No reason sentence prints its params, so params do not split a group; the group keeps its first member's.
+ */
 export function mistakeGroups(wrong: WrongAnswer[]) {
   const groups = new Map<string, { slot: string; reasonKey: string; reasonParams?: Record<string, string>; attemptIds: string[] }>();
   for (const { attemptId, slot, verdict } of wrong) {
-    const key = `${slot}|${verdict.reasonKey}|${JSON.stringify(verdict.reasonParams ?? {})}`;
+    const key = `${slot}|${verdict.reasonKey}`;
     const group = groups.get(key) ?? { slot, reasonKey: verdict.reasonKey, ...(verdict.reasonParams ? { reasonParams: verdict.reasonParams } : {}), attemptIds: [] };
     group.attemptIds.push(attemptId);
     groups.set(key, group);
