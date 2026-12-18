@@ -176,6 +176,27 @@ describe('Q1 flow', () => {
     await waitFor(() => expect(api.saveDraft).toHaveBeenCalledWith('att1', 'Q1', { draftArtifact: { slot: 'Q1', answerId: 'a1' } }), { timeout: 2000 });
   });
 
+  it('an answer chosen just before leaving the page is still saved', async () => {
+    vi.mocked(api.getStudentTask).mockResolvedValue(q1());
+    const { unmount } = await render(<TaskRunner />);
+    await screen.findByRole('button', { name: 'Continue →' });
+    choose('First statement');
+    expect(api.saveDraft).not.toHaveBeenCalled();
+    unmount();
+    expect(api.saveDraft).toHaveBeenCalledWith('att1', 'Q1', { draftArtifact: { slot: 'Q1', answerId: 'a1' } });
+  });
+
+  it('an answer chosen just before a reload is sent as the page goes, once', async () => {
+    vi.mocked(api.getStudentTask).mockResolvedValue(q1());
+    const { unmount } = await render(<TaskRunner />);
+    await screen.findByRole('button', { name: 'Continue →' });
+    choose('First statement');
+    window.dispatchEvent(new Event('pagehide'));
+    expect(api.saveDraft).toHaveBeenCalledWith('att1', 'Q1', { draftArtifact: { slot: 'Q1', answerId: 'a1' } });
+    unmount();
+    expect(api.saveDraft).toHaveBeenCalledTimes(1);
+  });
+
   it('Lock starts ready at 5 and sends one request on double click', async () => {
     vi.mocked(api.getStudentTask).mockResolvedValue(q1({ draftArtifact: { slot: 'Q1', answerId: 'a1', evidenceId: 'e1' } }));
     vi.mocked(api.lockTask).mockImplementation(() => new Promise(() => {}));

@@ -70,13 +70,15 @@ interface RequestOptions {
   method: 'GET' | 'POST' | 'PUT' | 'PATCH';
   body?: unknown;
   key?: string;
+  /** Lets the request finish after the page has gone, for an answer sent as the student leaves. */
+  keepalive?: boolean;
 }
 
-async function send(path: string, { method, body, key }: RequestOptions): Promise<Response> {
+async function send(path: string, { method, body, key, keepalive }: RequestOptions): Promise<Response> {
   const headers: Record<string, string> = { Authorization: `Bearer ${await idToken()}` };
   if (method !== 'GET') headers['Content-Type'] = 'application/json';
   if (key) headers['Idempotency-Key'] = key;
-  const response = await fetch(`/api/v1${path}`, { method, headers, ...(method === 'GET' ? {} : { body: JSON.stringify(body ?? {}) }) });
+  const response = await fetch(`/api/v1${path}`, { method, headers, ...(method === 'GET' ? {} : { body: JSON.stringify(body ?? {}) }), ...(keepalive ? { keepalive } : {}) });
   noteServerVersion(response.headers?.get('x-logina-version') ?? null);
   return response;
 }
@@ -188,7 +190,7 @@ export const startAttempt = (assignmentId: string, key: string) => post(`/assign
 export const resetAttempt = (attemptId: string, key: string) => post(`/attempts/${attemptId}/reset`, AttemptDTO, {}, key);
 export const restartAttempt = (assignmentId: string, key: string) => post(`/assignments/${assignmentId}/attempts/restart`, AttemptDTO, {}, key);
 export const getStudentTask = (attemptId: string, slot: Slot) => get(attemptTask(attemptId, slot), StudentTaskDTO);
-export const saveDraft = (attemptId: string, slot: Slot, body: unknown) => request(`${attemptTask(attemptId, slot)}/draft`, Ok, { method: 'PUT', body, key: newKey() });
+export const saveDraft = (attemptId: string, slot: Slot, body: unknown) => request(`${attemptTask(attemptId, slot)}/draft`, Ok, { method: 'PUT', body, key: newKey(), keepalive: true });
 export const lockTask = (attemptId: string, slot: Slot, req: LockReq, key: string) => post(`${attemptTask(attemptId, slot)}/lock`, StudentChallengeDTO, req, key);
 export const getChallenge = (attemptId: string, slot: Slot) => get(`${attemptTask(attemptId, slot)}/challenge`, StudentChallengeDTO);
 export const submitTask = (attemptId: string, slot: Slot, req: SubmitReq, key: string) => post(`${attemptTask(attemptId, slot)}/submit`, SubmitResultDTO, req, key);
