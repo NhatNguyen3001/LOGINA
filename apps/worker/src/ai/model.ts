@@ -44,6 +44,8 @@ export interface StructuredRequest<S extends z.ZodType> {
   onThought?: ThoughtHandler;
   /** Called before each pause, then with null once the call is over either way. */
   onWait?: (wait: AiWait | null) => Promise<void>;
+  /** Tidies the parsed reply before the strict parse, for parts that are optional and may simply be dropped. */
+  prepare?: (reply: unknown) => unknown;
 }
 
 export const modelFor = (role: Role, config: WorkerConfig): string =>
@@ -100,7 +102,7 @@ function loadPrompt(role: Role, variables: Record<string, string>): string {
 export async function generateStructured<S extends z.ZodType>(
   genai: GenaiClient,
   config: WorkerConfig,
-  { role, schema, variables = {}, files = [], text, thinking = THINKING[role], onThought, onWait }: StructuredRequest<S>,
+  { role, schema, variables = {}, files = [], text, thinking = THINKING[role], onThought, onWait, prepare = (reply) => reply }: StructuredRequest<S>,
 ): Promise<z.infer<S>> {
   const parts: Part[] = [
     { text: loadPrompt(role, variables) },
@@ -130,7 +132,7 @@ export async function generateStructured<S extends z.ZodType>(
       }
       busy = false;
       try {
-        const parsed = schema.safeParse(JSON.parse(result.text));
+        const parsed = schema.safeParse(prepare(JSON.parse(result.text)));
         if (parsed.success) return parsed.data;
         logFailure(role, attempt, 'WRONG_SHAPE');
       } catch {

@@ -75,43 +75,125 @@ export function tableMaterial(dataTable: string[][], caption: string, sourceRef:
 }
 
 type Slot = 'Q1' | 'Q2' | 'Q3' | 'Q4' | 'Q5';
+type Body = Record<string, unknown>;
 
 const QUOTES = /["'\u201c\u201d\u2018\u2019\u00ab\u00bb`]/g;
-const squash = (s: string): string => normalizeText(s.replace(QUOTES, ''));
+/** Case, runs of spaces, quote marks and punctuation at either end do not count when a line is compared. */
+const loose = (s: string): string =>
+  normalizeText(s.replace(QUOTES, ''))
+    .toLowerCase()
+    .replace(/^[\p{P}\s]+|[\p{P}\s]+$/gu, '');
 
-function list(value: unknown): Record<string, unknown>[] {
-  return Array.isArray(value) ? value.filter((v): v is Record<string, unknown> => typeof v === 'object' && v !== null) : [];
+const isObject = (value: unknown): value is Body => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+function list(value: unknown): Body[] {
+  return Array.isArray(value) ? value.filter(isObject) : [];
 }
 
-/** Stable problem codes for the optional lesson material of one task body; empty when it is fine. */
-export function materialProblems(slot: Slot, body: unknown, unitTexts: string[]): string[] {
-  const b = (typeof body === 'object' && body !== null ? body : {}) as Record<string, unknown>;
-  const problems = new Set<string>();
-  const units = unitTexts.map(squash);
-  if (slot === 'Q2') {
-    for (const card of list(b.cards)) {
-      if (typeof card.sourceLine !== 'string') continue;
-      const line = squash(card.sourceLine);
-      if (line === '' || !units.some((u) => u.includes(line))) problems.add('Q2_LINE_NOT_IN_SOURCE');
-      if (typeof card.keyPhrase === 'string') {
-        const phrase = squash(card.keyPhrase);
-        if (phrase === '' || !line.includes(phrase)) problems.add('Q2_PHRASE_NOT_IN_LINE');
-      }
-    }
-  } else if (slot === 'Q3') {
-    for (const option of list(b.options)) {
-      if (option.gains === undefined) continue;
-      const n = Array.isArray(option.gains) ? option.gains.length : 0;
-      if (n < 1 || n > 3) problems.add('Q3_GAINS_COUNT');
-    }
-  } else if (slot === 'Q4' && b.checks !== undefined) {
-    const checks = list(b.checks);
-    if (checks.length < 3 || checks.length > 6) problems.add('Q4_CHECKS_COUNT');
-    const inLesson = checks.filter((c) => c.inLesson === true).length;
-    if (checks.length > 0 && (inLesson === 0 || inLesson === checks.length)) problems.add('Q4_CHECKS_ONE_SIDED');
-  } else if (slot === 'Q5' && b.facts !== undefined) {
-    const n = list(b.facts).length;
-    if (n < 3 || n > 8) problems.add('Q5_FACTS_COUNT');
+/** The item without `key`, or with `key` set to `value`. */
+function withField(item: Body, key: string, value: unknown): Body {
+  const { [key]: _old, ...rest } = item;
+  return value === undefined ? rest : { ...rest, [key]: value };
+}
+
+/** How many items each optional list may hold, as in the student schemas (task-bodies.ts). */
+const COUNTS = { gains: [1, 3], checks: [3, 6], facts: [3, 8] } as const;
+type ListName = keyof typeof COUNTS;
+
+const hasExactly = (item: unknown, keys: Record<string, 'string' | 'boolean'>): boolean =>
+  isObject(item) && Object.keys(item).length === Object.keys(keys).length && Object.entries(keys).every(([key, type]) => typeof item[key] === type);
+
+const ITEM_FITS: Record<ListName, (item: unknown) => boolean> = {
+  gains: (item) => typeof item === 'string',
+  checks: (item) => hasExactly(item, { checkId: 'string', text: 'string', inLesson: 'boolean', note: 'string' }),
+  facts: (item) => hasExactly(item, { factId: 'string', text: 'string' }),
+};
+
+/** The list without wrong items and cut to its limit, or undefined when it is not a list or too short. */
+function fitList(name: ListName, value: unknown): unknown[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const [min, max] = COUNTS[name];
+  const kept = value.filter(ITEM_FITS[name]).slice(0, max);
+  return kept.length >= min ? kept : undefined;
+}
+
+const inRange = (name: ListName, value: unknown): boolean => {
+  const [min, max] = COUNTS[name];
+  return Array.isArray(value) && value.length >= min && value.length <= max;
+};
+
+/**
+ * Fits the optional lesson material of a model reply to the student schemas before the strict parse, so one
+ * item too many or one wrongly shaped item never fails the whole draft: wrong items go, a list is cut to its
+ * limit, and a list left too short (or that is not a list) goes. A Q2 card field that is not text goes.
+ * Everything else passes through as it is.
+ */
+export function fitMaterial(slot: Slot, body: unknown): unknown {
+  if (!isObject(body)) return body;
+  if (slot === 'Q2' && Array.isArray(body.cards)) {
+    const fitCard = (card: unknown) =>
+      isObject(card) ? ['sourceLine', 'keyPhrase', 'ask'].reduce((c, key) => (c[key] === undefined || typeof c[key] === 'string' ? c : withField(c, key, undefined)), card) : card;
+    return { ...body, cards: body.cards.map(fitCard) };
   }
-  return [...problems];
+  if (slot === 'Q3' && Array.isArray(body.options)) {
+    return { ...body, options: body.options.map((option) => (isObject(option) && option.gains !== undefined ? withField(option, 'gains', fitList('gains', option.gains)) : option)) };
+  }
+  if (slot === 'Q4' && body.checks !== undefined) return withField(body, 'checks', fitList('checks', body.checks));
+  if (slot === 'Q5' && body.facts !== undefined) return withField(body, 'facts', fitList('facts', body.facts));
+  return body;
+}
+
+/**
+ * Takes out the optional lesson material that does not hold up against the approved unit texts. Material is
+ * optional, so bad material is removed, never a reason to block a task: a Q2 line not in the units takes its
+ * key phrase and question with it, a key phrase not in its line goes alone, a Q4 list that is all one kind
+ * goes whole, and a list of the wrong length goes. `removed` names what went, as stable codes. With no unit
+ * texts the Q2 lines are not judged.
+ */
+export function cleanMaterial(slot: Slot, body: unknown, unitTexts: string[]): { body: unknown; removed: string[] } {
+  if (!isObject(body)) return { body, removed: [] };
+  const removed = new Set<string>();
+  const units = unitTexts.filter((text) => typeof text === 'string').map(loose);
+  let clean: Body = body;
+  if (slot === 'Q2' && Array.isArray(body.cards)) {
+    const cleanCard = (card: unknown): unknown => {
+      if (!isObject(card) || typeof card.sourceLine !== 'string') return card;
+      const line = loose(card.sourceLine);
+      if (line === '' || (units.length > 0 && !units.some((u) => u.includes(line)))) {
+        removed.add('Q2_LINE_NOT_IN_SOURCE');
+        const { sourceLine: _line, keyPhrase: _phrase, ask: _ask, ...rest } = card;
+        return rest;
+      }
+      if (typeof card.keyPhrase === 'string') {
+        const phrase = loose(card.keyPhrase);
+        if (phrase === '' || !line.includes(phrase)) {
+          removed.add('Q2_PHRASE_NOT_IN_LINE');
+          return withField(card, 'keyPhrase', undefined);
+        }
+      }
+      return card;
+    };
+    clean = { ...body, cards: body.cards.map(cleanCard) };
+  } else if (slot === 'Q3' && Array.isArray(body.options)) {
+    const cleanOption = (option: unknown): unknown => {
+      if (!isObject(option) || option.gains === undefined || inRange('gains', option.gains)) return option;
+      removed.add('Q3_GAINS_COUNT');
+      return withField(option, 'gains', undefined);
+    };
+    clean = { ...body, options: body.options.map(cleanOption) };
+  } else if (slot === 'Q4' && body.checks !== undefined) {
+    const inLesson = list(body.checks).filter((c) => c.inLesson === true).length;
+    if (!inRange('checks', body.checks)) removed.add('Q4_CHECKS_COUNT');
+    else if (inLesson === 0 || inLesson === (body.checks as unknown[]).length) removed.add('Q4_CHECKS_ONE_SIDED');
+    if (removed.size > 0) clean = withField(body, 'checks', undefined);
+  } else if (slot === 'Q5' && body.facts !== undefined && !inRange('facts', body.facts)) {
+    removed.add('Q5_FACTS_COUNT');
+    clean = withField(body, 'facts', undefined);
+  }
+  return { body: clean, removed: [...removed] };
+}
+
+/** Stable problem codes for the optional lesson material of one task body (what `cleanMaterial` would remove); empty when it is fine. */
+export function materialProblems(slot: Slot, body: unknown, unitTexts: string[]): string[] {
+  return cleanMaterial(slot, body, unitTexts).removed;
 }

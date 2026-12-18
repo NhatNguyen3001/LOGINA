@@ -1,6 +1,6 @@
-import { deterministicChecks, withQ1Table, type UnitDoc } from '../src/jobs/content.js';
+import { deterministicChecks, withCleanMaterial, withQ1Table, type UnitDoc } from '../src/jobs/content.js';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { encodeNested } from '@logina/db';
+import { decodeNested, encodeNested } from '@logina/db';
 import { loadFixture, studentTexts, tableMaterial, type DraftFixture } from '@logina/domain';
 import { liveSetup, testSchoolId, type LiveProject } from '@logina/test-utils';
 import { z } from 'zod';
@@ -229,19 +229,24 @@ describe('generator output', () => {
 
 describe('lesson material', () => {
   const emptyBundle = (slot: string) => ({ slot, version: 1, fallbackChallengeId: 'FB', candidates: [] }) as never;
-  const material = (slot: 'Q2' | 'Q3' | 'Q4' | 'Q5', taskBody: object, texts: string[]) =>
-    deterministicChecks({ slot, challengeCandidates: [{ challengeId: 'FB', isNeutralFallback: true }], taskBody } as unknown as DraftFixture, emptyBundle(slot), texts).find((c) => c.checkId === 'LESSON_MATERIAL');
+  const cleaned = (slot: 'Q2' | 'Q3' | 'Q4' | 'Q5', taskBody: object, texts: string[]) => {
+    const { draft, removed } = withCleanMaterial({ slot, challengeCandidates: [{ challengeId: 'FB', isNeutralFallback: true }], taskBody } as unknown as DraftFixture, texts);
+    return { body: draft.taskBody, check: deterministicChecks(draft, emptyBundle(slot), [], removed).find((c) => c.checkId === 'LESSON_MATERIAL') };
+  };
+  const material = (slot: 'Q2' | 'Q3' | 'Q4' | 'Q5', taskBody: object, texts: string[]) => cleaned(slot, taskBody, texts).check;
   const q2 = (sourceLine: string) => ({ cards: [{ cardId: 'a', text: 'x', sourceLine, keyPhrase: 'fell sharply' }] });
 
-  it('a Q2 line that is not in the units fails and names the code', () => {
+  it('a Q2 line that is not in the units is taken out, and the check passes naming what went', () => {
     const texts = ['Farming fell sharply from 2010 to 2021.'];
-    expect(material('Q2', q2('Farming fell sharply from 2010 to 2021.'), texts)).toMatchObject({ status: 'PASS' });
-    expect(material('Q2', q2('Farming rose slowly.'), texts)).toMatchObject({ status: 'FAIL', affectedIds: expect.arrayContaining(['Q2_LINE_NOT_IN_SOURCE']) });
+    expect(material('Q2', q2('Farming fell sharply from 2010 to 2021.'), texts)).toMatchObject({ status: 'PASS', affectedIds: [] });
+    const bad = cleaned('Q2', q2('Farming rose slowly.'), texts);
+    expect(bad.check).toMatchObject({ status: 'PASS', affectedIds: ['Q2_LINE_NOT_IN_SOURCE'] });
+    expect(bad.body).toEqual({ cards: [{ cardId: 'a', text: 'x' }] });
   });
 
   it('with no unit texts the line is not judged, but other problems still are', () => {
     expect(material('Q2', q2('Anything at all.'), [])?.affectedIds).toEqual(['Q2_PHRASE_NOT_IN_LINE']);
-    expect(material('Q5', { facts: [{ factId: 'f', text: 't' }] }, [])).toMatchObject({ status: 'FAIL', affectedIds: ['Q5_FACTS_COUNT'] });
+    expect(material('Q5', { facts: [{ factId: 'f', text: 't' }] }, [])).toMatchObject({ status: 'PASS', affectedIds: ['Q5_FACTS_COUNT'] });
   });
 
   it('a Q1 body keeps only the chart, whatever else the model wrote', () => {
@@ -528,34 +533,73 @@ describe('live GENERATE and RERUN', () => {
     const q2 = loadFixture('q2', 'en') as DraftFixture;
     const q2Bundle = loadFixture('rule-bundles/q2', 'en');
     const lines = (q2.taskBody!.cards as { sourceLine: string }[]).map((c) => c.sourceLine);
-    const rerunReport = async (draft: DraftFixture, slot: 'Q1' | 'Q2', rerun: { config?: Partial<ReturnType<typeof testWorkerConfig>>; extraUnit?: boolean } = {}) => {
+    type Check = { checkId: string; status: string; affectedIds: string[] };
+    const generateDraft = async (draft: DraftFixture, slot: 'Q1' | 'Q2' | 'Q3', ruleBundle: unknown = slot === 'Q2' ? q2Bundle : bundle) => {
       const { lessonId, jobId } = await setupGenerate();
       await live.db.doc(`jobs/${jobId}`).update({ targetIds: [slot] });
       await live.db.doc(`lessons/${lessonId}/sourceUnits/p9-9`).set({ text: lines.join(' ') });
-      const generator = { draft, ruleBundle: slot === 'Q2' ? q2Bundle : bundle };
-      await worker(stubGenai({ generator, xreason: { gates: gates('PASS') }, translator: translated(), translationCheck: { findings: [] } })).runJob(jobId);
+      await worker(stubGenai({ generator: { draft, ruleBundle }, xreason: { gates: gates('PASS') }, translator: translated(), translationCheck: { findings: [] } })).runJob(jobId);
       const draftId = (await live.db.doc(`lessons/${lessonId}`).get()).data()?.currentTaskDraftIds[slot] as string;
+      const stored = async () => decodeNested((await live.db.doc(`lessons/${lessonId}/taskDrafts/${draftId}`).get()).data()!);
+      const report = async () => (await live.db.doc(`lessons/${lessonId}/validationReports/${(await stored()).latestValidationReportId}`).get()).data()!.deterministic as Check[];
+      return { lessonId, jobId, draftId, stored, report };
+    };
+    /** `spoil` writes bad material into the saved draft, as a draft saved before the material was cleaned would hold it. */
+    const rerunReport = async (draft: DraftFixture, slot: 'Q1' | 'Q2', rerun: { config?: Partial<ReturnType<typeof testWorkerConfig>>; extraUnit?: boolean; spoil?: (body: { cards: Record<string, unknown>[] }) => void } = {}) => {
+      const { lessonId, jobId, draftId, stored, report } = await generateDraft(draft, slot);
+      if (rerun.spoil) {
+        const body = (await stored()).taskBody;
+        rerun.spoil(body);
+        await live.db.doc(`lessons/${lessonId}/taskDrafts/${draftId}`).update({ taskBody: encodeNested(body) });
+      }
       const rerunId = `${jobId}_m`;
       jobs.push(rerunId);
       await live.db.doc(`jobs/${rerunId}`).set({ schoolId, lessonId, type: 'RERUN', status: 'QUEUED', steps: [], targetIds: [draftId] });
       if (rerun.extraUnit) await live.db.doc(`lessons/${lessonId}/sourceUnits/no-text`).set({ unitType: 'FACT' });
       await worker(stubGenai({ xreason: { gates: gates('PASS') }, translator: translated(), translationCheck: { findings: [] } }), rerun.config ? { config: testWorkerConfig(rerun.config) } : {}).runJob(rerunId);
-      const after = (await live.db.doc(`lessons/${lessonId}/taskDrafts/${draftId}`).get()).data()!;
-      return (await live.db.doc(`lessons/${lessonId}/validationReports/${after.latestValidationReportId}`).get()).data()!.deterministic as { checkId: string; status: string; affectedIds: string[] }[];
+      return Object.assign(await report(), { stored });
     };
+    const madeUp = (body: { cards: Record<string, unknown>[] }) => {
+      body.cards[0]!.sourceLine = 'A sentence the lesson never says.';
+    };
+    const lessonMaterial = (checks: Check[]) => checks.find((c) => c.checkId === 'LESSON_MATERIAL');
 
-    it('a Q2 line missing from the units still fails on a recheck', async () => {
+    it('a draft with one bad Q2 line is saved without that card\'s material and is not blocked', async () => {
       const bad = structuredClone(q2);
-      (bad.taskBody!.cards as { sourceLine: string }[])[0]!.sourceLine = 'A sentence the lesson never says.';
-      const checks = await rerunReport(bad, 'Q2');
-      expect(checks.find((c) => c.checkId === 'LESSON_MATERIAL')).toMatchObject({ status: 'FAIL', affectedIds: expect.arrayContaining(['Q2_LINE_NOT_IN_SOURCE']) });
+      madeUp(bad.taskBody as { cards: Record<string, unknown>[] });
+      const { stored, report } = await generateDraft(bad, 'Q2');
+      const draft = await stored();
+      expect(draft.status).toBe('MACHINE_PASS');
+      const [first, ...others] = draft.taskBody.cards as Record<string, unknown>[];
+      expect(first).not.toHaveProperty('sourceLine');
+      expect(first).not.toHaveProperty('keyPhrase');
+      expect(first).not.toHaveProperty('ask');
+      expect(others.every((card) => typeof card.sourceLine === 'string')).toBe(true);
+      expect(lessonMaterial(await report())).toMatchObject({ status: 'PASS', affectedIds: ['Q2_LINE_NOT_IN_SOURCE'] });
     });
 
-    it('a made-up Q2 line still fails when the rerun is not on the live path (LIVE_DISABLED)', async () => {
-      const bad = structuredClone(q2);
-      (bad.taskBody!.cards as { sourceLine: string }[])[0]!.sourceLine = 'A sentence the lesson never says.';
-      const checks = await rerunReport(bad, 'Q2', { config: { seededAi: true } });
-      expect(checks.find((c) => c.checkId === 'LESSON_MATERIAL')).toMatchObject({ status: 'FAIL', affectedIds: expect.arrayContaining(['Q2_LINE_NOT_IN_SOURCE']) });
+    it('an over-long gains array is trimmed and the draft generates', async () => {
+      const q3 = structuredClone(loadFixture('q3', 'en') as DraftFixture);
+      (q3.taskBody!.options as { gains: string[] }[])[0]!.gains = ['one', 'two', 'three', 'four'];
+      const { jobId, stored } = await generateDraft(q3, 'Q3', loadFixture('rule-bundles/q3', 'en'));
+      expect(await job(jobId)).toMatchObject({ status: 'DONE' });
+      const draft = await stored();
+      expect((draft.taskBody.options as { gains: string[] }[])[0]!.gains).toEqual(['one', 'two', 'three']);
+      expect(draft.status).toBe('MACHINE_PASS');
+    });
+
+    it('a Q2 line missing from the units is taken out on a recheck, and the draft is not blocked', async () => {
+      const checks = await rerunReport(q2, 'Q2', { spoil: madeUp });
+      expect(lessonMaterial(checks)).toMatchObject({ status: 'PASS', affectedIds: ['Q2_LINE_NOT_IN_SOURCE'] });
+      const draft = await checks.stored();
+      expect((draft.taskBody.cards as Record<string, unknown>[])[0]).not.toHaveProperty('sourceLine');
+      expect(draft.status).toBe('MACHINE_PASS');
+    });
+
+    it('a made-up Q2 line is taken out when the rerun is not on the live path (LIVE_DISABLED)', async () => {
+      const checks = await rerunReport(q2, 'Q2', { config: { seededAi: true }, spoil: madeUp });
+      expect(lessonMaterial(checks)).toMatchObject({ status: 'PASS', affectedIds: ['Q2_LINE_NOT_IN_SOURCE'] });
+      expect(((await checks.stored()).taskBody.cards as Record<string, unknown>[])[0]).not.toHaveProperty('sourceLine');
     });
 
     it('a unit with no text does not break a recheck', async () => {

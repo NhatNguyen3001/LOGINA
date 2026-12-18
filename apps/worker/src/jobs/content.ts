@@ -5,8 +5,8 @@ import {
   aggregateGates,
   canonicalHash,
   checkCoverage,
+  cleanMaterial,
   detectNewFacts,
-  materialProblems,
   tableMaterial,
   type ContentLocale,
   type DraftFixture,
@@ -168,10 +168,17 @@ function carriesMaterial(draft: DraftFixture): boolean {
 }
 
 /**
- * `materialTexts` are the approved unit texts the material is judged against. They default to `evidenceTexts`,
- * but a caller can give them without switching on the new-facts check (which runs only with `evidenceTexts`).
+ * Takes out optional lesson material that does not match the approved unit texts, before the draft is saved.
+ * Material is optional, so it is removed, never a reason to block: `removed` goes to `deterministicChecks`.
  */
-export function deterministicChecks(draft: DraftFixture, bundle: Bundle, evidenceTexts: string[], materialTexts: string[] = evidenceTexts) {
+export function withCleanMaterial(draft: DraftFixture, unitTexts: string[]): { draft: DraftFixture; removed: string[] } {
+  if (draft.taskBody === undefined) return { draft, removed: [] };
+  const { body, removed } = cleanMaterial(draft.slot, draft.taskBody, unitTexts);
+  return { draft: { ...draft, taskBody: body as DraftFixture['taskBody'] }, removed };
+}
+
+/** `removed` names the material `withCleanMaterial` took out; the new-facts check runs only with `evidenceTexts`. */
+export function deterministicChecks(draft: DraftFixture, bundle: Bundle, evidenceTexts: string[], removed: string[] = []) {
   const candidates = draft.challengeCandidates;
   const fallbacks = candidates.filter((c) => c.isNeutralFallback);
   const known = new Set(candidates.map((c) => c.challengeId));
@@ -192,10 +199,9 @@ export function deterministicChecks(draft: DraftFixture, bundle: Bundle, evidenc
   if (draft.slot === 'Q3') results.push(check('STRUCT', 'Each option has a drawback, each with exactly 1 supported reason', q3Structured(draft.taskBody as Q3Body)));
   if (draft.slot === 'Q4') results.push(check('STRUCT', 'Every blank is in the sentence and has a card that fits, with spare cards', q4Structured(draft.taskBody as Q4Body)));
   if (draft.slot === 'Q5') results.push(check('STRUCT', 'Every sentence has a word list', q5Structured(draft.taskBody as Q5Body)));
-  if (carriesMaterial(draft)) {
-    /** Without the approved texts the line cannot be judged, so only that code is skipped. */
-    const problems = materialProblems(draft.slot, draft.taskBody, materialTexts).filter((code) => materialTexts.length > 0 || code !== 'Q2_LINE_NOT_IN_SOURCE');
-    results.push(check('LESSON_MATERIAL', 'Lesson material matches the approved source', problems.length === 0, problems));
+  if (carriesMaterial(draft) || removed.length > 0) {
+    /** Bad material was already taken out, so this never fails: it records what went. */
+    results.push(check('LESSON_MATERIAL', 'Lesson material matches the approved source', true, removed));
   }
   if (evidenceTexts.length > 0) {
     const options = [...(draft.answerOptions ?? []).map((a) => a.text), ...(draft.generatedE ?? []).map((e) => e.text)];

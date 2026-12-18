@@ -1,7 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, expectTypeOf, it } from 'vitest';
 import type { LessonTable } from '@logina/contracts';
-import { materialProblems, tableMaterial } from '../src/material.js';
+import { Q2TaskBody, Q3TaskBody, Q4TaskBody, Q5TaskBody } from '@logina/contracts';
+import { cleanMaterial, fitMaterial, materialProblems, tableMaterial } from '../src/material.js';
 
 const source = JSON.parse(
   readFileSync(new URL('../fixtures/dia-ly-12-bai-8/en/source.json', import.meta.url), 'utf8'),
@@ -249,5 +250,86 @@ describe('materialProblems', () => {
     expect(materialProblems('Q5', mk(8), [unit])).toEqual([]);
     expect(materialProblems('Q5', mk(2), [unit])).toEqual(['Q5_FACTS_COUNT']);
     expect(materialProblems('Q5', mk(9), [unit])).toEqual(['Q5_FACTS_COUNT']);
+  });
+});
+
+describe('fitMaterial, before the strict parse of a model reply', () => {
+  const gains = (n: number) => Array.from({ length: n }, (_, i) => `g${i}`);
+  const checks = (n: number) => Array.from({ length: n }, (_, i) => ({ checkId: `k${i}`, text: 't', inLesson: i % 2 === 0, note: 'n' }));
+  const facts = (n: number) => Array.from({ length: n }, (_, i) => ({ factId: `f${i}`, text: 't' }));
+  const q3 = (g: unknown) => ({ options: [{ optionId: 'o', text: 't', gains: g }], tradeOffs: [] });
+  const q4 = (c: unknown) => ({ frame: 'f', slots: [], cards: [], checks: c });
+  const q5 = (f: unknown) => ({ instructions: 'i', maxCharsPerField: 120, starters: [], facts: f });
+
+  it('cuts a list longer than its limit to the limit', () => {
+    expect((fitMaterial('Q3', q3(gains(5))) as Q3TaskBody).options[0]!.gains).toEqual(gains(3));
+    expect((fitMaterial('Q4', q4(checks(9))) as Q4TaskBody).checks).toEqual(checks(6));
+    expect((fitMaterial('Q5', q5(facts(12))) as Q5TaskBody).facts).toEqual(facts(8));
+    expect(() => Q4TaskBody.parse(fitMaterial('Q4', q4(checks(9))))).not.toThrow();
+  });
+
+  it('drops a list shorter than its minimum, and anything that is not a list', () => {
+    expect((fitMaterial('Q3', q3([])) as Q3TaskBody).options[0]).not.toHaveProperty('gains');
+    expect(fitMaterial('Q4', q4(checks(2)))).not.toHaveProperty('checks');
+    expect(fitMaterial('Q5', q5(facts(2)))).not.toHaveProperty('facts');
+    expect(fitMaterial('Q4', q4('nope'))).not.toHaveProperty('checks');
+    expect((fitMaterial('Q3', q3('one')) as Q3TaskBody).options[0]).not.toHaveProperty('gains');
+  });
+
+  it('drops items of the wrong shape before counting', () => {
+    const mixed = [...facts(3), { factId: 'x', text: 1 }, { factId: 'y', text: 't', extra: true }, 'loose'];
+    expect((fitMaterial('Q5', q5(mixed)) as Q5TaskBody).facts).toEqual(facts(3));
+    expect(fitMaterial('Q5', q5([...facts(2), { factId: 'x' }]))).not.toHaveProperty('facts');
+    expect((fitMaterial('Q3', q3(['a', 2, 'b'])) as Q3TaskBody).options[0]!.gains).toEqual(['a', 'b']);
+  });
+
+  it('drops a Q2 card field that is not text, and keeps the rest of the card', () => {
+    const body = { cards: [{ cardId: 'c', text: 't', sourceLine: 5, keyPhrase: 'k', ask: null }], basis: 'b' };
+    expect((fitMaterial('Q2', body) as Q2TaskBody).cards[0]).toEqual({ cardId: 'c', text: 't', keyPhrase: 'k' });
+  });
+
+  it('leaves a body with nothing to fit as it is', () => {
+    const body = { options: [{ optionId: 'o', text: 't' }], tradeOffs: [] };
+    expect(fitMaterial('Q3', body)).toEqual(body);
+    expect(fitMaterial('Q2', null)).toBeNull();
+  });
+});
+
+describe('cleanMaterial', () => {
+  const card = (cardId: string, extra: object = {}) => ({ cardId, text: 't', ...extra });
+  const good = card('a', { sourceLine: line, keyPhrase: 'agriculture', ask: 'Why?' });
+
+  it('a Q2 line not in the units takes its phrase and question with it; the other cards stay', () => {
+    const bad = card('b', { sourceLine: 'Invented sentence.', keyPhrase: 'Invented', ask: 'Why?' });
+    const { body, removed } = cleanMaterial('Q2', { cards: [good, bad], basis: 'b' }, [unit]);
+    expect(body).toEqual({ cards: [good, card('b')], basis: 'b' });
+    expect(removed).toEqual(['Q2_LINE_NOT_IN_SOURCE']);
+  });
+
+  it('a key phrase not in its line goes alone', () => {
+    const { body, removed } = cleanMaterial('Q2', { cards: [card('a', { sourceLine: line, keyPhrase: 'services', ask: 'Why?' })], basis: 'b' }, [unit]);
+    expect(body).toEqual({ cards: [card('a', { sourceLine: line, ask: 'Why?' })], basis: 'b' });
+    expect(removed).toEqual(['Q2_PHRASE_NOT_IN_LINE']);
+  });
+
+  it('ignores case, repeated spaces, quote marks and punctuation at either end', () => {
+    const loose = card('a', { sourceLine: '\u2018the  SHARE of agriculture has fallen\u2019', keyPhrase: '"Agriculture,"' });
+    expect(cleanMaterial('Q2', { cards: [loose], basis: 'b' }, [unit])).toEqual({ body: { cards: [loose], basis: 'b' }, removed: [] });
+    expect(cleanMaterial('Q2', { cards: [card('a', { sourceLine: '...The share of agriculture has fallen!' })], basis: 'b' }, [unit]).removed).toEqual([]);
+  });
+
+  it('a one-sided Q4 list goes whole', () => {
+    const one = { frame: 'f', slots: [], cards: [], checks: [true, true, true].map((inLesson, i) => ({ checkId: `k${i}`, text: 't', inLesson, note: 'n' })) };
+    expect(cleanMaterial('Q4', one, [unit])).toEqual({ body: { frame: 'f', slots: [], cards: [] }, removed: ['Q4_CHECKS_ONE_SIDED'] });
+  });
+
+  it('with no unit texts the lines are not judged, the key phrases still are', () => {
+    const { removed } = cleanMaterial('Q2', { cards: [card('a', { sourceLine: 'Anything at all.', keyPhrase: 'fell sharply' })] }, []);
+    expect(removed).toEqual(['Q2_PHRASE_NOT_IN_LINE']);
+  });
+
+  it('a body with good material comes back the same, with nothing removed', () => {
+    const body = { cards: [good], basis: 'b' };
+    expect(cleanMaterial('Q2', body, [unit])).toEqual({ body, removed: [] });
   });
 });

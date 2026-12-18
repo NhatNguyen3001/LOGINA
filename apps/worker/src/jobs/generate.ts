@@ -1,11 +1,11 @@
 import type { DocumentData } from 'firebase-admin/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
-import type { DraftFixture, FixtureName, ReportFixture, RuleBundle } from '@logina/domain';
+import { fitMaterial, type DraftFixture, type FixtureName, type ReportFixture, type RuleBundle } from '@logina/domain';
 import { generateStructured, validatorVersion } from '../ai/model.js';
 import { generatorSchema, XReasonOutput } from '../ai/schemas.js';
 import { JobFailure } from '../errors.js';
 import type { JobContext } from '../worker.js';
-import { deterministicChecks, saveDraft, saveReport, withQ1Table, type UnitDoc } from './content.js';
+import { deterministicChecks, saveDraft, saveReport, withCleanMaterial, withQ1Table, type UnitDoc } from './content.js';
 import { beginTranslation, failTranslation, translateTask } from './translate.js';
 
 const SLOTS = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'] as const;
@@ -21,6 +21,15 @@ const SEEDED_REPORT: Record<Slot, FixtureName> = {
 };
 const ASSESSMENT = { PASS: 'SUFFICIENT', REVIEW_REQUIRED: 'UNCERTAIN', BLOCKER: 'INSUFFICIENT' } as const;
 const bundleName = (slot: Slot): FixtureName => `rule-bundles/${slot.toLowerCase()}` as FixtureName;
+
+/** Optional material that does not fit its schema is dropped before the strict parse, so it never fails a draft. */
+const fitReply =
+  (slot: Slot) =>
+  (reply: unknown): unknown => {
+    const draft = (reply as { draft?: unknown } | null)?.draft;
+    if (typeof draft !== 'object' || draft === null || !('taskBody' in draft)) return reply;
+    return { ...(reply as object), draft: { ...draft, taskBody: fitMaterial(slot, (draft as { taskBody: unknown }).taskBody) } };
+  };
 
 async function approvedSource(context: JobContext): Promise<{ text: string; evidenceTexts: string[]; units: UnitDoc[] }> {
   const { deps, lesson } = context;
@@ -82,14 +91,16 @@ export async function runGenerate(context: JobContext): Promise<void> {
         variables: { slot, locale },
         text,
         onWait: context.wait(label),
+        prepare: fitReply(slot),
       });
       const { ruleBundle } = generated;
       /** The model never writes Q1's chart table; the worker lifts it from the lesson's own data table. */
-      const draft = slot === 'Q1' ? withQ1Table(generated.draft, units, locale) : generated.draft;
+      const lifted = slot === 'Q1' ? withQ1Table(generated.draft, units, locale) : generated.draft;
+      const { draft, removed } = withCleanMaterial({ ...lifted, slot }, evidenceTexts);
       await context.checkpoint();
-      const saved = await saveDraft(db, lesson, { ...draft, slot }, ruleBundle as Omit<RuleBundle, 'ruleBundleId'>, 'generator');
+      const saved = await saveDraft(db, lesson, draft, ruleBundle as Omit<RuleBundle, 'ruleBundleId'>, 'generator');
       await beginTranslation(context, slot, saved.draftId);
-      const checks = deterministicChecks(draft, ruleBundle as Omit<RuleBundle, 'ruleBundleId'>, evidenceTexts);
+      const checks = deterministicChecks(draft, ruleBundle as Omit<RuleBundle, 'ruleBundleId'>, evidenceTexts, removed);
       /** A draft whose check never finished must say so, or it waits as VALIDATING forever. */
       const { gates } = await generateStructured(genai, config, {
         role: 'xreason',
@@ -116,7 +127,7 @@ export async function runGenerate(context: JobContext): Promise<void> {
           { merge: true },
         );
       }
-      await translateTask(context, { ...draft, slot }, saved.draftId, undefined, label);
+      await translateTask(context, draft, saved.draftId, undefined, label);
     });
 
   const slots = targets.length > 0 ? (targets as Slot[]) : SLOTS;

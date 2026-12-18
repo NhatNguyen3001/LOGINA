@@ -1,12 +1,12 @@
 import type { DocumentData, Firestore } from 'firebase-admin/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
-import { decodeNested } from '@logina/db';
+import { decodeNested, encodeNested } from '@logina/db';
 import type { DraftFixture, FixtureName, ReportFixture, RuleBundle } from '@logina/domain';
 import { generateStructured, validatorVersion } from '../ai/model.js';
 import { XReasonOutput } from '../ai/schemas.js';
 import { JobFailure } from '../errors.js';
 import type { JobContext } from '../worker.js';
-import { deterministicChecks, saveDraft, saveReport } from './content.js';
+import { deterministicChecks, saveDraft, saveReport, withCleanMaterial } from './content.js';
 import { beginTranslation, runTranslate, translateTask } from './translate.js';
 
 const NEEDS_REVIEW = { en: 'Needs teacher review', vi: 'Cần giáo viên xem lại' };
@@ -74,7 +74,7 @@ export async function runRerun(context: JobContext): Promise<void> {
       throw new JobFailure('TIMED_OUT');
     }
 
-    const draft = await loadDraft(context, draftId);
+    let draft = await loadDraft(context, draftId);
     const previous = (await db.doc(`lessons/${lessonId}/validationReports/${(draft as unknown as DocumentData).latestValidationReportId as string}`).get()).data() as ReportFixture | undefined;
     const bundleDoc = (await db.doc(`lessons/${lessonId}/ruleBundles/${(draft as unknown as DocumentData).ruleBundleId as string}`).get()).data() as Omit<RuleBundle, 'ruleBundleId'>;
     const candidateSetVersion = (previous?.candidateSetVersion ?? 0) + 1;
@@ -97,7 +97,11 @@ export async function runRerun(context: JobContext): Promise<void> {
       const text: unknown = d.data().text;
       return typeof text === 'string' && text !== '' ? [text] : [];
     });
-    const checks = deterministicChecks(draft, bundleDoc, [], unitTexts);
+    /** Material that no longer holds up is taken out of the saved draft, never a reason to block it. */
+    const cleaned = withCleanMaterial(draft, unitTexts);
+    if (cleaned.removed.length > 0) await draftRef.update({ taskBody: encodeNested(cleaned.draft.taskBody) });
+    draft = cleaned.draft;
+    const checks = deterministicChecks(draft, bundleDoc, [], cleaned.removed);
     const runLive = mode === 'LIVE' || config.liveAi;
     /** With no earlier report there are no checks to fall back on, so a failed recheck stays FAILED. */
     const fallback = async (error?: unknown): Promise<ReportFixture['gates']> => {
