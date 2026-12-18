@@ -644,8 +644,9 @@
       "IN_PROGRESS": "In progress",
       "COMPLETE": "Finished"
     },
-    "goneAfterReset": "This set was reset.",
-    "openNewSet": "Open the new set",
+    "linkGone": "This link is no longer available.",
+    "linkGoneWhy": "Your teacher may have reset or removed this lesson set.",
+    "backToSets": "Go to your lesson sets",
     "answer": {
       "chooseStatement": "1. Choose a statement",
       "chooseCard": "2. Choose one card as evidence"

@@ -335,8 +335,9 @@ export function TaskRunner() {
   if (task.isError && !task.data) {
     if (task.error instanceof ApiError && task.error.status === 404) {
       return (
-        <StudentShell title={t('student.goneAfterReset')}>
-          <Link to="/s/assignments" className={buttonVariants()}>{t('student.openNewSet')}</Link>
+        <StudentShell title={t('student.linkGone')}>
+          <p className="s13 sec">{t('student.linkGoneWhy')}</p>
+          <Link to="/s/assignments" className={buttonVariants()}>{t('student.backToSets')}</Link>
         </StudentShell>
       );
     }

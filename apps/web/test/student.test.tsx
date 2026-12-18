@@ -354,10 +354,12 @@ describe('Q1 flow', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/s/attempts/$id/results', params: { id: 'att1' } }));
   });
 
-  it('after a reset the attempt offers the new set', async () => {
+  it('a link that is gone says so and leads back to the lesson sets', async () => {
     vi.mocked(api.getStudentTask).mockRejectedValue(new api.ApiError(404, 'NOT_FOUND'));
     await render(<TaskRunner />);
-    expect(await screen.findByText('Open the new set')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'This link is no longer available.' })).toBeInTheDocument();
+    expect(screen.queryByText('This set was reset.')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Go to your lesson sets' })).toHaveAttribute('href', '/s/assignments');
   });
 });
 
@@ -559,7 +561,7 @@ describe('smooth steps', () => {
     vi.mocked(api.getStudentTask).mockRejectedValue(new api.ApiError(500, 'INTERNAL'));
     await render(<TaskRunner />);
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
-    expect(screen.queryByText('This set was reset.')).toBeNull();
+    expect(screen.queryByText('This link is no longer available.')).toBeNull();
   });
 });
 

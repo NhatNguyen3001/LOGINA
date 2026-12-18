@@ -644,8 +644,9 @@
       "IN_PROGRESS": "Đang làm",
       "COMPLETE": "Đã xong"
     },
-    "goneAfterReset": "Bộ bài này đã được đặt lại.",
-    "openNewSet": "Mở bộ bài mới",
+    "linkGone": "Liên kết này không còn dùng được.",
+    "linkGoneWhy": "Thầy cô có thể đã đặt lại hoặc xoá bộ bài này.",
+    "backToSets": "Về bộ bài của em",
     "answer": {
       "chooseStatement": "1. Chọn một nhận định",
       "chooseCard": "2. Chọn một thẻ làm căn cứ"

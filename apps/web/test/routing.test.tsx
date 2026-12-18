@@ -180,6 +180,16 @@ describe('opening an assignment', () => {
   });
 });
 
+describe('a student link that is gone', () => {
+  it('says the link is no longer available and leads back to the lesson sets', async () => {
+    vi.mocked(api.getMe).mockResolvedValue({ ...me, consentRequired: false });
+    vi.mocked(api.startAttempt).mockRejectedValueOnce(new api.ApiError(404, 'NOT_FOUND'));
+    await renderWithI18n(withQuery(<OpenAssignment />));
+    expect(await screen.findByRole('heading', { level: 1, name: 'This link is no longer available.' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to your lesson sets' })).toBeInTheDocument();
+  });
+});
+
 describe('research off', () => {
   const off = { ...me, consentRequired: true, researchEnabled: false };
 
