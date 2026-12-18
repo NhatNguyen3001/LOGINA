@@ -39,6 +39,11 @@ describe('judgeArtifact', () => {
     expect(judge(q2(['K4', 'K1', 'K2', 'K3']), b)).toEqual({ right: false, reasonKey: 'q2.order' });
   });
   it('Q2: top two right but tail swapped is right', () => expect(judge(q2(['K1', 'K2', 'K4', 'K3']), body('q2')).right).toBe(true));
+  it('Q2: an accepted order that is not a list is skipped, not thrown on', () => {
+    const b = { acceptedOrders: [{ order: ['K1', 'K2', 'K3', 'K4'] }, ['K2', 'K1', 'K3', 'K4']] } as unknown as ServerBody;
+    expect(judge(q2(['K2', 'K1', 'K3', 'K4']), b).right).toBe(true);
+    expect(judge(q2(['K1', 'K2', 'K3', 'K4']), b)).toEqual({ right: false, reasonKey: 'q2.order' });
+  });
   it('Q3: R1 is right, R2 is wrong', () => {
     const b = body('q3');
     expect(judge(q3('R1'), b)).toEqual({ right: true, reasonKey: 'q3.ok' });
