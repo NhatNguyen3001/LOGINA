@@ -1,17 +1,42 @@
 import type { LessonTable } from '@logina/contracts';
 import { normalizeText } from './normalize.js';
 
-/** Reads "1,234", "12,5", "49.5%" and " 7 " as numbers; anything else is null. */
+const GROUPED = (sep: string): RegExp => new RegExp('^\\d{1,3}(?:\\' + sep + '\\d{3})+$');
+
+/**
+ * Reads "1,234", "1.234,5", "12,5", "49.5%" and " 7 " as numbers. Ambiguous or malformed text is null, so a
+ * wrong number is never returned.
+ */
 function parseNumber(raw: string | undefined): number | null {
   if (raw === undefined) return null;
-  let s = raw.trim().replace(/%$/, '').trim();
-  if (s === '') return null;
-  if (s.includes(',') && s.includes('.')) s = s.replace(/,/g, '');
-  else if (/^\d{1,3}(,\d{3})+$/.test(s)) s = s.replace(/,/g, '');
-  else s = s.replace(',', '.');
-  if (!/^-?\d+(\.\d+)?$/.test(s)) return null;
-  const n = Number(s);
-  return Number.isFinite(n) ? n : null;
+  let s = raw.replace(/\s+/g, '').replace(/%$/, '');
+  const negative = s.startsWith('-');
+  if (negative) s = s.slice(1);
+  let text: string | null = null;
+  const lastComma = s.lastIndexOf(',');
+  const lastDot = s.lastIndexOf('.');
+  if (lastComma >= 0 && lastDot >= 0) {
+    const [thousands, decimal] = lastDot > lastComma ? [',', '.'] : ['.', ','];
+    const at = Math.max(lastComma, lastDot);
+    const int = s.slice(0, at);
+    const frac = s.slice(at + 1);
+    if ((GROUPED(thousands).test(int) || /^\d{1,3}$/.test(int)) && /^\d+$/.test(frac) && !int.includes(decimal)) {
+      text = int.split(thousands).join('') + '.' + frac;
+    }
+  } else if (lastComma >= 0) {
+    const int = s.split(',')[0]!;
+    if (GROUPED(',').test(s) && !/^0+$/.test(int)) text = s.replace(/,/g, '');
+    else if (/^\d+,\d+$/.test(s)) text = s.replace(',', '.');
+  } else if (lastDot >= 0) {
+    if (/^\d+\.\d+$/.test(s)) text = s;
+    else if (/^\d{1,3}(?:\.\d{3}){2,}$/.test(s)) text = s.replace(/\./g, '');
+  } else if (/^\d+$/.test(s)) {
+    text = s;
+  }
+  if (text === null) return null;
+  const n = Number(text);
+  if (!Number.isFinite(n)) return null;
+  return negative ? -n : n;
 }
 
 /**
@@ -34,7 +59,7 @@ export function tableMaterial(dataTable: string[][], caption: string, sourceRef:
   const last = rows[rows.length - 1];
   if (last && rows.length > 2) {
     const above = rows.slice(0, -1);
-    const isTotal = last.values.every((v, i) => Math.abs(v - above.reduce((sum, r) => sum + r.values[i]!, 0)) <= 0.2);
+    const isTotal = last.values.every((v, i) => Math.abs(v - above.reduce((sum, r) => sum + r.values[i]!, 0)) <= 0.2 + 1e-9);
     if (isTotal) rows = above;
   }
   if (kept.length < 2 || rows.length < 2) return null;
@@ -59,9 +84,10 @@ export function materialProblems(slot: Slot, body: unknown, unitTexts: string[])
     for (const card of list(b.cards)) {
       if (typeof card.sourceLine !== 'string') continue;
       const line = squash(card.sourceLine);
-      if (!units.some((u) => u.includes(line))) problems.add('Q2_LINE_NOT_IN_SOURCE');
-      if (typeof card.keyPhrase === 'string' && !line.includes(squash(card.keyPhrase))) {
-        problems.add('Q2_PHRASE_NOT_IN_LINE');
+      if (line === '' || !units.some((u) => u.includes(line))) problems.add('Q2_LINE_NOT_IN_SOURCE');
+      if (typeof card.keyPhrase === 'string') {
+        const phrase = squash(card.keyPhrase);
+        if (phrase === '' || !line.includes(phrase)) problems.add('Q2_PHRASE_NOT_IN_LINE');
       }
     }
   } else if (slot === 'Q3') {

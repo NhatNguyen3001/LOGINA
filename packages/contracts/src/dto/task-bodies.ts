@@ -13,7 +13,7 @@ export const LessonTable = z
   .object({
     caption: z.string(),
     columns: z.array(z.string()).min(2),
-    rows: z.array(z.object({ label: z.string(), values: z.array(z.number()) }).strict()).min(2).max(8),
+    rows: z.array(z.object({ label: z.string(), values: z.array(z.number().finite()) }).strict()).min(2).max(8),
     sourceRef: z.string(),
   })
   .strict();

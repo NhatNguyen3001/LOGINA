@@ -18,6 +18,7 @@ describe('tableMaterial', () => {
     expect(table!.caption).toBe('Table 8.1');
     expect(table!.sourceRef).toBe('Table 8.1');
     expectTypeOf(table!).toEqualTypeOf<LessonTable>();
+    expect(table!.rows.every((r) => r.values.every((v) => Number.isFinite(v)))).toBe(true);
   });
 
   it('keeps only the numeric columns when one column is text', () => {
@@ -93,6 +94,54 @@ describe('tableMaterial', () => {
 const line = 'The share of agriculture has fallen.';
 const unit = `Intro. "${line}" More text.`;
 
+const one = (raw: string) => tableMaterial([['x', 'a', 'b'], ['r1', raw, '1'], ['r2', '2', '1']], 'c', 'r')?.rows[0]?.values[0] ?? null;
+
+describe('number parsing', () => {
+  it.each([
+    ['1.234,5', 1234.5],
+    ['1,234.5', 1234.5],
+    ['1,234', 1234],
+    ['-1,234', -1234],
+    ['12,345,678', 12345678],
+    ['0,500', 0.5],
+    ['-0,500', -0.5],
+    ['12,5', 12.5],
+    ['12.5', 12.5],
+    ['1.234.567', 1234567],
+    ['-3', -3],
+    [' 49.5 % ', 49.5],
+  ])('reads %s as %s', (raw, expected) => {
+    expect(one(raw)).toBe(expected);
+  });
+
+  it.each(['1,2,3', '1.2.3', '1,23,456', '12.345.67', '1.234,56,7', '--1', '1-', '1e5', '1e999', '', ' ', '1,', ',5', '1.', 'abc', '1,234,5', '1.23,4.5', '9'.repeat(400)])(
+    'treats %j as not numeric',
+    (raw) => {
+      expect(one(raw)).toBeNull();
+    },
+  );
+});
+
+describe('table boundaries', () => {
+  it('excludes a column where exactly half the body rows parse', () => {
+    const t = tableMaterial([['x', 'a', 'b', 'c'], ['r1', '1', '2', '5'], ['r2', '3', '4', 'n/a'], ['r3', '5', '6', '7'], ['r4', '7', '8', 'n/a']], 'c', 'r');
+    expect(t!.columns).toEqual(['a', 'b']);
+    expect(t!.rows).toHaveLength(4);
+  });
+
+  it('drops a last row within 0.2 of the sums and keeps it at 0.3', () => {
+    const mk = (total: string) => tableMaterial([['x', 'a', 'b'], ['r1', '10', '20'], ['r2', '30', '40'], ['Total', total, '60']], 'c', 'r')!.rows.map((r) => r.label);
+    expect(mk('40.2')).toEqual(['r1', 'r2']);
+    expect(mk('39.8')).toEqual(['r1', 'r2']);
+    expect(mk('40.3')).toEqual(['r1', 'r2', 'Total']);
+  });
+
+  it('keeps a Total-looking row when fewer than 2 rows sit above it, and when it is not last', () => {
+    expect(tableMaterial([['x', 'a', 'b'], ['r1', '10', '20'], ['Total', '10', '20']], 'c', 'r')!.rows.map((r) => r.label)).toEqual(['r1', 'Total']);
+    expect(tableMaterial([['x', 'a', 'b'], ['r1', '10', '20'], ['r2', '30', '40'], ['Total', '40', '60'], ['r4', '5', '6']], 'c', 'r')!.rows.map((r) => r.label)).toEqual(['r1', 'r2', 'Total', 'r4']);
+  });
+});
+
 describe('materialProblems', () => {
   it('returns [] for a body with none of the optional fields', () => {
     expect(materialProblems('Q2', { cards: [{ cardId: 'c', text: 't' }], basis: 'b' }, [unit])).toEqual([]);
@@ -104,21 +153,31 @@ describe('materialProblems', () => {
     const ok = { cards: [{ cardId: 'c', text: 't', sourceLine: '\u201cThe  share of agriculture\nhas fallen.\u201d' }] };
     expect(materialProblems('Q2', ok, [unit])).toEqual([]);
     const bad = { cards: [{ cardId: 'c', text: 't', sourceLine: 'Invented sentence.' }] };
-    expect(materialProblems('Q2', bad, [unit])).toContain('Q2_LINE_NOT_IN_SOURCE');
+    expect(materialProblems('Q2', bad, [unit])).toEqual(['Q2_LINE_NOT_IN_SOURCE']);
   });
 
   it('Q2_PHRASE_NOT_IN_LINE fires when the key phrase is not in the line', () => {
     const ok = { cards: [{ cardId: 'c', text: 't', sourceLine: line, keyPhrase: 'agriculture' }] };
     expect(materialProblems('Q2', ok, [unit])).toEqual([]);
     const bad = { cards: [{ cardId: 'c', text: 't', sourceLine: line, keyPhrase: 'services' }] };
-    expect(materialProblems('Q2', bad, [unit])).toContain('Q2_PHRASE_NOT_IN_LINE');
+    expect(materialProblems('Q2', bad, [unit])).toEqual(['Q2_PHRASE_NOT_IN_LINE']);
+  });
+
+  it('empty source line and empty key phrase are problems', () => {
+    expect(materialProblems('Q2', { cards: [{ cardId: 'c', text: 't', sourceLine: '' }] }, [unit])).toEqual(['Q2_LINE_NOT_IN_SOURCE']);
+    expect(materialProblems('Q2', { cards: [{ cardId: 'c', text: 't', sourceLine: '  \n ' }] }, [unit])).toEqual(['Q2_LINE_NOT_IN_SOURCE']);
+    expect(materialProblems('Q2', { cards: [{ cardId: 'c', text: 't', sourceLine: line, keyPhrase: '' }] }, [unit])).toEqual(['Q2_PHRASE_NOT_IN_LINE']);
+  });
+
+  it('Q4 checks that is not an array does not throw', () => {
+    expect(materialProblems('Q4', { checks: 'nope' }, [unit])).toEqual(['Q4_CHECKS_COUNT']);
   });
 
   it('Q3_GAINS_COUNT fires on 0 or 4 gains', () => {
     const body = (gains: string[]) => ({ options: [{ optionId: 'o', text: 't', gains }], tradeOffs: [] });
     expect(materialProblems('Q3', body(['a', 'b']), [unit])).toEqual([]);
-    expect(materialProblems('Q3', body([]), [unit])).toContain('Q3_GAINS_COUNT');
-    expect(materialProblems('Q3', body(['a', 'b', 'c', 'd']), [unit])).toContain('Q3_GAINS_COUNT');
+    expect(materialProblems('Q3', body([]), [unit])).toEqual(['Q3_GAINS_COUNT']);
+    expect(materialProblems('Q3', body(['a', 'b', 'c', 'd']), [unit])).toEqual(['Q3_GAINS_COUNT']);
   });
 
   it('Q4_CHECKS_COUNT and Q4_CHECKS_ONE_SIDED fire', () => {
@@ -126,17 +185,17 @@ describe('materialProblems', () => {
       checks: flags.map((inLesson, i) => ({ checkId: `k${i}`, text: 't', inLesson, note: 'n' })),
     });
     expect(materialProblems('Q4', mk([true, false, true]), [unit])).toEqual([]);
-    expect(materialProblems('Q4', mk([true, false]), [unit])).toContain('Q4_CHECKS_COUNT');
-    expect(materialProblems('Q4', mk([true, false, true, false, true, false, true]), [unit])).toContain('Q4_CHECKS_COUNT');
-    expect(materialProblems('Q4', mk([true, true, true]), [unit])).toContain('Q4_CHECKS_ONE_SIDED');
-    expect(materialProblems('Q4', mk([false, false, false]), [unit])).toContain('Q4_CHECKS_ONE_SIDED');
+    expect(materialProblems('Q4', mk([true, false]), [unit])).toEqual(['Q4_CHECKS_COUNT']);
+    expect(materialProblems('Q4', mk([true, false, true, false, true, false, true]), [unit])).toEqual(['Q4_CHECKS_COUNT']);
+    expect(materialProblems('Q4', mk([true, true, true]), [unit])).toEqual(['Q4_CHECKS_ONE_SIDED']);
+    expect(materialProblems('Q4', mk([false, false, false]), [unit])).toEqual(['Q4_CHECKS_ONE_SIDED']);
   });
 
   it('Q5_FACTS_COUNT fires on 2 or 9 facts', () => {
     const mk = (n: number) => ({ facts: Array.from({ length: n }, (_, i) => ({ factId: `f${i}`, text: 't' })) });
     expect(materialProblems('Q5', mk(3), [unit])).toEqual([]);
     expect(materialProblems('Q5', mk(8), [unit])).toEqual([]);
-    expect(materialProblems('Q5', mk(2), [unit])).toContain('Q5_FACTS_COUNT');
-    expect(materialProblems('Q5', mk(9), [unit])).toContain('Q5_FACTS_COUNT');
+    expect(materialProblems('Q5', mk(2), [unit])).toEqual(['Q5_FACTS_COUNT']);
+    expect(materialProblems('Q5', mk(9), [unit])).toEqual(['Q5_FACTS_COUNT']);
   });
 });

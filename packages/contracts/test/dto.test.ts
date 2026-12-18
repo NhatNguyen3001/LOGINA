@@ -141,6 +141,15 @@ describe('lesson material on the task bodies', () => {
     expect(() => Q5TaskBody.parse({ ...full.Q5, facts: full.Q5.facts.slice(0, 2) })).toThrow();
   });
 
+  it('a feedback taskBody with an unknown key is rejected, and a non-finite value too', () => {
+    const ok = exampleVariants.studentFeedback.q3;
+    expect(() => dtoSchemas.studentFeedback.parse(ok)).not.toThrow();
+    const body = ok.taskBody;
+    expect(() => dtoSchemas.studentFeedback.parse({ ...ok, taskBody: { ...body, secret: 1 } })).toThrow();
+    const bad = { ...table, rows: [{ label: 'a', values: [Number.POSITIVE_INFINITY] }, table.rows[1]] };
+    expect(() => Q1TaskBody.parse({ material: { table: bad } })).toThrow();
+  });
+
   it('the English examples carry the new fields and parse', () => {
     expect(() => StudentTaskDTO.parse(examples.studentTask)).not.toThrow();
     expect(examples.studentTask).toHaveProperty('taskBody.material.table');
