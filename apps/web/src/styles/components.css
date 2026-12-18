@@ -620,3 +620,8 @@ a.task:hover{background:var(--subtle)}
 /* The crash screen: a calm page in LOGINA's own words, centred, with Reload first. */
 .crash{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px 16px;background:var(--page)}
 .crash-in{max-width:520px;width:100%}
+
+/* Outcome labels: a swatch and words. Colours are tokens only. */
+.outcome{display:inline-flex;align-items:center;gap:8px;font-weight:600;font-size:13px;line-height:1.3}
+.outcome::before{content:"";width:14px;height:14px;border-radius:4px;flex:none;background:var(--sw)}
+.o-rr{--sw:var(--mark)} .o-wr{--sw:var(--accent)} .o-rw{--sw:var(--orange)} .o-ww{--sw:var(--control)}

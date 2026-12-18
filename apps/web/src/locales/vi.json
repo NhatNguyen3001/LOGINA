@@ -802,5 +802,40 @@
     "keepEditing": "Tiếp tục sửa",
     "copyText": "Sao chép nội dung",
     "screenGone": "Màn hình này thuộc bản LOGINA cũ. Tải lại để mở bản mới nhất."
+  },
+  "outcome": {
+    "RIGHT_RIGHT": "Đúng từ đầu và vẫn đúng",
+    "WRONG_RIGHT": "Ban đầu sai, sau đó đã làm đúng",
+    "RIGHT_WRONG": "Ban đầu đúng, sau đó lại sai",
+    "WRONG_WRONG": "Sai từ đầu và vẫn sai"
+  },
+  "why": {
+    "q1": {
+      "full": "Bằng chứng ủng hộ toàn bộ nhận định.",
+      "partial": "Bằng chứng chỉ ủng hộ một phần của nhận định.",
+      "contradicts": "Bằng chứng nói ngược lại với nhận định.",
+      "irrelevant": "Bằng chứng không liên quan đến nhận định.",
+      "wrongStatement": "Nhận định không khớp với tài liệu."
+    },
+    "q2": {
+      "ok": "Hai thẻ mạnh nhất đang ở trên cùng.",
+      "order": "Hai thẻ mạnh nhất chưa ở trên cùng."
+    },
+    "q3": {
+      "ok": "Lý do có tài liệu làm cơ sở.",
+      "reason": "Lý do không có tài liệu làm cơ sở."
+    },
+    "q4": {
+      "ok": "Mỗi thẻ đều nằm đúng chỗ.",
+      "misfit": "Có một thẻ không hợp với vị trí đã đặt."
+    },
+    "q5": {
+      "ok": "Câu nào cũng đã hoàn chỉnh.",
+      "open": "Có một câu còn bỏ ngỏ hoặc không dùng tài liệu."
+    }
+  },
+  "flag": {
+    "CONFIDENT_NEEDS_HELP": "Tự tin, nhưng cần được giúp",
+    "UNSURE_DOING_WELL": "Chưa tự tin, nhưng làm tốt"
   }
 }

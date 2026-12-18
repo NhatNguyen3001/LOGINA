@@ -802,5 +802,40 @@
     "keepEditing": "Keep editing",
     "copyText": "Copy your text",
     "screenGone": "This screen is from an older version of LOGINA. Reload to open the latest one."
+  },
+  "outcome": {
+    "RIGHT_RIGHT": "Was right and stayed right",
+    "WRONG_RIGHT": "Was wrong, then got it right",
+    "RIGHT_WRONG": "Was right, then got it wrong",
+    "WRONG_WRONG": "Was wrong and stayed wrong"
+  },
+  "why": {
+    "q1": {
+      "full": "The evidence backs up the whole statement.",
+      "partial": "The evidence only backs up part of the statement.",
+      "contradicts": "The evidence says the opposite of the statement.",
+      "irrelevant": "The evidence is not about the statement.",
+      "wrongStatement": "The statement does not match the material."
+    },
+    "q2": {
+      "ok": "The two strongest cards are on top.",
+      "order": "The two strongest cards are not on top."
+    },
+    "q3": {
+      "ok": "The reason is backed by the material.",
+      "reason": "The reason is not backed by the material."
+    },
+    "q4": {
+      "ok": "Every card fits its place.",
+      "misfit": "A card does not fit where it was placed."
+    },
+    "q5": {
+      "ok": "Every sentence is complete.",
+      "open": "One sentence was left open or does not use the material."
+    }
+  },
+  "flag": {
+    "CONFIDENT_NEEDS_HELP": "Confident, but needs help",
+    "UNSURE_DOING_WELL": "Unsure, but doing well"
   }
 }
