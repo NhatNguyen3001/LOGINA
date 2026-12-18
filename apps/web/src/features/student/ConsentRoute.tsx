@@ -11,7 +11,7 @@ import { Consent } from './Consent';
 export function ConsentRoute() {
   const navigate = useNavigate();
   const me = useQuery({ queryKey: qk.me(), queryFn: getMe });
-  if (me.isError) {
+  if (!me.data && me.isError) {
     return (
       <StudentShell>
         <LoadFailed error={me.error} onRetry={() => void me.refetch()} />

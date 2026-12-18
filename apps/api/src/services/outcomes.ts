@@ -60,7 +60,7 @@ export async function loadRelease(db: Firestore, lessonId: string, releaseId: st
  * The one-line class summary for the lesson list, from the same judging as the class results page:
  * an answer is right when its final verdict is right, a student is done when the attempt is COMPLETE.
  * Reads one assignment, five releases (once per slot), one attempts query and one tasks query per attempt.
- * Returns undefined when the assignment is not in this school or no task has been submitted.
+ * Returns undefined when the assignment is not in this school, belongs to a different lesson, or no task has been submitted.
  */
 export async function classResultLine(db: Firestore, schoolId: string, lessonId: string, assignmentId: string): Promise<{ studentsDone: number; answersRight: number; answersTotal: number } | undefined> {
   const assignment = await scopedGet(db.doc(`assignments/${assignmentId}`), schoolId);

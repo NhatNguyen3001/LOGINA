@@ -401,7 +401,6 @@
         "RIGHT_WRONG": "Their first answer was right. Their final one is wrong.",
         "WRONG_WRONG": "Both their first and final answers were wrong."
       },
-      "notInResearch": "Not in research",
       "simulated": "Simulated",
       "tab": {
         "overview": "Overview",
@@ -721,7 +720,7 @@
       "finalRight": "Your final answer is right.",
       "finalWrong": "Your final answer is not right yet.",
       "bothRight": "Your first and final answers were both right.",
-      "bothWrong": "Your first and final answers were both not right yet.",
+      "bothWrong": "Neither your first nor your final answer was right yet.",
       "more": "More about the choices",
       "confidenceValue": "Confidence {{value}} of 10",
       "disclaimerShort": "This page shows what you answered before and after thinking again. It gives no marks and does not rank you.",

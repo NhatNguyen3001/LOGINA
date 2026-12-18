@@ -50,12 +50,14 @@ test('the full teacher path, from the sample to tracking', async ({ page }) => {
   await expect(page.getByRole('link', { name: /Q4\s*Counterargument/ })).toBeVisible({ timeout: 60_000 });
 
   await page.getByRole('link', { name: /Q1\s*Statement \+ evidence/ }).click();
-  await expect(page.getByText('STRUCTURE CHECKS')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Checks', level: 3, exact: true })).toBeVisible();
   await expectAccessible(page, 'T7');
-  await page.getByRole('button', { name: 'Quick edit A4' }).click();
+  await page.getByRole('button', { name: 'Quick edit statement D' }).click();
   await page.locator('#edit-A4').fill('The share of workers in services decreased, giving way to industry and construction.');
   await page.getByRole('button', { name: 'Save and recheck' }).click();
-  await expect(page.getByText('Draft v4')).toBeVisible({ timeout: 60_000 });
+  // The saved wording shows in the list, and the edit buttons come back once the recheck is done.
+  await expect(page.locator('.items .m', { hasText: 'The share of workers in services decreased' })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('button', { name: 'Quick edit statement D' })).toBeEnabled({ timeout: 60_000 });
 
   await page.getByRole('link', { name: /Go to Approval 2/ }).click();
   await expect(page.getByRole('heading', { name: 'Task approval' })).toBeVisible();
@@ -70,7 +72,9 @@ test('the full teacher path, from the sample to tracking', async ({ page }) => {
   await page.getByRole('button', { name: 'Edit Prompt 2' }).click();
   await page.locator('#prompt-TN2').fill('What else would you need to know before saying that agriculture is weaker?');
   await page.getByRole('button', { name: 'Save and recheck' }).click();
-  await expect(page.getByText('Draft v4')).toBeVisible({ timeout: 60_000 });
+  await expect(page.locator('.prompt-list .say', { hasText: 'before saying that agriculture is weaker' })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('The preview is outdated because you just edited it.')).toHaveCount(0, { timeout: 60_000 });
+  await expect(page.getByRole('link', { name: /Q4\s*Counterargument\s*Passed machine checks/ })).toBeVisible({ timeout: 60_000 });
 
   await page.getByRole('link', { name: /Go to Approval 2/ }).click();
   for (const slot of ['Q1', 'Q2', 'Q3', 'Q4', 'Q5']) {
@@ -79,7 +83,7 @@ test('the full teacher path, from the sample to tracking', async ({ page }) => {
     await page.getByRole('button', { name: `Approve ${slot}` }).click();
     await expect(page.getByRole('button', { name: `Review ${slot}` })).toHaveCount(0);
   }
-  await page.getByRole('link', { name: 'Assign · 5/5' }).click();
+  await page.getByRole('link', { name: 'Assign (5/5)' }).click();
   await expect(page.getByRole('heading', { name: 'Assign', exact: true })).toBeVisible();
   await expectAccessible(page, 'T13');
   await page.getByRole('button', { name: 'Assign', exact: true }).click();

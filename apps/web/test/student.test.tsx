@@ -663,6 +663,13 @@ describe('results', () => {
     expect(screen.queryByText('Your first answer was right.')).toBeNull();
   });
 
+  it('the detail page says plainly when both answers are still wrong for the same reason', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue([row('Q1', 'WRONG_WRONG')] as never);
+    await render(<ResultDetail />);
+    expect(await screen.findByText('Neither your first nor your final answer was right yet.')).toBeInTheDocument();
+    expect(screen.getAllByText('The evidence only backs up part of the statement.')).toHaveLength(1);
+  });
+
   it('the detail page says plainly when the task is not found or fails', async () => {
     vi.mocked(api.getFeedback).mockRejectedValue(new api.ApiError(409, 'ATTEMPT_INCOMPLETE'));
     await render(<ResultDetail />);
