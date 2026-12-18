@@ -114,7 +114,7 @@ describe('language', () => {
 
 describe('a language chosen while the page loads', () => {
   it('wins over the stored one once the session is ready, and is saved', async () => {
-    let session = (_: unknown) => {};
+    let session: (value: unknown) => void = () => {};
     vitest.mocked(api.getMe).mockReturnValue(new Promise((resolve) => { session = resolve; }) as never);
     vitest.mocked(api.updateMe).mockResolvedValue({ uiLocale: 'vi' } as never);
     queryClient.clear();
