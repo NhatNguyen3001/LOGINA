@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AttemptDTO, StudentChallengeDTO, StudentFeedbackDTO, StudentTaskDTO, SubmitResultDTO, findRestrictedKeys } from '@logina/contracts';
-import { loadFixture, type DraftFixture } from '@logina/domain';
+import { loadFixture, outcomeOf, type DraftFixture } from '@logina/domain';
 import { harness, seedAssigned, type Client, type Harness } from './helpers.js';
 
 let h: Harness;
@@ -269,6 +269,7 @@ describe('submit', () => {
 
   it('D01 feedback unavailable at 4/5, available at 5/5, SEC03 passes the student scan', async () => {
     const { attemptId, answers, evidence } = await lockedQ1();
+    expect(findRestrictedKeys(await (await a.get(`/attempts/${attemptId}/tasks/Q1`)).json(), 'student')).toEqual([]);
     await submit(attemptId, 'REVISE', q1(answers[0]!, evidence[0]!));
     for (const slot of ['Q2', 'Q3', 'Q4']) {
       await lock(attemptId, artifacts[slot]!, slot);
@@ -282,6 +283,10 @@ describe('submit', () => {
     const feedback = (raw as unknown[]).map((row) => StudentFeedbackDTO.parse(row));
     expect(feedback).toHaveLength(5);
     expect(feedback[0]).toMatchObject({ initial: { label: 'B, Card C' }, final: { label: 'A, Card A' }, confidenceBefore: 7, confidenceAfter: 8 });
+    expect(feedback[0]).toMatchObject({ outcome: 'WRONG_RIGHT', initialVerdict: { right: false }, finalVerdict: { right: true } });
+    for (const row of feedback) {
+      expect(row.outcome).toBe(outcomeOf(row.initialVerdict, row.finalVerdict));
+    }
     expect(findRestrictedKeys(raw, 'student')).toEqual([]);
   });
 });

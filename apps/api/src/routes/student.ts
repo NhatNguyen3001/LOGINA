@@ -9,6 +9,7 @@ import { z } from 'zod';
 import type { AppDeps, AppEnv } from '../context.js';
 import { withIdempotency } from '../middleware/idempotency.js';
 import { respond } from '../middleware/respond.js';
+import { judgeTask } from '../services/outcomes.js';
 import { localizeRelease, studentLocale, textsFor } from '../services/localize.js';
 import { answerLabel, artifactSummary, loadAttempt, loadRelease, lockTask, resetAttempt, restartAttempt, startAttempt, submitTask, toChallengeDTO } from '../services/runtime.js';
 
@@ -130,7 +131,8 @@ export function studentRoutes({ db, enqueue, config }: AppDeps): Hono<AppEnv> {
     if (attempt.status !== 'COMPLETE') throw new AppError('ATTEMPT_INCOMPLETE', 409, 'Finish all five tasks first.');
     const rows = await Promise.all(
       SLOTS.map(async (slot) => {
-        const { locale, texts, release } = await inStudentLanguage(c.var.user.schoolId, attempt, await loadRelease(db, attempt, slot));
+        const rawRelease = await loadRelease(db, attempt, slot);
+        const { locale, texts, release } = await inStudentLanguage(c.var.user.schoolId, attempt, rawRelease);
         const cardWord = CARD_WORD[locale];
         const taskRef = db.doc(`attempts/${attemptId}/tasks/${slot}`);
         const task = (await taskRef.get()).data()!;
@@ -139,6 +141,7 @@ export function studentRoutes({ db, enqueue, config }: AppDeps): Hono<AppEnv> {
         const final = Artifact.parse(task.finalArtifact);
         return {
           slot,
+          ...judgeTask(slot, task, rawRelease),
           choice: task.choice,
           initial: { label: answerLabel(initial, release, cardWord), text: artifactSummary(initial, release).answerText },
           challengeMessage: letterOptionIds(applyTexts(delivery.renderedMessage, texts)),

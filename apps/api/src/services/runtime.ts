@@ -87,7 +87,7 @@ export async function loadRelease(db: Firestore, attempt: DocumentData, slot: st
 }
 
 /** Runtime IDs are all a browser ever sees; here they turn back into authoring IDs. */
-function toAuthoring(artifact: Artifact, release: DocumentData): Artifact {
+export function toAuthoring(artifact: Artifact, release: DocumentData): Artifact {
   if (artifact.slot !== 'Q1') return artifact;
   const answerId = release.answerIdMap[artifact.answerId] as string | undefined;
   const evidenceId = release.evidenceIdMap[artifact.evidenceId] as string | undefined;
@@ -95,7 +95,7 @@ function toAuthoring(artifact: Artifact, release: DocumentData): Artifact {
   return { ...artifact, answerId, evidenceId };
 }
 
-function q1Labels(release: DocumentData): Q1Labels {
+export function q1Labels(release: DocumentData): Q1Labels {
   const content = release.teacherContent as { answers: DocumentData[]; evidence: DocumentData[]; pairs: DocumentData[] };
   return {
     answers: Object.fromEntries(content.answers.map((a) => [a.answerOptionId, a.answerCorrectness])),

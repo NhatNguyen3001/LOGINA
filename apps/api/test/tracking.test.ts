@@ -1,6 +1,9 @@
 import { researchRowId } from '../src/services/research.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AttemptDTO, ClassTrackingDTO, ConsentResultDTO, MeDTO, RecordedRunsDTO, StudentTaskDTO, TraceDTO, findRestrictedKeys } from '@logina/contracts';
+import { Timestamp } from 'firebase-admin/firestore';
+import { decodeNested } from '@logina/db';
+import { outcomeOf, relationBucket } from '@logina/domain';
 import { harness, seedAssigned, type Client, type Harness } from './helpers.js';
 
 let h: Harness;
@@ -9,6 +12,9 @@ let assignmentId: string;
 let attemptId: string;
 let copyAttemptId: string;
 let copyId: string;
+const mixId = (): string => `${assignmentId}_mix`;
+const emptyId = (): string => `${assignmentId}_empty`;
+const fakeAttempts = ['fakeA', 'fakeB', 'fakeC', 'fakeD'].map((n) => (): string => `att_${n}_${assignmentId}_mix`);
 
 const artifacts: [string, object][] = [
   ['Q2', { slot: 'Q2', orderedCardIds: ['K1', 'K2', 'K3', 'K4'] }],
@@ -33,10 +39,50 @@ beforeAll(async () => {
   copyId = `${assignmentId}_copy`;
   await h.live.db.doc(`assignments/${copyId}`).set((await h.live.db.doc(`assignments/${assignmentId}`).get()).data()!);
   copyAttemptId = AttemptDTO.parse(await (await a.post(`/assignments/${copyId}/attempts`)).json()).attemptId;
+  await h.live.db.doc(`assignments/${emptyId()}`).set((await h.live.db.doc(`assignments/${assignmentId}`).get()).data()!);
+  await seedMistakes();
 }, 240_000);
+
+/**
+ * Four hand-made attempts on a copied assignment. Answer index 1 is a wrong statement; answer 0 is the
+ * correct one, and its evidence card at `weakCard` is not a full match.
+ * A and B end on a wrong statement, C ends on the wrong card, D goes wrong then right.
+ */
+async function seedMistakes(): Promise<void> {
+  const db = h.live.db;
+  const assignment = (await db.doc(`assignments/${assignmentId}`).get()).data()!;
+  await db.doc(`assignments/${mixId()}`).set(assignment);
+  const attempt = (await db.doc(`attempts/${attemptId}`).get()).data()!;
+  const base = (await db.doc(`attempts/${attemptId}/tasks/Q1`).get()).data()!;
+  const delivery = (await db.doc(`attempts/${attemptId}/tasks/Q1/deliveries/${base.deliveryId as string}`).get()).data()!;
+
+  const task = StudentTaskDTO.parse(await (await a.get(`/attempts/${attemptId}/tasks/Q1`)).json()) as Extract<StudentTaskDTO, { slot: 'Q1' }>;
+  const release = decodeNested((await db.doc(`lessons/${assignment.lessonId as string}/taskReleases/${assignment.releaseIds.Q1 as string}`).get()).data()!);
+  const pairs = release.teacherContent.pairs as { answerOptionId: string; generatedEId: string; pairAlignment: string }[];
+  const weakCard = task.evidence.findIndex((e) => pairs.some((p) => p.answerOptionId === release.answerIdMap[task.answers[0]!.id] && p.generatedEId === release.evidenceIdMap[e.id] && relationBucket(p.pairAlignment) !== 'full'));
+  expect(weakCard).toBeGreaterThanOrEqual(0);
+
+  const art = (i: number, j: number) => ({ slot: 'Q1', answerId: task.answers[i]!.id, evidenceId: task.evidence[j]!.id });
+  const plans: [string, number, ReturnType<typeof art>, ReturnType<typeof art>][] = [
+    ['fakeA', 2000, art(1, 2), art(1, 2)],
+    ['fakeB', 0, art(1, 2), art(1, 2)],
+    ['fakeC', 1000, art(0, weakCard), art(0, weakCard)],
+    ['fakeD', 3000, art(1, 2), art(0, 0)],
+  ];
+  const start = Date.now();
+  for (const [name, offset, initialArtifact, finalArtifact] of plans) {
+    const id = `att_${name}_${assignmentId}_mix`;
+    await db.doc(`attempts/${id}`).set({ ...attempt, assignmentId: mixId(), studentId: name, status: 'IN_PROGRESS', submittedCount: 1, startedAt: Timestamp.fromMillis(start + offset) });
+    await db.doc(`attempts/${id}/tasks/Q1`).set({ ...base, initialArtifact, finalArtifact });
+    await db.doc(`attempts/${id}/tasks/Q1/deliveries/${base.deliveryId as string}`).set(delivery);
+  }
+}
 
 afterAll(async () => {
   await h.live.db.doc(`assignments/${copyId}`).delete();
+  await h.live.db.doc(`assignments/${mixId()}`).delete();
+  await h.live.db.doc(`assignments/${emptyId()}`).delete();
+  await Promise.all(fakeAttempts.map((id) => h.live.db.recursiveDelete(h.live.db.doc(`attempts/${id()}`))));
   await Promise.all(['Q1', 'Q2', 'Q3', 'Q4', 'Q5'].map((slot) => h.live.db.doc(`researchRows/${researchRowId(copyAttemptId, slot, 1)}`).delete()));
   await h.live.db.doc(`participants/${a.session.uid}`).delete();
   await h.close();
@@ -82,6 +128,47 @@ describe('T14 tracking', () => {
     const b = await h.client();
     expect((await b.get(`/assignments/${assignmentId}/tracking`)).status).toBe(404);
   });
+
+  it('tracking gives an outcome only for submitted tasks (Review Focus 1)', async () => {
+    const { body: t } = await tracking();
+    const me = t.participants.find((p) => p.attemptId === attemptId)!;
+    expect(Object.keys(me.outcomes)).toEqual(['Q1']);
+    expect(me.outcomes.Q1).toBe('WRONG_RIGHT');
+    expect(me.confidences).toEqual({ Q1: 8 });
+    expect(me.endedWrongCount).toBe(0);
+    expect(me.needsFollowUp).toBe(false);
+    expect(me.flag).toBeUndefined();
+    expect(me.displayNumber).toBe(1);
+    expect(Object.values(t.outcomeTotals).reduce((sum, n) => sum + n, 0)).toBe(t.perTask.reduce((sum, p) => sum + p.submitted, 0));
+    expect(t.rightAtEndBySlot).toEqual({ Q1: 1, Q2: 0, Q3: 0, Q4: 0, Q5: 0 });
+    expect(t.mistakes).toEqual([]);
+  });
+
+  it('an assignment with no attempts returns empty totals (Review Focus 3)', async () => {
+    const t = ClassTrackingDTO.parse(await (await a.get(`/assignments/${emptyId()}/tracking`)).json());
+    expect(t.participants).toEqual([]);
+    expect(t.mistakes).toEqual([]);
+    expect(t.outcomeTotals).toEqual({ RIGHT_RIGHT: 0, WRONG_RIGHT: 0, RIGHT_WRONG: 0, WRONG_WRONG: 0 });
+    expect(t.rightAtEndBySlot).toEqual({ Q1: 0, Q2: 0, Q3: 0, Q4: 0, Q5: 0 });
+  });
+
+  it('mistake groups are sorted by size, then slot, then key (Review Focus 4)', async () => {
+    const t = ClassTrackingDTO.parse(await (await a.get(`/assignments/${mixId()}/tracking`)).json());
+    expect(t.mistakes).toHaveLength(2);
+    expect(t.mistakes[0]).toMatchObject({ slot: 'Q1', reasonKey: 'q1.wrongStatement' });
+    expect([...t.mistakes[0]!.attemptIds].sort()).toEqual([fakeAttempts[0]!(), fakeAttempts[1]!()].sort());
+    expect(t.mistakes[1]!.slot).toBe('Q1');
+    expect(t.mistakes[1]!.reasonKey).toMatch(/^q1\.(partial|contradicts|irrelevant)$/);
+    expect(t.mistakes[1]!.attemptIds).toEqual([fakeAttempts[2]!()]);
+    expect(t.outcomeTotals).toEqual({ RIGHT_RIGHT: 0, WRONG_RIGHT: 1, RIGHT_WRONG: 0, WRONG_WRONG: 3 });
+    expect(t.rightAtEndBySlot.Q1).toBe(1);
+  });
+
+  it('display numbers follow start time, then id', async () => {
+    const t = ClassTrackingDTO.parse(await (await a.get(`/assignments/${mixId()}/tracking`)).json());
+    const numberOf = (i: number) => t.participants.find((p) => p.attemptId === fakeAttempts[i]!())!.displayNumber;
+    expect([numberOf(1), numberOf(2), numberOf(0), numberOf(3)]).toEqual([1, 2, 3, 4]);
+  });
 });
 
 describe('T15 trace', () => {
@@ -92,9 +179,18 @@ describe('T15 trace', () => {
     expect(trace.before.evidence).toMatchObject({ letter: 'Card C', authoringLabel: 'E3' });
     expect(trace.after.answer).toMatchObject({ letter: 'A', changed: true });
     expect(trace.challenge).toMatchObject({ label: 'TN1', studentChoice: 'REVISE' });
-    expect(trace.slotChips[0]).toEqual({ slot: 'Q1', choice: 'REVISE' });
-    expect(trace.slotChips[1]).toEqual({ slot: 'Q2', choice: null });
+    expect(trace.slotChips[0]).toEqual({ slot: 'Q1', choice: 'REVISE', outcome: 'WRONG_RIGHT' });
+    expect(trace.slotChips[1]).toEqual({ slot: 'Q2', choice: null, outcome: null });
     expect(findRestrictedKeys(raw, 'teacher')).toEqual([]);
+  });
+
+  it('trace carries the outcome and both verdicts', async () => {
+    const tr = TraceDTO.parse(await (await a.get(`/attempts/${attemptId}/trace/Q1`)).json());
+    expect(tr.outcome).toBe(outcomeOf(tr.initialVerdict, tr.finalVerdict));
+    expect(tr.outcome).toBe('WRONG_RIGHT');
+    expect(tr.initialVerdict).toEqual({ right: false, reasonKey: 'q1.wrongStatement' });
+    expect(tr.finalVerdict).toEqual({ right: true, reasonKey: 'q1.full' });
+    expect(tr.slotChips.filter((c) => c.outcome !== null).map((c) => c.slot)).toEqual(['Q1']);
   });
 
   it('a trace in another workspace is 404', async () => {
