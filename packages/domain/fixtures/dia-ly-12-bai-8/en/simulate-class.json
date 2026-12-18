@@ -5,29 +5,29 @@
       {
         "slot": "Q1",
         "initial": {
-          "answerId": "A2",
-          "evidenceId": "E3"
+          "answerId": "A1",
+          "evidenceId": "E1"
         },
-        "initialConfidence": 7,
-        "choice": "REVISE",
+        "initialConfidence": 4,
+        "choice": "KEEP",
         "final": {
           "answerId": "A1",
           "evidenceId": "E1"
         },
-        "finalConfidence": 8
+        "finalConfidence": 4
       },
       {
         "slot": "Q2",
         "initial": {
           "orderedCardIds": [
-            "K4",
             "K1",
             "K2",
-            "K3"
+            "K3",
+            "K4"
           ]
         },
         "initialConfidence": 5,
-        "choice": "REVISE",
+        "choice": "KEEP",
         "final": {
           "orderedCardIds": [
             "K1",
@@ -36,23 +36,23 @@
             "K4"
           ]
         },
-        "finalConfidence": 7
+        "finalConfidence": 5
       },
       {
         "slot": "Q3",
         "initial": {
           "judgmentOptionId": "O1",
-          "tradeOffId": "D1",
-          "reasonId": "R2"
+          "tradeOffId": "D2",
+          "reasonId": "R5"
         },
         "initialConfidence": 6,
-        "choice": "REVISE",
+        "choice": "KEEP",
         "final": {
           "judgmentOptionId": "O1",
-          "tradeOffId": "D1",
-          "reasonId": "R1"
+          "tradeOffId": "D2",
+          "reasonId": "R5"
         },
-        "finalConfidence": 7
+        "finalConfidence": 6
       },
       {
         "slot": "Q4",
@@ -64,24 +64,6 @@
             },
             {
               "slotId": "missing",
-              "cardId": "C4"
-            },
-            {
-              "slotId": "needed",
-              "cardId": "C5"
-            }
-          ]
-        },
-        "initialConfidence": 6,
-        "choice": "REVISE",
-        "final": {
-          "placements": [
-            {
-              "slotId": "shown",
-              "cardId": "C1"
-            },
-            {
-              "slotId": "missing",
               "cardId": "C3"
             },
             {
@@ -90,7 +72,25 @@
             }
           ]
         },
-        "finalConfidence": 8
+        "initialConfidence": 4,
+        "choice": "REVISE",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C4"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 4
       },
       {
         "slot": "Q5",
@@ -98,37 +98,37 @@
           "answers": [
             {
               "starterId": "s1",
-              "text": "they need skills people have not been trained for"
+              "text": "not enough training"
             },
             {
               "starterId": "s2",
-              "text": "steady income"
+              "text": "no idea"
             },
             {
               "starterId": "s3",
-              "text": "better living conditions"
+              "text": "housing"
             }
           ]
         },
-        "initialConfidence": 7,
+        "initialConfidence": 5,
         "choice": "KEEP",
         "final": {
           "answers": [
             {
               "starterId": "s1",
-              "text": "they need skills people have not been trained for"
+              "text": "not enough training"
             },
             {
               "starterId": "s2",
-              "text": "steady income"
+              "text": "no idea"
             },
             {
               "starterId": "s3",
-              "text": "better living conditions"
+              "text": "housing"
             }
           ]
         },
-        "finalConfidence": 7
+        "finalConfidence": 5
       }
     ]
   },
@@ -141,26 +141,26 @@
           "answerId": "A1",
           "evidenceId": "E2"
         },
-        "initialConfidence": 7,
+        "initialConfidence": 6,
         "choice": "REVISE",
         "final": {
           "answerId": "A1",
           "evidenceId": "E1"
         },
-        "finalConfidence": 9
+        "finalConfidence": 7
       },
       {
         "slot": "Q2",
         "initial": {
           "orderedCardIds": [
+            "K4",
             "K1",
             "K2",
-            "K3",
-            "K4"
+            "K3"
           ]
         },
-        "initialConfidence": 8,
-        "choice": "KEEP",
+        "initialConfidence": 7,
+        "choice": "REVISE",
         "final": {
           "orderedCardIds": [
             "K1",
@@ -169,23 +169,23 @@
             "K4"
           ]
         },
-        "finalConfidence": 8
+        "finalConfidence": 7
       },
       {
         "slot": "Q3",
         "initial": {
-          "judgmentOptionId": "O2",
-          "tradeOffId": "D3",
-          "reasonId": "R7"
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D1",
+          "reasonId": "R1"
         },
-        "initialConfidence": 7,
+        "initialConfidence": 6,
         "choice": "KEEP",
         "final": {
-          "judgmentOptionId": "O2",
-          "tradeOffId": "D3",
-          "reasonId": "R7"
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D1",
+          "reasonId": "R1"
         },
-        "finalConfidence": 7
+        "finalConfidence": 6
       },
       {
         "slot": "Q4",
@@ -205,17 +205,17 @@
             }
           ]
         },
-        "initialConfidence": 7,
-        "choice": "KEEP",
+        "initialConfidence": 6,
+        "choice": "REVISE",
         "final": {
           "placements": [
             {
               "slotId": "shown",
-              "cardId": "C1"
+              "cardId": "C4"
             },
             {
               "slotId": "missing",
-              "cardId": "C3"
+              "cardId": "C2"
             },
             {
               "slotId": "needed",
@@ -223,7 +223,7 @@
             }
           ]
         },
-        "finalConfidence": 8
+        "finalConfidence": 6
       },
       {
         "slot": "Q5",
@@ -231,11 +231,11 @@
           "answers": [
             {
               "starterId": "s1",
-              "text": "the pay is low"
+              "text": "no idea"
             },
             {
               "starterId": "s2",
-              "text": "a chance to learn a trade"
+              "text": "better pay"
             },
             {
               "starterId": "s3",
@@ -243,21 +243,21 @@
             }
           ]
         },
-        "initialConfidence": 6,
-        "choice": "KEEP",
+        "initialConfidence": 7,
+        "choice": "REVISE",
         "final": {
           "answers": [
             {
               "starterId": "s1",
-              "text": "the pay is low"
+              "text": "lack of skills"
             },
             {
               "starterId": "s2",
-              "text": "a chance to learn a trade"
+              "text": "steady income"
             },
             {
               "starterId": "s3",
-              "text": "better living conditions"
+              "text": "good living standards"
             }
           ]
         },
@@ -271,34 +271,34 @@
       {
         "slot": "Q1",
         "initial": {
-          "answerId": "A1",
-          "evidenceId": "E1"
+          "answerId": "A4",
+          "evidenceId": "E2"
         },
-        "initialConfidence": 9,
-        "choice": "KEEP",
+        "initialConfidence": 7,
+        "choice": "REVISE",
         "final": {
-          "answerId": "A1",
-          "evidenceId": "E1"
+          "answerId": "A3",
+          "evidenceId": "E3"
         },
-        "finalConfidence": 9
+        "finalConfidence": 6
       },
       {
         "slot": "Q2",
         "initial": {
           "orderedCardIds": [
-            "K3",
-            "K1",
             "K2",
+            "K1",
+            "K3",
             "K4"
           ]
         },
         "initialConfidence": 6,
-        "choice": "REVISE",
+        "choice": "KEEP",
         "final": {
           "orderedCardIds": [
+            "K2",
             "K1",
             "K3",
-            "K2",
             "K4"
           ]
         },
@@ -307,16 +307,16 @@
       {
         "slot": "Q3",
         "initial": {
-          "judgmentOptionId": "O1",
-          "tradeOffId": "D1",
-          "reasonId": "R1"
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D4",
+          "reasonId": "R11"
         },
-        "initialConfidence": 7,
-        "choice": "KEEP",
+        "initialConfidence": 8,
+        "choice": "REVISE",
         "final": {
           "judgmentOptionId": "O1",
-          "tradeOffId": "D1",
-          "reasonId": "R1"
+          "tradeOffId": "D2",
+          "reasonId": "R4"
         },
         "finalConfidence": 7
       },
@@ -334,7 +334,2401 @@
             },
             {
               "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 8,
+        "choice": "KEEP",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "not enough training"
+            },
+            {
+              "starterId": "s2",
+              "text": "steady income"
+            },
+            {
+              "starterId": "s3",
+              "text": "good living standards"
+            }
+          ]
+        },
+        "initialConfidence": 8,
+        "choice": "KEEP",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "not enough training"
+            },
+            {
+              "starterId": "s2",
+              "text": "steady income"
+            },
+            {
+              "starterId": "s3",
+              "text": "good living standards"
+            }
+          ]
+        },
+        "finalConfidence": 7
+      }
+    ]
+  },
+  {
+    "participantNumber": 4,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A2",
+          "evidenceId": "E1"
+        },
+        "initialConfidence": 9,
+        "choice": "REVISE",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E2"
+        },
+        "finalConfidence": 9
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K3",
+            "K4",
+            "K1",
+            "K2"
+          ]
+        },
+        "initialConfidence": 9,
+        "choice": "KEEP",
+        "final": {
+          "orderedCardIds": [
+            "K3",
+            "K4",
+            "K1",
+            "K2"
+          ]
+        },
+        "finalConfidence": 9
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D4",
+          "reasonId": "R11"
+        },
+        "initialConfidence": 8,
+        "choice": "KEEP",
+        "final": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D4",
+          "reasonId": "R11"
+        },
+        "finalConfidence": 8
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C4"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 10,
+        "choice": "KEEP",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C4"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 10
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "they need skills people have not been trained for"
+            },
+            {
+              "starterId": "s2",
+              "text": "income"
+            },
+            {
+              "starterId": "s3",
+              "text": "good living standards"
+            }
+          ]
+        },
+        "initialConfidence": 10,
+        "choice": "KEEP",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "they need skills people have not been trained for"
+            },
+            {
+              "starterId": "s2",
+              "text": "income"
+            },
+            {
+              "starterId": "s3",
+              "text": "good living standards"
+            }
+          ]
+        },
+        "finalConfidence": 10
+      }
+    ]
+  },
+  {
+    "participantNumber": 5,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K3",
+            "K4",
+            "K1",
+            "K2"
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "REVISE",
+        "final": {
+          "orderedCardIds": [
+            "K1",
+            "K2",
+            "K3",
+            "K4"
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D2",
+          "reasonId": "R6"
+        },
+        "initialConfidence": 5,
+        "choice": "REVISE",
+        "final": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D3",
+          "reasonId": "R7"
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 5,
+        "choice": "REVISE",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 5
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "lack of skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "better pay"
+            },
+            {
+              "starterId": "s3",
+              "text": "housing"
+            }
+          ]
+        },
+        "initialConfidence": 5,
+        "choice": "REVISE",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "they need skills people have not been trained for"
+            },
+            {
+              "starterId": "s2",
+              "text": "steady income"
+            },
+            {
+              "starterId": "s3",
+              "text": "no idea"
+            }
+          ]
+        },
+        "finalConfidence": 4
+      }
+    ]
+  },
+  {
+    "participantNumber": 6,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A2",
+          "evidenceId": "E1"
+        },
+        "initialConfidence": 6,
+        "choice": "REVISE",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K2",
+            "K1",
+            "K3",
+            "K4"
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "orderedCardIds": [
+            "K2",
+            "K1",
+            "K3",
+            "K4"
+          ]
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D4",
+          "reasonId": "R12"
+        },
+        "initialConfidence": 8,
+        "choice": "REVISE",
+        "final": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D1",
+          "reasonId": "R1"
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C4"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 8,
+        "choice": "REVISE",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "they need skills people have not been trained for"
+            },
+            {
+              "starterId": "s2",
+              "text": "no idea"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "they need skills people have not been trained for"
+            },
+            {
+              "starterId": "s2",
+              "text": "no idea"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "finalConfidence": 6
+      }
+    ]
+  },
+  {
+    "participantNumber": 7,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "initialConfidence": 7,
+        "choice": "KEEP",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K4",
+            "K3",
+            "K2",
+            "K1"
+          ]
+        },
+        "initialConfidence": 7,
+        "choice": "REVISE",
+        "final": {
+          "orderedCardIds": [
+            "K2",
+            "K1",
+            "K3",
+            "K4"
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D1",
+          "reasonId": "R2"
+        },
+        "initialConfidence": 8,
+        "choice": "REVISE",
+        "final": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D2",
+          "reasonId": "R4"
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
               "cardId": "C6"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 7,
+        "choice": "REVISE",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C4"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "they need skills people have not been trained for"
+            },
+            {
+              "starterId": "s2",
+              "text": "better pay"
+            },
+            {
+              "starterId": "s3",
+              "text": "good living standards"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "they need skills people have not been trained for"
+            },
+            {
+              "starterId": "s2",
+              "text": "better pay"
+            },
+            {
+              "starterId": "s3",
+              "text": "good living standards"
+            }
+          ]
+        },
+        "finalConfidence": 6
+      }
+    ]
+  },
+  {
+    "participantNumber": 8,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E2"
+        },
+        "initialConfidence": 7,
+        "choice": "REVISE",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K1",
+            "K2",
+            "K4",
+            "K3"
+          ]
+        },
+        "initialConfidence": 7,
+        "choice": "KEEP",
+        "final": {
+          "orderedCardIds": [
+            "K1",
+            "K2",
+            "K4",
+            "K3"
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D2",
+          "reasonId": "R4"
+        },
+        "initialConfidence": 7,
+        "choice": "REVISE",
+        "final": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D3",
+          "reasonId": "R9"
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C6"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 5,
+        "choice": "REVISE",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "no trade skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "steady income"
+            },
+            {
+              "starterId": "s3",
+              "text": "housing"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "REVISE",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "they need skills people have not been trained for"
+            },
+            {
+              "starterId": "s2",
+              "text": "it depends"
+            },
+            {
+              "starterId": "s3",
+              "text": "good living standards"
+            }
+          ]
+        },
+        "finalConfidence": 5
+      }
+    ]
+  },
+  {
+    "participantNumber": 9,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E2"
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E2"
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K2",
+            "K1",
+            "K3",
+            "K4"
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "orderedCardIds": [
+            "K2",
+            "K1",
+            "K3",
+            "K4"
+          ]
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D1",
+          "reasonId": "R3"
+        },
+        "initialConfidence": 5,
+        "choice": "REVISE",
+        "final": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D3",
+          "reasonId": "R7"
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 7,
+        "choice": "KEEP",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "no trade skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "income"
+            },
+            {
+              "starterId": "s3",
+              "text": "housing"
+            }
+          ]
+        },
+        "initialConfidence": 5,
+        "choice": "KEEP",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "no trade skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "income"
+            },
+            {
+              "starterId": "s3",
+              "text": "housing"
+            }
+          ]
+        },
+        "finalConfidence": 5
+      }
+    ]
+  },
+  {
+    "participantNumber": 10,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "initialConfidence": 7,
+        "choice": "KEEP",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K2",
+            "K1",
+            "K3",
+            "K4"
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "orderedCardIds": [
+            "K2",
+            "K1",
+            "K3",
+            "K4"
+          ]
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D3",
+          "reasonId": "R7"
+        },
+        "initialConfidence": 5,
+        "choice": "REVISE",
+        "final": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D3",
+          "reasonId": "R8"
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C6"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "REVISE",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "they need skills people have not been trained for"
+            },
+            {
+              "starterId": "s2",
+              "text": "better pay"
+            },
+            {
+              "starterId": "s3",
+              "text": "housing"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "they need skills people have not been trained for"
+            },
+            {
+              "starterId": "s2",
+              "text": "better pay"
+            },
+            {
+              "starterId": "s3",
+              "text": "housing"
+            }
+          ]
+        },
+        "finalConfidence": 6
+      }
+    ]
+  },
+  {
+    "participantNumber": 11,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A2",
+          "evidenceId": "E1"
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "answerId": "A2",
+          "evidenceId": "E1"
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K1",
+            "K3",
+            "K2",
+            "K4"
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "REVISE",
+        "final": {
+          "orderedCardIds": [
+            "K2",
+            "K1",
+            "K3",
+            "K4"
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D1",
+          "reasonId": "R1"
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D1",
+          "reasonId": "R1"
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C6"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "REVISE",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "lack of skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "steady income"
+            },
+            {
+              "starterId": "s3",
+              "text": "housing"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "lack of skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "steady income"
+            },
+            {
+              "starterId": "s3",
+              "text": "housing"
+            }
+          ]
+        },
+        "finalConfidence": 6
+      }
+    ]
+  },
+  {
+    "participantNumber": 12,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E2"
+        },
+        "initialConfidence": 6,
+        "choice": "REVISE",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K1",
+            "K3",
+            "K2",
+            "K4"
+          ]
+        },
+        "initialConfidence": 5,
+        "choice": "KEEP",
+        "final": {
+          "orderedCardIds": [
+            "K1",
+            "K3",
+            "K2",
+            "K4"
+          ]
+        },
+        "finalConfidence": 5
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D4",
+          "reasonId": "R11"
+        },
+        "initialConfidence": 4,
+        "choice": "REVISE",
+        "final": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D3",
+          "reasonId": "R7"
+        },
+        "finalConfidence": 5
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C4"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "REVISE",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "no trade skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "income"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "initialConfidence": 5,
+        "choice": "KEEP",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "no trade skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "income"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "finalConfidence": 5
+      }
+    ]
+  },
+  {
+    "participantNumber": 13,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E2"
+        },
+        "initialConfidence": 3,
+        "choice": "KEEP",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E2"
+        },
+        "finalConfidence": 3
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K2",
+            "K1",
+            "K3",
+            "K4"
+          ]
+        },
+        "initialConfidence": 4,
+        "choice": "KEEP",
+        "final": {
+          "orderedCardIds": [
+            "K2",
+            "K1",
+            "K3",
+            "K4"
+          ]
+        },
+        "finalConfidence": 4
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D2",
+          "reasonId": "R4"
+        },
+        "initialConfidence": 2,
+        "choice": "KEEP",
+        "final": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D2",
+          "reasonId": "R4"
+        },
+        "finalConfidence": 2
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 3,
+        "choice": "KEEP",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 3
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "not sure"
+            },
+            {
+              "starterId": "s2",
+              "text": "income"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "initialConfidence": 4,
+        "choice": "REVISE",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "not enough training"
+            },
+            {
+              "starterId": "s2",
+              "text": "a chance to move up"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "finalConfidence": 4
+      }
+    ]
+  },
+  {
+    "participantNumber": 14,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E2"
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E2"
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K1",
+            "K2",
+            "K4",
+            "K3"
+          ]
+        },
+        "initialConfidence": 7,
+        "choice": "KEEP",
+        "final": {
+          "orderedCardIds": [
+            "K1",
+            "K2",
+            "K4",
+            "K3"
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D3",
+          "reasonId": "R7"
+        },
+        "initialConfidence": 7,
+        "choice": "KEEP",
+        "final": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D3",
+          "reasonId": "R7"
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C4"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "REVISE",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "they need skills people have not been trained for"
+            },
+            {
+              "starterId": "s2",
+              "text": "no idea"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "REVISE",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "no trade skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "a chance to move up"
+            },
+            {
+              "starterId": "s3",
+              "text": "housing"
+            }
+          ]
+        },
+        "finalConfidence": 7
+      }
+    ]
+  },
+  {
+    "participantNumber": 15,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K1",
+            "K3",
+            "K2",
+            "K4"
+          ]
+        },
+        "initialConfidence": 7,
+        "choice": "REVISE",
+        "final": {
+          "orderedCardIds": [
+            "K1",
+            "K2",
+            "K3",
+            "K4"
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D3",
+          "reasonId": "R8"
+        },
+        "initialConfidence": 5,
+        "choice": "REVISE",
+        "final": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D3",
+          "reasonId": "R7"
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "no trade skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "income"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "initialConfidence": 5,
+        "choice": "KEEP",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "no trade skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "income"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "finalConfidence": 5
+      }
+    ]
+  },
+  {
+    "participantNumber": 16,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K1",
+            "K2",
+            "K4",
+            "K3"
+          ]
+        },
+        "initialConfidence": 5,
+        "choice": "REVISE",
+        "final": {
+          "orderedCardIds": [
+            "K3",
+            "K1",
+            "K2",
+            "K4"
+          ]
+        },
+        "finalConfidence": 5
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D2",
+          "reasonId": "R4"
+        },
+        "initialConfidence": 7,
+        "choice": "REVISE",
+        "final": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D1",
+          "reasonId": "R3"
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "no trade skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "steady income"
+            },
+            {
+              "starterId": "s3",
+              "text": "good living standards"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "REVISE",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "no trade skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "it depends"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "finalConfidence": 5
+      }
+    ]
+  },
+  {
+    "participantNumber": 17,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "initialConfidence": 5,
+        "choice": "KEEP",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "finalConfidence": 5
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K4",
+            "K3",
+            "K2",
+            "K1"
+          ]
+        },
+        "initialConfidence": 7,
+        "choice": "REVISE",
+        "final": {
+          "orderedCardIds": [
+            "K2",
+            "K1",
+            "K3",
+            "K4"
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D3",
+          "reasonId": "R7"
+        },
+        "initialConfidence": 5,
+        "choice": "KEEP",
+        "final": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D3",
+          "reasonId": "R7"
+        },
+        "finalConfidence": 5
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 7,
+        "choice": "KEEP",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "lack of skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "better pay"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "initialConfidence": 7,
+        "choice": "KEEP",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "lack of skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "better pay"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "finalConfidence": 7
+      }
+    ]
+  },
+  {
+    "participantNumber": 18,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E2"
+        },
+        "initialConfidence": 9,
+        "choice": "KEEP",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E2"
+        },
+        "finalConfidence": 9
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K4",
+            "K1",
+            "K2",
+            "K3"
+          ]
+        },
+        "initialConfidence": 9,
+        "choice": "REVISE",
+        "final": {
+          "orderedCardIds": [
+            "K3",
+            "K1",
+            "K2",
+            "K4"
+          ]
+        },
+        "finalConfidence": 9
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D4",
+          "reasonId": "R10"
+        },
+        "initialConfidence": 9,
+        "choice": "KEEP",
+        "final": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D4",
+          "reasonId": "R10"
+        },
+        "finalConfidence": 9
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C6"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 9,
+        "choice": "REVISE",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 9
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "lack of skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "steady income"
+            },
+            {
+              "starterId": "s3",
+              "text": "good living standards"
+            }
+          ]
+        },
+        "initialConfidence": 9,
+        "choice": "KEEP",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "lack of skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "steady income"
+            },
+            {
+              "starterId": "s3",
+              "text": "good living standards"
+            }
+          ]
+        },
+        "finalConfidence": 9
+      }
+    ]
+  },
+  {
+    "participantNumber": 19,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E2"
+        },
+        "initialConfidence": 4,
+        "choice": "KEEP",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E2"
+        },
+        "finalConfidence": 4
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K1",
+            "K2",
+            "K4",
+            "K3"
+          ]
+        },
+        "initialConfidence": 4,
+        "choice": "KEEP",
+        "final": {
+          "orderedCardIds": [
+            "K1",
+            "K2",
+            "K4",
+            "K3"
+          ]
+        },
+        "finalConfidence": 4
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D1",
+          "reasonId": "R1"
+        },
+        "initialConfidence": 4,
+        "choice": "KEEP",
+        "final": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D1",
+          "reasonId": "R1"
+        },
+        "finalConfidence": 4
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 3,
+        "choice": "KEEP",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 3
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "they need skills people have not been trained for"
+            },
+            {
+              "starterId": "s2",
+              "text": "no idea"
+            },
+            {
+              "starterId": "s3",
+              "text": "good living standards"
+            }
+          ]
+        },
+        "initialConfidence": 3,
+        "choice": "REVISE",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "they need skills people have not been trained for"
+            },
+            {
+              "starterId": "s2",
+              "text": "income"
+            },
+            {
+              "starterId": "s3",
+              "text": "housing"
+            }
+          ]
+        },
+        "finalConfidence": 4
+      }
+    ]
+  },
+  {
+    "participantNumber": 20,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E2"
+        },
+        "initialConfidence": 6,
+        "choice": "REVISE",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K1",
+            "K2",
+            "K4",
+            "K3"
+          ]
+        },
+        "initialConfidence": 7,
+        "choice": "KEEP",
+        "final": {
+          "orderedCardIds": [
+            "K1",
+            "K2",
+            "K4",
+            "K3"
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D2",
+          "reasonId": "R4"
+        },
+        "initialConfidence": 7,
+        "choice": "KEEP",
+        "final": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D2",
+          "reasonId": "R4"
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "REVISE",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C6"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "lack of skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "a chance to move up"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "initialConfidence": 7,
+        "choice": "KEEP",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "lack of skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "a chance to move up"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "finalConfidence": 7
+      }
+    ]
+  },
+  {
+    "participantNumber": 21,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A3",
+          "evidenceId": "E3"
+        },
+        "initialConfidence": 6,
+        "choice": "REVISE",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K4",
+            "K3",
+            "K2",
+            "K1"
+          ]
+        },
+        "initialConfidence": 7,
+        "choice": "REVISE",
+        "final": {
+          "orderedCardIds": [
+            "K2",
+            "K1",
+            "K3",
+            "K4"
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D2",
+          "reasonId": "R4"
+        },
+        "initialConfidence": 5,
+        "choice": "KEEP",
+        "final": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D2",
+          "reasonId": "R4"
+        },
+        "finalConfidence": 5
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
             }
           ]
         },
@@ -352,11 +2746,11 @@
             },
             {
               "slotId": "needed",
-              "cardId": "C6"
+              "cardId": "C5"
             }
           ]
         },
-        "finalConfidence": 7
+        "finalConfidence": 6
       },
       {
         "slot": "Q5",
@@ -364,57 +2758,56 @@
           "answers": [
             {
               "starterId": "s1",
-              "text": "they are far from home"
+              "text": "no trade skills"
             },
             {
               "starterId": "s2",
-              "text": "I don't know how to answer",
-              "declared": "DONT_KNOW"
+              "text": "better pay"
             },
             {
               "starterId": "s3",
-              "text": "good roads"
+              "text": "good living standards"
             }
           ]
         },
-        "initialConfidence": 6,
-        "choice": "REVISE",
+        "initialConfidence": 7,
+        "choice": "KEEP",
         "final": {
           "answers": [
             {
               "starterId": "s1",
-              "text": "they need skills people have not been trained for"
+              "text": "no trade skills"
             },
             {
               "starterId": "s2",
-              "text": "steady income"
+              "text": "better pay"
             },
             {
               "starterId": "s3",
-              "text": "better living conditions"
+              "text": "good living standards"
             }
           ]
         },
-        "finalConfidence": 6
+        "finalConfidence": 7
       }
     ]
   },
   {
-    "participantNumber": 4,
+    "participantNumber": 22,
     "tasks": [
       {
         "slot": "Q1",
         "initial": {
-          "answerId": "A4",
-          "evidenceId": "E4"
-        },
-        "initialConfidence": 5,
-        "choice": "REVISE",
-        "final": {
           "answerId": "A1",
           "evidenceId": "E2"
         },
-        "finalConfidence": 6
+        "initialConfidence": 6,
+        "choice": "REVISE",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "finalConfidence": 7
       },
       {
         "slot": "Q2",
@@ -426,31 +2819,31 @@
             "K4"
           ]
         },
-        "initialConfidence": 7,
-        "choice": "KEEP",
+        "initialConfidence": 6,
+        "choice": "REVISE",
         "final": {
           "orderedCardIds": [
-            "K2",
             "K1",
             "K3",
+            "K2",
             "K4"
           ]
         },
-        "finalConfidence": 7
+        "finalConfidence": 6
       },
       {
         "slot": "Q3",
         "initial": {
-          "judgmentOptionId": "O2",
-          "tradeOffId": "D3",
-          "reasonId": "R8"
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D1",
+          "reasonId": "R1"
         },
-        "initialConfidence": 6,
+        "initialConfidence": 7,
         "choice": "KEEP",
         "final": {
-          "judgmentOptionId": "O2",
-          "tradeOffId": "D3",
-          "reasonId": "R8"
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D1",
+          "reasonId": "R1"
         },
         "finalConfidence": 7
       },
@@ -472,7 +2865,7 @@
             }
           ]
         },
-        "initialConfidence": 5,
+        "initialConfidence": 7,
         "choice": "REVISE",
         "final": {
           "placements": [
@@ -482,7 +2875,7 @@
             },
             {
               "slotId": "missing",
-              "cardId": "C3"
+              "cardId": "C2"
             },
             {
               "slotId": "needed",
@@ -490,7 +2883,7 @@
             }
           ]
         },
-        "finalConfidence": 6
+        "finalConfidence": 7
       },
       {
         "slot": "Q5",
@@ -498,7 +2891,7 @@
           "answers": [
             {
               "starterId": "s1",
-              "text": "they need skills people have not been trained for"
+              "text": "lack of skills"
             },
             {
               "starterId": "s2",
@@ -506,17 +2899,17 @@
             },
             {
               "starterId": "s3",
-              "text": "better living conditions"
+              "text": "housing"
             }
           ]
         },
-        "initialConfidence": 7,
+        "initialConfidence": 5,
         "choice": "KEEP",
         "final": {
           "answers": [
             {
               "starterId": "s1",
-              "text": "they need skills people have not been trained for"
+              "text": "lack of skills"
             },
             {
               "starterId": "s2",
@@ -524,28 +2917,28 @@
             },
             {
               "starterId": "s3",
-              "text": "better living conditions"
+              "text": "housing"
             }
           ]
         },
-        "finalConfidence": 7
+        "finalConfidence": 5
       }
     ]
   },
   {
-    "participantNumber": 5,
+    "participantNumber": 23,
     "tasks": [
       {
         "slot": "Q1",
         "initial": {
           "answerId": "A1",
-          "evidenceId": "E3"
+          "evidenceId": "E1"
         },
-        "initialConfidence": 6,
+        "initialConfidence": 8,
         "choice": "REVISE",
         "final": {
           "answerId": "A1",
-          "evidenceId": "E1"
+          "evidenceId": "E3"
         },
         "finalConfidence": 8
       },
@@ -553,20 +2946,20 @@
         "slot": "Q2",
         "initial": {
           "orderedCardIds": [
-            "K1",
             "K3",
-            "K2",
-            "K4"
+            "K4",
+            "K1",
+            "K2"
           ]
         },
         "initialConfidence": 7,
         "choice": "KEEP",
         "final": {
           "orderedCardIds": [
-            "K1",
             "K3",
-            "K2",
-            "K4"
+            "K4",
+            "K1",
+            "K2"
           ]
         },
         "finalConfidence": 7
@@ -576,16 +2969,16 @@
         "initial": {
           "judgmentOptionId": "O1",
           "tradeOffId": "D2",
-          "reasonId": "R4"
+          "reasonId": "R5"
         },
-        "initialConfidence": 6,
+        "initialConfidence": 9,
         "choice": "REVISE",
         "final": {
           "judgmentOptionId": "O2",
           "tradeOffId": "D3",
-          "reasonId": "R7"
+          "reasonId": "R9"
         },
-        "finalConfidence": 6
+        "finalConfidence": 9
       },
       {
         "slot": "Q4",
@@ -593,19 +2986,19 @@
           "placements": [
             {
               "slotId": "shown",
-              "cardId": "C2"
+              "cardId": "C4"
             },
             {
               "slotId": "missing",
-              "cardId": "C3"
+              "cardId": "C2"
             },
             {
               "slotId": "needed",
-              "cardId": "C6"
+              "cardId": "C5"
             }
           ]
         },
-        "initialConfidence": 5,
+        "initialConfidence": 8,
         "choice": "REVISE",
         "final": {
           "placements": [
@@ -623,7 +3016,7 @@
             }
           ]
         },
-        "finalConfidence": 7
+        "finalConfidence": 9
       },
       {
         "slot": "Q5",
@@ -631,15 +3024,15 @@
           "answers": [
             {
               "starterId": "s1",
-              "text": "the pay is low"
+              "text": "lack of skills"
             },
             {
               "starterId": "s2",
-              "text": "a chance to learn a trade"
+              "text": "better pay"
             },
             {
               "starterId": "s3",
-              "text": "better living conditions"
+              "text": "no idea"
             }
           ]
         },
@@ -649,171 +3042,38 @@
           "answers": [
             {
               "starterId": "s1",
-              "text": "the pay is low"
+              "text": "lack of skills"
             },
             {
               "starterId": "s2",
-              "text": "a chance to learn a trade"
+              "text": "better pay"
             },
             {
               "starterId": "s3",
-              "text": "better living conditions"
+              "text": "no idea"
             }
           ]
         },
-        "finalConfidence": 8
+        "finalConfidence": 7
       }
     ]
   },
   {
-    "participantNumber": 6,
+    "participantNumber": 24,
     "tasks": [
       {
         "slot": "Q1",
         "initial": {
           "answerId": "A1",
-          "evidenceId": "E1"
-        },
-        "initialConfidence": 9,
-        "choice": "KEEP",
-        "final": {
-          "answerId": "A1",
-          "evidenceId": "E1"
-        },
-        "finalConfidence": 9
-      },
-      {
-        "slot": "Q2",
-        "initial": {
-          "orderedCardIds": [
-            "K1",
-            "K2",
-            "K3",
-            "K4"
-          ]
-        },
-        "initialConfidence": 8,
-        "choice": "KEEP",
-        "final": {
-          "orderedCardIds": [
-            "K1",
-            "K2",
-            "K3",
-            "K4"
-          ]
-        },
-        "finalConfidence": 9
-      },
-      {
-        "slot": "Q3",
-        "initial": {
-          "judgmentOptionId": "O2",
-          "tradeOffId": "D3",
-          "reasonId": "R7"
-        },
-        "initialConfidence": 8,
-        "choice": "KEEP",
-        "final": {
-          "judgmentOptionId": "O2",
-          "tradeOffId": "D3",
-          "reasonId": "R7"
-        },
-        "finalConfidence": 8
-      },
-      {
-        "slot": "Q4",
-        "initial": {
-          "placements": [
-            {
-              "slotId": "shown",
-              "cardId": "C1"
-            },
-            {
-              "slotId": "missing",
-              "cardId": "C3"
-            },
-            {
-              "slotId": "needed",
-              "cardId": "C5"
-            }
-          ]
-        },
-        "initialConfidence": 8,
-        "choice": "KEEP",
-        "final": {
-          "placements": [
-            {
-              "slotId": "shown",
-              "cardId": "C1"
-            },
-            {
-              "slotId": "missing",
-              "cardId": "C3"
-            },
-            {
-              "slotId": "needed",
-              "cardId": "C5"
-            }
-          ]
-        },
-        "finalConfidence": 8
-      },
-      {
-        "slot": "Q5",
-        "initial": {
-          "answers": [
-            {
-              "starterId": "s1",
-              "text": "they need skills people have not been trained for"
-            },
-            {
-              "starterId": "s2",
-              "text": "steady income"
-            },
-            {
-              "starterId": "s3",
-              "text": "better living conditions"
-            }
-          ]
-        },
-        "initialConfidence": 8,
-        "choice": "KEEP",
-        "final": {
-          "answers": [
-            {
-              "starterId": "s1",
-              "text": "they need skills people have not been trained for"
-            },
-            {
-              "starterId": "s2",
-              "text": "steady income"
-            },
-            {
-              "starterId": "s3",
-              "text": "better living conditions"
-            }
-          ]
-        },
-        "finalConfidence": 8
-      }
-    ]
-  },
-  {
-    "participantNumber": 7,
-    "tasks": [
-      {
-        "slot": "Q1",
-        "initial": {
-          "answerId": "A3",
           "evidenceId": "E2"
         },
-        "initialConfidence": 6,
+        "initialConfidence": 4,
         "choice": "REVISE",
         "final": {
           "answerId": "A1",
-          "evidenceId": "E2"
+          "evidenceId": "E1"
         },
-        "finalConfidence": 6
+        "finalConfidence": 5
       },
       {
         "slot": "Q2",
@@ -825,7 +3085,7 @@
             "K1"
           ]
         },
-        "initialConfidence": 4,
+        "initialConfidence": 5,
         "choice": "REVISE",
         "final": {
           "orderedCardIds": [
@@ -833,6 +3093,405 @@
             "K2",
             "K4",
             "K3"
+          ]
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D2",
+          "reasonId": "R6"
+        },
+        "initialConfidence": 5,
+        "choice": "KEEP",
+        "final": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D2",
+          "reasonId": "R6"
+        },
+        "finalConfidence": 5
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 4,
+        "choice": "KEEP",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 4
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "no trade skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "no idea"
+            },
+            {
+              "starterId": "s3",
+              "text": "good living standards"
+            }
+          ]
+        },
+        "initialConfidence": 4,
+        "choice": "REVISE",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "they need skills people have not been trained for"
+            },
+            {
+              "starterId": "s2",
+              "text": "better pay"
+            },
+            {
+              "starterId": "s3",
+              "text": "housing"
+            }
+          ]
+        },
+        "finalConfidence": 5
+      }
+    ]
+  },
+  {
+    "participantNumber": 25,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "initialConfidence": 3,
+        "choice": "REVISE",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E2"
+        },
+        "finalConfidence": 4
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K1",
+            "K2",
+            "K3",
+            "K4"
+          ]
+        },
+        "initialConfidence": 4,
+        "choice": "KEEP",
+        "final": {
+          "orderedCardIds": [
+            "K1",
+            "K2",
+            "K3",
+            "K4"
+          ]
+        },
+        "finalConfidence": 4
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D4",
+          "reasonId": "R10"
+        },
+        "initialConfidence": 4,
+        "choice": "KEEP",
+        "final": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D4",
+          "reasonId": "R10"
+        },
+        "finalConfidence": 4
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 4,
+        "choice": "KEEP",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 4
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "no trade skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "income"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "initialConfidence": 4,
+        "choice": "KEEP",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "no trade skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "income"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "finalConfidence": 4
+      }
+    ]
+  },
+  {
+    "participantNumber": 26,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K1",
+            "K2",
+            "K4",
+            "K3"
+          ]
+        },
+        "initialConfidence": 7,
+        "choice": "REVISE",
+        "final": {
+          "orderedCardIds": [
+            "K3",
+            "K4",
+            "K1",
+            "K2"
+          ]
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D3",
+          "reasonId": "R7"
+        },
+        "initialConfidence": 7,
+        "choice": "KEEP",
+        "final": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D3",
+          "reasonId": "R7"
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "not enough training"
+            },
+            {
+              "starterId": "s2",
+              "text": "better pay"
+            },
+            {
+              "starterId": "s3",
+              "text": "not sure"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "not enough training"
+            },
+            {
+              "starterId": "s2",
+              "text": "better pay"
+            },
+            {
+              "starterId": "s3",
+              "text": "not sure"
+            }
+          ]
+        },
+        "finalConfidence": 6
+      }
+    ]
+  },
+  {
+    "participantNumber": 27,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K2",
+            "K1",
+            "K3",
+            "K4"
+          ]
+        },
+        "initialConfidence": 5,
+        "choice": "KEEP",
+        "final": {
+          "orderedCardIds": [
+            "K2",
+            "K1",
+            "K3",
+            "K4"
           ]
         },
         "finalConfidence": 5
@@ -844,14 +3503,14 @@
           "tradeOffId": "D2",
           "reasonId": "R5"
         },
-        "initialConfidence": 5,
+        "initialConfidence": 7,
         "choice": "KEEP",
         "final": {
           "judgmentOptionId": "O1",
           "tradeOffId": "D2",
           "reasonId": "R5"
         },
-        "finalConfidence": 6
+        "finalConfidence": 7
       },
       {
         "slot": "Q4",
@@ -859,7 +3518,7 @@
           "placements": [
             {
               "slotId": "shown",
-              "cardId": "C2"
+              "cardId": "C1"
             },
             {
               "slotId": "missing",
@@ -871,8 +3530,8 @@
             }
           ]
         },
-        "initialConfidence": 5,
-        "choice": "REVISE",
+        "initialConfidence": 6,
+        "choice": "KEEP",
         "final": {
           "placements": [
             {
@@ -897,16 +3556,148 @@
           "answers": [
             {
               "starterId": "s1",
-              "text": "I think there isn't enough evidence",
-              "declared": "NOT_ENOUGH"
+              "text": "no trade skills"
             },
             {
               "starterId": "s2",
-              "text": "steady income"
+              "text": "income"
             },
             {
               "starterId": "s3",
-              "text": "good roads"
+              "text": "not sure"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "REVISE",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "no trade skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "income"
+            },
+            {
+              "starterId": "s3",
+              "text": "good living standards"
+            }
+          ]
+        },
+        "finalConfidence": 7
+      }
+    ]
+  },
+  {
+    "participantNumber": 28,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "initialConfidence": 5,
+        "choice": "REVISE",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E2"
+        },
+        "finalConfidence": 5
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K2",
+            "K1",
+            "K3",
+            "K4"
+          ]
+        },
+        "initialConfidence": 5,
+        "choice": "KEEP",
+        "final": {
+          "orderedCardIds": [
+            "K2",
+            "K1",
+            "K3",
+            "K4"
+          ]
+        },
+        "finalConfidence": 5
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D3",
+          "reasonId": "R7"
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D3",
+          "reasonId": "R7"
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 7,
+        "choice": "KEEP",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "they need skills people have not been trained for"
+            },
+            {
+              "starterId": "s2",
+              "text": "income"
+            },
+            {
+              "starterId": "s3",
+              "text": "housing"
             }
           ]
         },
@@ -916,20 +3707,285 @@
           "answers": [
             {
               "starterId": "s1",
-              "text": "I think there isn't enough evidence",
-              "declared": "NOT_ENOUGH"
+              "text": "they need skills people have not been trained for"
             },
             {
               "starterId": "s2",
-              "text": "steady income"
+              "text": "income"
             },
             {
               "starterId": "s3",
-              "text": "good roads"
+              "text": "housing"
+            }
+          ]
+        },
+        "finalConfidence": 5
+      }
+    ]
+  },
+  {
+    "participantNumber": 29,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E2"
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E2"
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K1",
+            "K2",
+            "K3",
+            "K4"
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "orderedCardIds": [
+            "K1",
+            "K2",
+            "K3",
+            "K4"
+          ]
+        },
+        "finalConfidence": 6
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D4",
+          "reasonId": "R11"
+        },
+        "initialConfidence": 7,
+        "choice": "REVISE",
+        "final": {
+          "judgmentOptionId": "O1",
+          "tradeOffId": "D1",
+          "reasonId": "R1"
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 5,
+        "choice": "KEEP",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C2"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "finalConfidence": 5
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "lack of skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "it depends"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "REVISE",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "lack of skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "a chance to move up"
+            },
+            {
+              "starterId": "s3",
+              "text": "good living standards"
+            }
+          ]
+        },
+        "finalConfidence": 7
+      }
+    ]
+  },
+  {
+    "participantNumber": 30,
+    "tasks": [
+      {
+        "slot": "Q1",
+        "initial": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "initialConfidence": 7,
+        "choice": "KEEP",
+        "final": {
+          "answerId": "A1",
+          "evidenceId": "E1"
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q2",
+        "initial": {
+          "orderedCardIds": [
+            "K1",
+            "K2",
+            "K3",
+            "K4"
+          ]
+        },
+        "initialConfidence": 7,
+        "choice": "KEEP",
+        "final": {
+          "orderedCardIds": [
+            "K1",
+            "K2",
+            "K3",
+            "K4"
+          ]
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q3",
+        "initial": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D3",
+          "reasonId": "R8"
+        },
+        "initialConfidence": 8,
+        "choice": "REVISE",
+        "final": {
+          "judgmentOptionId": "O2",
+          "tradeOffId": "D4",
+          "reasonId": "R11"
+        },
+        "finalConfidence": 7
+      },
+      {
+        "slot": "Q4",
+        "initial": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
+            }
+          ]
+        },
+        "initialConfidence": 6,
+        "choice": "KEEP",
+        "final": {
+          "placements": [
+            {
+              "slotId": "shown",
+              "cardId": "C1"
+            },
+            {
+              "slotId": "missing",
+              "cardId": "C3"
+            },
+            {
+              "slotId": "needed",
+              "cardId": "C5"
             }
           ]
         },
         "finalConfidence": 6
+      },
+      {
+        "slot": "Q5",
+        "initial": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "lack of skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "it depends"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "initialConfidence": 8,
+        "choice": "REVISE",
+        "final": {
+          "answers": [
+            {
+              "starterId": "s1",
+              "text": "lack of skills"
+            },
+            {
+              "starterId": "s2",
+              "text": "income"
+            },
+            {
+              "starterId": "s3",
+              "text": "better living conditions"
+            }
+          ]
+        },
+        "finalConfidence": 7
       }
     ]
   }
