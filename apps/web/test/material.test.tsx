@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -93,6 +95,15 @@ describe('Q1 chart', () => {
     expect(document.body.textContent).not.toContain('-0');
   });
 
+  it('works out the change from the shown figures, so the words never disagree with them', async () => {
+    const table: LessonTable = { ...TABLE, rows: [{ label: 'A', values: [29.14, 29.06] }, { label: 'B', values: [10.04, 10.16] }] };
+    await renderWithI18n(<LessonBox slot="Q1" body={{ material: { table } }} />);
+    fireEvent.click(bar('A'));
+    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent('A: 29.1% in 2010, 29.1% in 2021. No change.');
+    fireEvent.click(bar('B'));
+    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent('B: 10.0% in 2010, 10.2% in 2021. Up 0.2 points.');
+  });
+
   it('with more than two columns shows them all and marks the column before', async () => {
     const table: LessonTable = { ...TABLE, columns: ['2000', '2010', '2021'], rows: [{ label: 'A', values: [60, 49.5, 29.1] }, { label: 'B', values: [10, 21, 33.1] }] };
     await renderWithI18n(<LessonBox slot="Q1" body={{ material: { table } }} />);
@@ -157,6 +168,19 @@ describe('Q2 lesson lines on the cards', () => {
     await user.keyboard(' ');
     expect(screen.getByRole('button', { name: 'See the lesson line: One' })).toHaveFocus();
     expect(screen.getByText('Read')).toBeInTheDocument();
+  });
+
+  it('the hidden face is inert, and the Turn back button is described by the lesson line', async () => {
+    await renderWithI18n(<Q2Editor body={body} value={{ slot: 'Q2', orderedCardIds: ['k1', 'k2'] }} onChange={() => {}} />);
+    const card = screen.getByRole('button', { name: 'See the lesson line: One' }).closest('.fl-flip-in')!;
+    expect(card.querySelector('.fl-back')).toHaveAttribute('inert');
+    expect(card.querySelector('.fl-front')).not.toHaveAttribute('inert');
+    fireEvent.click(screen.getByRole('button', { name: 'See the lesson line: One' }));
+    expect(card.querySelector('.fl-front')).toHaveAttribute('inert');
+    expect(card.querySelector('.fl-back')).not.toHaveAttribute('inert');
+    const back = screen.getByRole('button', { name: 'Turn back: One' });
+    expect(back).toHaveAccessibleDescription(/Cities grow and draw workers from rural areas\./);
+    expect(back).toHaveAccessibleDescription(/New jobs, or moving people\?/);
   });
 
   it('step 1 is done once every card was turned, and the move buttons still work on a turned card', async () => {
@@ -271,6 +295,8 @@ describe('no box without material and no counters', () => {
       <>
         <LessonBox slot="Q1" body={{}} />
         <LessonBox slot="Q3" body={{ options: [{ optionId: 'o1', text: 'x' }], tradeOffs: [] }} />
+        <LessonBox slot="Q3" body={{ options: [{ optionId: 'o1', text: 'x' }], tradeOffs: [{ tradeOffId: 't1', optionId: 'o1', text: 'Costs more', reasons: [] }] }} />
+        <LessonBox slot="Q3" body={{ options: [{ optionId: 'o1', text: 'x' }], tradeOffs: [{ tradeOffId: 't1', optionId: 'o1', text: 'Costs more', reasons: [] }] }} readOnly />
         <LessonBox slot="Q4" body={{ frame: '', slots: [], cards: [] }} />
         <LessonBox slot="Q5" body={{ instructions: '', maxCharsPerField: 120, starters: [] }} />
       </>,
@@ -289,5 +315,99 @@ describe('no box without material and no counters', () => {
     expect(container.textContent).not.toMatch(/Looked at/i);
     const en = JSON.stringify((await import('@/locales/en.json')).default);
     expect(en).not.toMatch(/Looked at/i);
+  });
+});
+
+describe('read-only, for "See why" and the teacher', () => {
+  const q2: Q2TaskBody = {
+    basis: 'b',
+    cards: [
+      { cardId: 'k1', text: 'One', sourceLine: 'Cities grow and draw workers from rural areas.', keyPhrase: 'draw workers from rural areas', ask: 'New jobs, or moving people?' },
+      { cardId: 'k2', text: 'Two', sourceLine: 'Factories create more jobs.', keyPhrase: 'create more jobs' },
+      { cardId: 'k3', text: 'Three' },
+    ],
+  };
+  const q3: Q3TaskBody = {
+    options: [{ optionId: 'o1', text: 'Move', gains: ['Pays more'] }, { optionId: 'o2', text: 'Stay' }],
+    tradeOffs: [
+      { tradeOffId: 't1', optionId: 'o1', text: 'Far from family', reasons: [] },
+      { tradeOffId: 't3', optionId: 'o2', text: 'Lower income', reasons: [] },
+    ],
+  };
+  const q4: Q4TaskBody = {
+    frame: 'x [s1]',
+    slots: [{ slotId: 's1', label: 'one' }],
+    cards: [{ cardId: 'c1', text: 'card' }],
+    checks: [
+      { checkId: 'h1', text: 'Share of farm workers', inLesson: true, note: 'Table 8.1.' },
+      { checkId: 'h2', text: 'Farm output', inLesson: false, note: 'No figures.' },
+      { checkId: 'h3', text: 'Total workers', inLesson: false, note: 'Shares only.' },
+    ],
+  };
+  const q5: Q5TaskBody = { instructions: 'i', maxCharsPerField: 120, starters: [], facts: [{ factId: 'f1', text: 'First fact.' }, { factId: 'f2', text: 'Second fact.' }, { factId: 'f3', text: 'Third fact.' }] };
+
+  it('Q1 keeps the chart and its column switch', async () => {
+    await renderWithI18n(<LessonBox slot="Q1" body={{ material: { table: TABLE } }} readOnly />);
+    expect(screen.getByRole('heading', { name: 'From the lesson' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: '2021' }));
+    expect(bar('Agriculture')).toHaveTextContent('29.1%');
+  });
+
+  it('Q2 lists every lesson line open, with the key phrase marked and no ranking controls', async () => {
+    const { container } = await renderWithI18n(<LessonBox slot="Q2" body={q2} readOnly />);
+    expect(screen.getByRole('heading', { name: 'From the lesson' })).toBeInTheDocument();
+    expect([...container.querySelectorAll('mark')].map((m) => m.textContent)).toEqual(['draw workers from rural areas', 'create more jobs']);
+    expect(screen.getByText('New jobs, or moving people?')).toBeInTheDocument();
+    expect(screen.getAllByRole('listitem')).toHaveLength(2);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.queryByText('Turn each card over.')).toBeNull();
+  });
+
+  it('Q3 shows every gain and cost open, with no tallies, hints or buttons', async () => {
+    await renderWithI18n(<LessonBox slot="Q3" body={q3} readOnly />);
+    for (const text of ['Pays more', 'Far from family', 'Lower income']) expect(screen.getByText(text)).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'A. Move' })).toBeInTheDocument();
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.queryByText(/Gains \d+ of/)).toBeNull();
+    expect(screen.queryByText(/Costs \d+ of/)).toBeNull();
+    expect(screen.queryByText(/Each tile hides/)).toBeNull();
+  });
+
+  it('Q4 shows every check turned, with its label and note, and no counters', async () => {
+    await renderWithI18n(<LessonBox slot="Q4" body={q4} readOnly />);
+    const items = screen.getAllByRole('listitem');
+    expect(items).toHaveLength(3);
+    expect(items[0]).toHaveTextContent(/Share of farm workers.*In the lesson.*Table 8\.1\./);
+    expect(items[1]).toHaveTextContent(/Farm output.*Not in the lesson.*No figures\./);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.queryByText(/In the lesson: \d/)).toBeNull();
+    expect(screen.queryByText(/Turn over each tile/)).toBeNull();
+  });
+
+  it('Q5 lists every fact, with no deck to move through', async () => {
+    await renderWithI18n(<LessonBox slot="Q5" body={q5} readOnly />);
+    expect(screen.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['First fact.', 'Second fact.', 'Third fact.']);
+    expect(screen.queryAllByRole('button')).toHaveLength(0);
+    expect(screen.queryByText(/Fact \d of/)).toBeNull();
+  });
+});
+
+describe('style rules', () => {
+  const css = readFileSync(resolve(process.cwd(), 'src/styles/components.css'), 'utf8');
+
+  it('only a tile found in the lesson gets the stamp; a missing one only shakes', () => {
+    const rules = css.split(/\r?\n/).filter((line) => line.includes('fl-stamp') && !line.startsWith('@keyframes'));
+    expect(rules).toHaveLength(1);
+    const selectors = rules[0]!.trim().split('{')[0]!.split(',');
+    for (const selector of selectors) expect(selector).toMatch(/\.fl-(has|gain|cost)\.open/);
+  });
+
+  it('the fact dots are at least 24px wide everywhere', () => {
+    const rule = css.match(/\.fl-dot\{[^}]*\}/)![0];
+    expect(Number(rule.match(/width:(\d+)px/)![1])).toBeGreaterThanOrEqual(24);
+  });
+
+  it('read-only tiles do not play the turning animation', () => {
+    expect(css).toMatch(/\.fl-still[^{]*\{[^}]*animation:none/);
   });
 });

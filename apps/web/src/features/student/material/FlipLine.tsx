@@ -1,6 +1,6 @@
 import type { Q2TaskBody } from '@logina/contracts';
 import { GripVertical } from 'lucide-react';
-import { useEffect, useRef, type ReactNode, type SyntheticEvent } from 'react';
+import { useEffect, useId, useRef, type ReactNode, type SyntheticEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 
@@ -25,10 +25,10 @@ export function MarkedLine({ line, keyPhrase }: { line: string; keyPhrase?: stri
   );
 }
 
-function LineText({ card }: { card: Card & { sourceLine: string } }) {
+function LineText({ card, id }: { card: Card & { sourceLine: string }; id?: string }) {
   const { t } = useTranslation();
   return (
-    <span className="fl-text">
+    <span className="fl-text" id={id}>
       <span className="fl-from">{t('student.material.q2.from')}</span>
       <MarkedLine line={card.sourceLine} keyPhrase={card.keyPhrase} />
       {card.ask ? <span className="fl-ask">{card.ask}</span> : null}
@@ -53,6 +53,8 @@ export function FlipFaces({ card, turned, read, onTurn, moves }: FlipFacesProps)
   const { t } = useTranslation();
   const front = useRef<HTMLButtonElement>(null);
   const back = useRef<HTMLButtonElement>(null);
+  /** Focus lands on Turn back when the card turns; this makes a screen reader read the line that came up. */
+  const lineId = useId();
   /** Compared with the last value, not a first-run flag, so a re-run effect never steals focus on page load. */
   const was = useRef(turned);
 
@@ -79,9 +81,9 @@ export function FlipFaces({ card, turned, read, onTurn, moves }: FlipFacesProps)
       </div>
       <div className="fl-face fl-back" inert={!turned} aria-hidden={!turned || undefined}>
         <GripVertical className="ico grip" aria-hidden="true" />
-        <LineText card={card} />
+        <LineText card={card} id={lineId} />
         <span className="acts" onMouseDown={keepPress} onTouchStart={keepPress}>
-          <button ref={back} type="button" className="fl-mini" aria-label={t('student.material.q2.backFor', { card: card.text })} onClick={onTurn}>
+          <button ref={back} type="button" className="fl-mini" aria-label={t('student.material.q2.backFor', { card: card.text })} aria-describedby={lineId} onClick={onTurn}>
             {t('student.material.q2.back')}
           </button>
           {moves}

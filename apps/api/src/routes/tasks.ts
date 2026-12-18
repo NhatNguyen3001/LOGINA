@@ -164,6 +164,7 @@ export function taskRoutes(deps: AppDeps): Hono<AppEnv> {
       structureChecks: (report.deterministic as DocumentData[]).map(({ label, status }) => ({ label, status })),
       previewHash: report.previewHash,
       candidateSetVersion: report.candidateSetVersion,
+      ...(doc.taskBody?.material ? { taskBody: { material: doc.taskBody.material } } : {}),
     } as never);
   });
 

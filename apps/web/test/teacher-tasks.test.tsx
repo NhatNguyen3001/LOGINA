@@ -552,6 +552,78 @@ describe('T7, T9 and T11', () => {
     expect(screen.queryByRole('button', { name: /Quick edit/ })).toBeNull();
   });
 
+  const summary = (slot: string, taskBody: object) =>
+    ({ slot, draftId: 'd', draftVersion: 2, taskType: 'EVIDENCE_RANKING', status: 'MACHINE_PASS', questionStem: 'Stem', gates: [], exampleChallenges: preview().exampleChallenges, blockers: 0, canApprove: true, taskBody: { teacherLabels: {}, ...taskBody } }) as never;
+
+  /** Opens the folded "Students will also see" section and returns it. */
+  const studentsSee = async () => {
+    const toggle = await screen.findByRole('button', { name: 'Students will also see' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(screen.getByRole('heading', { name: 'Students will also see' })).toBeInTheDocument();
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    return within(document.getElementById(toggle.getAttribute('aria-controls')!)!);
+  };
+
+  it('Q1 folds the lesson table under Students will also see', async () => {
+    const table = { caption: 'Employed workers by sector (%)', columns: ['2010', '2021'], rows: [{ label: 'Agriculture', values: [49.5, 29.1] }, { label: 'Services', values: [29.5, 37.8] }], sourceRef: 'Table 8.1' };
+    vi.mocked(api.getPreview).mockResolvedValue(preview({ taskBody: { material: { table } } }));
+    await render(<PreviewPage />);
+    const panel = await studentsSee();
+    expect(panel.getByText('Employed workers by sector (%)')).toBeVisible();
+    expect(panel.getByRole('button', { name: /^Agriculture/ })).toHaveTextContent('49.5%');
+  });
+
+  it('Q2 lists each lesson line with its key phrase', async () => {
+    params.slot = 'Q2';
+    vi.mocked(api.getPreview).mockResolvedValue(summary('Q2', { basis: 'b', cards: [{ cardId: 'K1', text: 'Card one', sourceLine: 'Cities draw workers.', keyPhrase: 'draw workers', ask: 'Why?' }, { cardId: 'K2', text: 'Card two', sourceLine: 'Factories hire.' }] }));
+    await render(<PreviewPage />);
+    const panel = await studentsSee();
+    expect(panel.getByText('draw workers')).toBeVisible();
+    expect(panel.getByText('draw workers').tagName).toBe('MARK');
+    expect(panel.getByText(/Factories hire\./)).toBeVisible();
+    expect(panel.getByText('Why?')).toBeVisible();
+  });
+
+  it('Q3 lists the gains and costs of each option', async () => {
+    params.slot = 'Q3';
+    vi.mocked(api.getPreview).mockResolvedValue(summary('Q3', { options: [{ optionId: 'O1', text: 'Move', gains: ['Pays more', 'New skills'] }, { optionId: 'O2', text: 'Stay' }], tradeOffs: [{ tradeOffId: 'D1', optionId: 'O1', text: 'Far from family', reasons: [] }] }));
+    await render(<PreviewPage />);
+    const panel = await studentsSee();
+    for (const text of ['Pays more', 'New skills', 'Far from family']) expect(panel.getByText(text)).toBeVisible();
+    expect(panel.queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('Q4 lists each check with its in or not in label', async () => {
+    params.slot = 'Q4';
+    vi.mocked(api.getPreview).mockResolvedValue(summary('Q4', { frame: 'A [s1]', slots: [], cards: [], checks: [{ checkId: 'H1', text: 'Share of farm workers', inLesson: true, note: 'Table 8.1.' }, { checkId: 'H2', text: 'Farm output', inLesson: false, note: 'No figures.' }, { checkId: 'H3', text: 'Total workers', inLesson: false, note: 'Shares only.' }] }));
+    await render(<PreviewPage />);
+    const panel = await studentsSee();
+    const items = panel.getAllByRole('listitem');
+    expect(items[0]).toHaveTextContent(/Share of farm workers.*In the lesson.*Table 8\.1\./);
+    expect(items[1]).toHaveTextContent(/Farm output.*Not in the lesson.*No figures\./);
+  });
+
+  it('Q5 lists every fact', async () => {
+    params.slot = 'Q5';
+    vi.mocked(api.getPreview).mockResolvedValue(summary('Q5', { instructions: 'Finish', maxCharsPerField: 120, starters: [], facts: [{ factId: 'F1', text: 'First fact.' }, { factId: 'F2', text: 'Second fact.' }, { factId: 'F3', text: 'Third fact.' }] }));
+    await render(<PreviewPage />);
+    const panel = await studentsSee();
+    for (const text of ['First fact.', 'Second fact.', 'Third fact.']) expect(panel.getByText(text)).toBeVisible();
+  });
+
+  it('a task without lesson material shows nothing extra', async () => {
+    const { unmount } = await render(<PreviewPage />);
+    await screen.findByText('First');
+    expect(screen.queryByText('Students will also see')).toBeNull();
+    unmount();
+    params.slot = 'Q3';
+    vi.mocked(api.getPreview).mockResolvedValue(summary('Q3', { options: [{ optionId: 'O1', text: 'Move' }], tradeOffs: [{ tradeOffId: 'D1', optionId: 'O1', text: 'Far from family', reasons: [] }] }));
+    await render(<PreviewPage />);
+    await screen.findByText('Move');
+    expect(screen.queryByText('Students will also see')).toBeNull();
+  });
+
   it('a blocked task opens its prompts with an inline editor, and fallback cannot be edited', async () => {
     params.slot = 'Q4';
     vi.mocked(api.getPreview).mockResolvedValue({ slot: 'Q4', draftId: 'd4', draftVersion: 3, taskType: 'COUNTERARGUMENT', status: 'BLOCKED', questionStem: 'Rebut', gates: [], exampleChallenges: preview().exampleChallenges, blockers: 1, canApprove: false, taskBody: { frame: 'A [s1]', slots: [], cards: [], teacherLabels: {} } } as never);

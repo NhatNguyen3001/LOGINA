@@ -32,7 +32,7 @@ import {
 } from '../enums.js';
 import { ConfidenceFlag, Judged, Outcome } from './outcome.js';
 import { Confidence, ReleaseLabels, Timestamp, Version } from './common.js';
-import { Q2TaskBody, Q3TaskBody, Q4TaskBody, Q5TaskBody } from './task-bodies.js';
+import { Q1TaskBody, Q2TaskBody, Q3TaskBody, Q4TaskBody, Q5TaskBody } from './task-bodies.js';
 
 /* Lessons, classes, jobs */
 
@@ -266,6 +266,8 @@ export const TeacherTaskPreviewDTO = z
     previewHash: z.string(),
     candidateSetVersion: Version,
     canApprove: z.boolean(),
+    /** The lesson table students see beside the task. Absent on a draft made before the material existed. */
+    taskBody: Q1TaskBody.optional(),
   })
   .strict();
 export type TeacherTaskPreviewDTO = z.infer<typeof TeacherTaskPreviewDTO>;

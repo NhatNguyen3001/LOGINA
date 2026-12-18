@@ -10,10 +10,11 @@ import * as api from '@/lib/api';
 import { renderWithI18n } from './utils';
 
 const navigate = vi.fn();
+const params = { id: 'att1', slot: 'Q1' };
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<object>()),
   useNavigate: () => navigate,
-  useParams: () => ({ id: 'att1', slot: 'Q1' }),
+  useParams: () => params,
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
 }));
 vi.mock('@/lib/api', async (original) => ({
@@ -57,6 +58,7 @@ const lockedAnswer = async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  params.slot = 'Q1';
   vi.mocked(api.getMe).mockResolvedValue(me);
   vi.mocked(api.getChallenge).mockResolvedValue(locked);
 });
@@ -674,5 +676,40 @@ describe('results', () => {
     vi.mocked(api.getFeedback).mockRejectedValue(new api.ApiError(409, 'ATTEMPT_INCOMPLETE'));
     await render(<ResultDetail />);
     expect(await screen.findByText('Finish every task first.')).toBeInTheDocument();
+  });
+
+  const table = { caption: 'Employed workers by sector (%)', columns: ['2010', '2021'], rows: [{ label: 'Agriculture', values: [49.5, 29.1] }, { label: 'Services', values: [29.5, 37.8] }], sourceRef: 'Table 8.1' };
+
+  it('See why shows the lesson material under the Why when the row carries it', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue([{ ...row('Q1', 'WRONG_WRONG'), taskBody: { material: { table } } }] as never);
+    await render(<ResultDetail />);
+    const box = await screen.findByRole('region', { name: 'From the lesson' });
+    expect(within(box).getByRole('list', { name: 'Employed workers by sector (%)' })).toBeInTheDocument();
+    fireEvent.click(within(box).getByRole('button', { name: '2021' }));
+    expect(within(box).getByRole('button', { name: /^Agriculture/ })).toHaveTextContent('29.1%');
+    const why = screen.getByRole('heading', { name: 'Why' });
+    expect(why.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('See why on Q2 lists the lesson lines as turned cards, with nothing to rank', async () => {
+    params.slot = 'Q2';
+    const taskBody = { basis: 'b', cards: [{ cardId: 'k1', text: 'One', sourceLine: 'Cities grow and draw workers.', keyPhrase: 'draw workers' }, { cardId: 'k2', text: 'Two' }] };
+    vi.mocked(api.getFeedback).mockResolvedValue([{ ...row('Q2', 'RIGHT_RIGHT'), taskBody }] as never);
+    await render(<ResultDetail />);
+    const box = await screen.findByRole('region', { name: 'From the lesson' });
+    expect(box.querySelector('mark')).toHaveTextContent('draw workers');
+    expect(within(box).queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('See why shows no box when the row has no material', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue([row('Q1', 'WRONG_WRONG'), { ...row('Q2', 'RIGHT_RIGHT'), taskBody: { basis: 'b', cards: [{ cardId: 'k1', text: 'One' }] } }] as never);
+    const { unmount } = await render(<ResultDetail />);
+    await screen.findByRole('heading', { name: 'Why' });
+    expect(screen.queryByText('From the lesson')).toBeNull();
+    unmount();
+    params.slot = 'Q2';
+    await render(<ResultDetail />);
+    await screen.findByRole('heading', { name: 'Why' });
+    expect(screen.queryByText('From the lesson')).toBeNull();
   });
 });

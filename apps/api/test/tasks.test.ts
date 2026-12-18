@@ -54,6 +54,32 @@ describe('task overview and previews', () => {
     expect(summary.exampleChallenges.length).toBeLessThanOrEqual(3);
   });
 
+  it('the previews carry the lesson material students will also see, Q1 included', async () => {
+    const q1 =TeacherTaskPreviewDTO.parse(await (await a.get(`${base()}/Q1/preview`)).json());
+    expect(q1.taskBody?.material?.table.rows.length).toBeGreaterThanOrEqual(2);
+    const bodies = await Promise.all(['Q2', 'Q3', 'Q5'].map(async (slot) => TeacherTaskSummaryDTO.parse(await (await a.get(`${base()}/${slot}/preview`)).json())));
+    for (const summary of bodies) {
+      if (summary.slot === 'Q2') expect(summary.taskBody.cards.some((card) => card.sourceLine)).toBe(true);
+      if (summary.slot === 'Q3') expect(summary.taskBody.options.some((option) => option.gains?.length)).toBe(true);
+      if (summary.slot === 'Q5') expect(summary.taskBody.facts?.length).toBeGreaterThanOrEqual(3);
+    }
+    expect(bodies.map((summary) => summary.slot)).toEqual(['Q2', 'Q3', 'Q5']);
+  });
+
+  it('a Q1 draft with no lesson table sends no body', async () => {
+    const lesson = (await h.live.db.doc(`lessons/${lessonId}`).get()).data()!;
+    const draft = h.live.db.doc(`lessons/${lessonId}/taskDrafts/${lesson.currentTaskDraftIds.Q1 as string}`);
+    const before = (await draft.get()).data()!.taskBody;
+    await draft.update({ taskBody: FieldValue.delete() });
+    try {
+      const raw = (await (await a.get(`${base()}/Q1/preview`)).json()) as Record<string, unknown>;
+      TeacherTaskPreviewDTO.parse(raw);
+      expect(raw).not.toHaveProperty('taskBody');
+    } finally {
+      await draft.update({ taskBody: before ?? FieldValue.delete() });
+    }
+  });
+
   it('X04 FE04 basic preview has no 16-pair grid or predicates', async () => {
     const raw = await (await a.get(`${base()}/Q1/preview`)).json();
     expect(raw).not.toHaveProperty('pairs');

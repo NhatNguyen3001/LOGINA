@@ -10,6 +10,7 @@ import { useSessionLocale } from '@/lib/use-session-locale';
 import { getFeedback, getMyAssignments, newKey, restartAttempt } from '@/lib/api';
 import { qk, queryClient } from '@/lib/query';
 import { useLessonTitle } from './use-lesson-title';
+import { LessonBox } from './material/LessonBox';
 import { OutcomeLabel } from '@/components/logina/OutcomeLabel';
 import { outcomeClass, outcomeLabelKey, reasonText } from '@/lib/outcome';
 import { cardVariants } from '@/components/ui/card';
@@ -174,6 +175,7 @@ export function ResultDetail() {
               )}
             </div>
           </div>
+          <LessonBox slot={row.slot} body={row.taskBody} readOnly />
           {row.explanations.length > 0 ? (
             <div className={cardVariants()}>
               <h2 className="s15 b">{t('student.result.more')}</h2>

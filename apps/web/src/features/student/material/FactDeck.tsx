@@ -50,3 +50,17 @@ export function FactDeck({ facts }: { facts: Fact[] }) {
     </div>
   );
 }
+
+/** Read-only: every fact in a plain list, with no deck to move through. */
+export function FactList({ facts }: { facts: Fact[] }) {
+  const { t } = useTranslation();
+  return (
+    <ul className="fl-lines" aria-label={t('student.material.q5.dots')}>
+      {facts.map(({ factId, text }) => (
+        <li key={factId} className="fl-line">
+          {text}
+        </li>
+      ))}
+    </ul>
+  );
+}

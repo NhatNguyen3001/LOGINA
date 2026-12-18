@@ -33,9 +33,10 @@ export function LessonChart({ table }: { table: LessonTable }) {
   const [first, second] = column < marker ? [column, marker] : [marker, column];
   const colName = (i: number) => table.columns[i] ?? '';
 
+  /** From the rounded figures on screen, so the words can never disagree with the numbers shown. */
   const change = (a: number | undefined, b: number | undefined) => {
     if (a === undefined || b === undefined) return '';
-    const d = rounded(b - a);
+    const d = rounded(rounded(b) - rounded(a));
     if (d === 0) return t('student.material.q1.same');
     const key = d > 0 ? (unit ? 'upPoints' : 'up') : unit ? 'downPoints' : 'down';
     return t(`student.material.q1.${key}`, { d: num(Math.abs(d)) });

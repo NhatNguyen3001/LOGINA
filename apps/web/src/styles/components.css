@@ -817,7 +817,7 @@ a.os-step:hover{border-color:var(--accent)}
 .fl-f-t{font-family:var(--font-heading);font-size:16px;font-weight:600;line-height:1.4}
 .fl-deck-nav{display:flex;align-items:center;gap:10px}
 .fl-dots{display:flex;flex:1 1 auto;flex-wrap:wrap;justify-content:center}
-.fl-dot{display:grid;place-items:center;width:22px;height:32px;padding:0;border:0;border-radius:6px;background:none;cursor:pointer}
+.fl-dot{display:grid;place-items:center;width:24px;height:32px;padding:0;border:0;border-radius:6px;background:none;cursor:pointer}
 .fl-dot span{width:9px;height:9px;border-radius:50%;background:var(--line-strong)}
 .fl-dot.seen span{background:var(--accent-line)}
 .fl-dot.on span{background:var(--accent);transform:scale(1.35)}
@@ -889,7 +889,7 @@ a.os-step:hover{border-color:var(--accent)}
   .fl-tile.open:hover{transform:translateY(-1px)}
   .fl-tile.open{animation:fl-turn .42s cubic-bezier(.3,.7,.2,1)}
   .fl-tile.open .fl-t-a{animation:fl-rise .35s .12s both}
-  .fl-tile.open .fl-t-a .fl-t-k,.fl-gain.open .fl-t-k,.fl-cost.open .fl-t-k{animation:fl-stamp .4s .18s both}
+  .fl-has.open .fl-t-k,.fl-gain.open .fl-t-k,.fl-cost.open .fl-t-k{animation:fl-stamp .4s .18s both}
   .fl-none.open{animation:fl-turn .42s cubic-bezier(.3,.7,.2,1),fl-shake .35s .42s}
   .fl-tally .hit,.fl-found .hit{animation:fl-pop .35s ease-out}
   .fl-mini:not([aria-disabled="true"]):hover{transform:translateY(-1px)}
@@ -904,6 +904,11 @@ a.os-step:hover{border-color:var(--accent)}
   .fl-nudge .fl-flip-in{animation:fl-peek 1.4s ease-in-out .5s 1}
   .fl-steps li.done .fl-n{animation:fl-pop .45s ease-out}
 }
+/* read-only on "See why" and the teacher's review: already open, so nothing turns, stamps, shakes or lifts */
+.fl-still-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+ul.fl-tiles{list-style:none;margin:0;padding:0}
+.fl-tile.open.fl-still,.fl-tile.open.fl-still *{animation:none}
+.fl-tile.open.fl-still:hover{transform:none}
 @keyframes fl-turn{0%{transform:perspective(600px) rotateY(88deg)}100%{transform:perspective(600px) rotateY(0)}}
 @keyframes fl-rise{0%{opacity:0;transform:translateY(6px)}100%{opacity:1;transform:none}}
 @keyframes fl-stamp{0%{opacity:0;transform:scale(1.7) rotate(-8deg)}100%{opacity:1;transform:none}}

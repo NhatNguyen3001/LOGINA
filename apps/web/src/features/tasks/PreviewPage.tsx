@@ -19,6 +19,7 @@ import { ApiError, getChallenges, getLesson, getPreview, getTasks, newKey, rerun
 import { useSamplePrefill } from '@/lib/sample-prefill';
 import { qk, useJobPolling } from '@/lib/query';
 import { TaskStatusTag } from './task-status';
+import { LessonMaterial, hasLessonMaterial, type LessonBody } from '@/features/student/material/LessonBox';
 import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -186,6 +187,22 @@ function SummaryBody({ preview }: { preview: TeacherTaskSummaryDTO }) {
         ))}
       </ul>
     </>
+  );
+}
+
+/** The lesson material students get beside the task, read-only and folded away until the teacher opens it. */
+function StudentsSee({ slot, body }: { slot: Slot; body: LessonBody }) {
+  const { t } = useTranslation();
+  if (!hasLessonMaterial(slot, body)) return null;
+  return (
+    <Accordion type="single" collapsible>
+      <AccordionItem value="material">
+        <AccordionTrigger>{t('teacher.t07.studentsSee')}</AccordionTrigger>
+        <AccordionContent>
+          <LessonMaterial slot={slot} body={body} />
+        </AccordionContent>
+      </AccordionItem>
+    </Accordion>
   );
 }
 
@@ -433,6 +450,7 @@ export function PreviewPage() {
               <p className="s15 m">{data.questionStem}</p>
             </div>
             {'answers' in data ? <Q1Body lessonId={id} preview={data} /> : <SummaryBody preview={data} />}
+            {'answers' in data ? <StudentsSee slot="Q1" body={data.taskBody} /> : <StudentsSee slot={data.slot} body={data.taskBody} />}
             <div className="stack gap-1">
               <h3 className="s15 b">{t('teacher.t07.thinkAgain')}</h3>
               <p className="s13 muted">{t('teacher.t07.oneEach')}</p>

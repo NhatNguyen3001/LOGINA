@@ -1,11 +1,11 @@
 import type { Q1TaskBody, Q2TaskBody, Q3TaskBody, Q4TaskBody, Q5TaskBody, Slot } from '@logina/contracts';
 import { useId, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FactDeck } from './FactDeck';
+import { FactDeck, FactList } from './FactDeck';
 import { LessonLines, hasLine } from './FlipLine';
-import { GainCostTiles } from './GainCostTiles';
+import { GainCostList, GainCostTiles } from './GainCostTiles';
 import { LessonChart } from './LessonChart';
-import { LessonChecks } from './LessonChecks';
+import { CheckList, LessonChecks } from './LessonChecks';
 
 export type LessonBody = Q1TaskBody | Q2TaskBody | Q3TaskBody | Q4TaskBody | Q5TaskBody | undefined;
 
@@ -28,34 +28,38 @@ export const showsLessonBox = (slot: Slot, body: LessonBody): boolean => slot !=
 interface LessonBoxProps {
   slot: Slot;
   body: LessonBody;
-  /** On "See why": Q2's lines are listed as turned cards, since there is no ranking there to put them on. */
+  /**
+   * On "See why" and the teacher's review: everything already open, with no tallies, counters, steps or deck. Q1 keeps
+   * its column switch; Q2's lines are listed as turned cards, since there is no ranking there to put them on.
+   */
   readOnly?: boolean;
 }
 
+/** The piece that fits the task, and the sentence that says how to use it. Null for Q2 on the task page (its lines live on its cards). */
+function useMaterial({ slot, body, readOnly = false }: LessonBoxProps): { how: string | null; content: ReactNode } | null {
+  const { t } = useTranslation();
+  if (!body || !hasLessonMaterial(slot, body)) return null;
+  if (slot === 'Q1') return { how: t('student.material.q1.how'), content: <LessonChart table={(body as Q1TaskBody).material!.table} /> };
+  if (slot === 'Q2') return readOnly ? { how: null, content: <LessonLines body={body as Q2TaskBody} /> } : null;
+  if (slot === 'Q3') return readOnly ? { how: null, content: <GainCostList body={body as Q3TaskBody} /> } : { how: t('student.material.q3.how'), content: <GainCostTiles body={body as Q3TaskBody} /> };
+  const checks = (body as Q4TaskBody).checks;
+  if (slot === 'Q4') return readOnly ? { how: null, content: <CheckList checks={checks!} /> } : { how: t('student.material.q4.how'), content: <LessonChecks checks={checks!} /> };
+  const facts = (body as Q5TaskBody).facts!;
+  return readOnly ? { how: null, content: <FactList facts={facts} /> } : { how: t('student.material.q5.how'), content: <FactDeck facts={facts} /> };
+}
+
+/** For the teacher's review: the read-only material alone, with no box, title or sentence for the student. */
+export function LessonMaterial({ slot, body }: Omit<LessonBoxProps, 'readOnly'>) {
+  return <>{useMaterial({ slot, body, readOnly: true })?.content ?? null}</>;
+}
+
 /** The titled box of things to work with from the lesson, with the piece that fits the task. */
-export function LessonBox({ slot, body, readOnly = false }: LessonBoxProps) {
+export function LessonBox(props: LessonBoxProps) {
   const { t } = useTranslation();
   const id = useId();
-  if (!body || !hasLessonMaterial(slot, body)) return null;
-
-  let how: string | null = null;
-  let content: ReactNode;
-  if (slot === 'Q1') {
-    how = t('student.material.q1.how');
-    content = <LessonChart table={(body as Q1TaskBody).material!.table} />;
-  } else if (slot === 'Q2') {
-    if (!readOnly) return null;
-    content = <LessonLines body={body as Q2TaskBody} />;
-  } else if (slot === 'Q3') {
-    how = t('student.material.q3.how');
-    content = <GainCostTiles body={body as Q3TaskBody} />;
-  } else if (slot === 'Q4') {
-    how = t('student.material.q4.how');
-    content = <LessonChecks checks={(body as Q4TaskBody).checks!} />;
-  } else {
-    how = t('student.material.q5.how');
-    content = <FactDeck facts={(body as Q5TaskBody).facts!} />;
-  }
+  const material = useMaterial(props);
+  if (!material) return null;
+  const { how, content } = material;
 
   return (
     <section className="fl-box" aria-labelledby={id}>

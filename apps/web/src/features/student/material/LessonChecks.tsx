@@ -42,3 +42,20 @@ export function LessonChecks({ checks }: { checks: Check[] }) {
     </>
   );
 }
+
+/** Read-only: every check already turned, with its label and note, and no counters. */
+export function CheckList({ checks }: { checks: Check[] }) {
+  const { t } = useTranslation();
+  return (
+    <ul className="fl-tiles">
+      {checks.map(({ checkId, text, inLesson, note }) => (
+        <li key={checkId} className={cn('fl-tile open fl-still', inLesson ? 'fl-has' : 'fl-none')}>
+          <span className="fl-t-q">{text}</span>{' '}
+          <span className="fl-t-a">
+            <span className="fl-t-k">{t(inLesson ? 'student.material.q4.in' : 'student.material.q4.out')}</span> <span>{note}</span>
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}

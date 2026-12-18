@@ -263,6 +263,7 @@
       "question": "Question",
       "thinkAgain": "Think again",
       "oneEach": "Each student sees one of these after locking in an answer.",
+      "studentsSee": "Students will also see",
       "supportedReason": "The source supports this reason",
       "editPrompt": "Edit {{label}}",
       "checksTitle": "Checks",
@@ -714,11 +715,11 @@
         "marker": "{{col}}: {{value}}"
       },
       "q2": {
-        "how": "Select See the lesson line, or a card's folded corner, to turn it over.",
+        "how": "Select “See the lesson line”, or a card's folded corner, to turn it over.",
         "step1Title": "Turn each card over.",
         "step1": "The back shows its line from the lesson, with the words that matter marked.",
         "step2Title": "Put them in order.",
-        "step2": "Drag the cards or use their arrows. The top of your ranking goes first.",
+        "step2": "Drag the cards or use their arrows to move them.",
         "done": "Done",
         "top": "Top of your ranking",
         "bottom": "Bottom of your ranking",
