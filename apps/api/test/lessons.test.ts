@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
 import { AttemptDTO, ClassTrackingDTO, LessonDTO, LessonListDTO, MaterialRefusalDTO, StudentTaskDTO } from '@logina/contracts';
 import { findRestrictedKeys } from '@logina/contracts';
@@ -387,5 +387,34 @@ describe('result line on the lesson list', () => {
     const lesson = (await listed(t)).find((l) => l.id === lessonId)!;
     expect(lesson.result?.studentsDone).toBe(1);
     expect(lesson.result?.answersTotal).toBe(7);
+  });
+
+  it('a lesson whose result cannot load loses only its own line', async () => {
+    const db = h2.live.db;
+    const broken = `${assignmentId}_broken`;
+    const bad = LessonDTO.parse(await (await t.post('/lessons', minimalLesson(t.workspace.classId))).json());
+    extra.push(`assignments/${broken}`);
+    const data = (await db.doc(`assignments/${assignmentId}`).get()).data()!;
+    await db.doc(`assignments/${broken}`).set({ ...data, lessonId: bad.id, releaseIds: { ...data.releaseIds, Q1: 'rel_missing' } });
+    const src = `attempts/${attemptId}`;
+    const copyId = `att_fakeB_${broken}`;
+    extra.push(`attempts/${copyId}`);
+    await db.doc(`attempts/${copyId}`).set({ ...(await db.doc(src).get()).data()!, assignmentId: broken, studentId: 'fakeB' });
+    await db.doc(`attempts/${copyId}/tasks/Q1`).set((await db.doc(`${src}/tasks/Q1`).get()).data()!);
+    await db.doc(`lessons/${bad.id}`).update({ latestAssignmentId: broken });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const response = await t.get('/lessons');
+    expect(response.status).toBe(200);
+    const lessons = LessonListDTO.parse(await response.json()).lessons;
+    expect(lessons.find((l) => l.id === bad.id)).not.toHaveProperty('result');
+    expect(lessons.find((l) => l.id === lessonId)?.result).toBeDefined();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('an assignment that belongs to another lesson gives no result', async () => {
+    const other2 = LessonDTO.parse(await (await t.post('/lessons', minimalLesson(t.workspace.classId))).json());
+    await h2.live.db.doc(`lessons/${other2.id}`).update({ latestAssignmentId: assignmentId });
+    expect((await listed(t)).find((l) => l.id === other2.id)).not.toHaveProperty('result');
   });
 });

@@ -62,15 +62,14 @@ export async function loadRelease(db: Firestore, lessonId: string, releaseId: st
  * Reads one assignment, five releases (once per slot), one attempts query and one tasks query per attempt.
  * Returns undefined when the assignment is not in this school or no task has been submitted.
  */
-export async function classResultLine(db: Firestore, schoolId: string, assignmentId: string): Promise<{ studentsDone: number; answersRight: number; answersTotal: number } | undefined> {
+export async function classResultLine(db: Firestore, schoolId: string, lessonId: string, assignmentId: string): Promise<{ studentsDone: number; answersRight: number; answersTotal: number } | undefined> {
   const assignment = await scopedGet(db.doc(`assignments/${assignmentId}`), schoolId);
-  if (!assignment) return undefined;
+  if (!assignment || assignment.lessonId !== lessonId) return undefined;
   const attempts = await db.collection('attempts').where('schoolId', '==', schoolId).where('assignmentId', '==', assignmentId).get();
   if (attempts.empty) return undefined;
   const submitted = await Promise.all(attempts.docs.map(async (doc) => (await doc.ref.collection('tasks').get()).docs.filter((t) => t.data().submittedAt)));
   if (submitted.every((tasks) => tasks.length === 0)) return undefined;
 
-  const lessonId = assignment.lessonId as string;
   const releaseIds = assignment.releaseIds as Record<string, string>;
   const releases = Object.fromEntries(await Promise.all(SLOTS.map(async (slot) => [slot, await loadRelease(db, lessonId, releaseIds[slot]!)] as const)));
   let answersRight = 0;
