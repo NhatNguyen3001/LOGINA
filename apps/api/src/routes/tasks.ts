@@ -40,7 +40,8 @@ const SERVER_ONLY_BODY = ['acceptedOrders', 'supportedReasons', 'slotFits', 'key
 export interface LoadedDraft {
   id: string;
   doc: DocumentData;
-  report: DocumentData;
+  /** Missing for a moment after a draft is saved and before its first check is written. */
+  report: DocumentData | undefined;
   candidates: DocumentData[];
 }
 
@@ -50,7 +51,8 @@ export async function loadCurrentDraft(db: Firestore, lesson: DocumentData, slot
   const ref = db.doc(`lessons/${lesson.id as string}/taskDrafts/${id}`);
   const [draft, candidates] = await Promise.all([ref.get(), ref.collection('challengeCandidates').get()]);
   const doc = decodeNested(draft.data()!);
-  const report = (await db.doc(`lessons/${lesson.id as string}/validationReports/${doc.latestValidationReportId as string}`).get()).data()!;
+  const reportId = doc.latestValidationReportId as string | undefined;
+  const report = reportId ? (await db.doc(`lessons/${lesson.id as string}/validationReports/${reportId}`).get()).data() : undefined;
   return { id, doc, report, candidates: candidates.docs.map((c) => c.data()) };
 }
 
@@ -60,6 +62,9 @@ export const challengePreview = (c: DocumentData) => ({
   whenShown: c.whenShownForTeacher,
   message: c.message,
 });
+
+/** A draft whose first check is not written yet is shown as it is: no gates, no checks, and not approvable. */
+const NOT_CHECKED: DocumentData = { gates: [], deterministic: [], previewHash: '', candidateSetVersion: 0 };
 
 const gatesOf = (report: DocumentData) =>
   (report.gates as DocumentData[]).map(({ gateId, status, explanationForTeacher }) => ({ gateId, status, explanationForTeacher }));
@@ -126,8 +131,10 @@ export function taskRoutes(deps: AppDeps): Hono<AppEnv> {
     const { schoolId, uid } = c.var.user;
     const lesson = await requireLesson(schoolId, c.req.param('id'));
     const slot = c.req.param('slot');
-    const { id, doc, report, candidates } = await loadCurrentDraft(db, lesson, slot);
-    await previewViewsRepo.record(db, schoolId, uid, id, report.previewHash as string);
+    const { id, doc, report: written, candidates } = await loadCurrentDraft(db, lesson, slot);
+    if (written) await previewViewsRepo.record(db, schoolId, uid, id, written.previewHash as string);
+    const report = written ?? NOT_CHECKED;
+    const checked = written !== undefined;
 
     const shared = {
       draftId: id,
@@ -137,7 +144,7 @@ export function taskRoutes(deps: AppDeps): Hono<AppEnv> {
       exampleChallenges: exampleChallenges(candidates),
       gates: gatesOf(report),
       blockers: blockersIn(report),
-      canApprove: canApprove(doc, report),
+      canApprove: checked && canApprove(doc, report),
     };
     if (slot !== 'Q1') {
       const teacherLabels = taskLabels(doc.taskBody as DocumentData);
@@ -175,7 +182,7 @@ export function taskRoutes(deps: AppDeps): Hono<AppEnv> {
     return respond(c, ChallengeListDTO, {
       slot,
       draftVersion: doc.draftVersion,
-      candidateSetVersion: report.candidateSetVersion,
+      candidateSetVersion: (report ?? NOT_CHECKED).candidateSetVersion,
       challenges: candidates.map((x) => ({ ...challengePreview(x), challengeId: x.challengeId, isFallback: x.isNeutralFallback, sourceAnchor: x.sourceAnchor })),
     } as never);
   });

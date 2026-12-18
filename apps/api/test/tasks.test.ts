@@ -115,6 +115,25 @@ describe('challenges, try-case and logic review', () => {
     expect(list.candidateSetVersion).toBe(1);
   });
 
+  it('a draft whose first check has not been written yet lists its challenges, with set version 0', async () => {
+    const lesson = (await h.live.db.doc(`lessons/${lessonId}`).get()).data()!;
+    const draft = h.live.db.doc(`lessons/${lessonId}/taskDrafts/${lesson.currentTaskDraftIds.Q1 as string}`);
+    const before = (await draft.get()).data()!.latestValidationReportId as string;
+    await draft.update({ latestValidationReportId: 'rep_not_written_yet' });
+    try {
+      const response = await a.get(`${base()}/Q1/challenges`);
+      expect(response.status).toBe(200);
+      const list = ChallengeListDTO.parse(await response.json());
+      expect(list.candidateSetVersion).toBe(0);
+      expect(list.challenges).toHaveLength(5);
+      const preview = TeacherTaskPreviewDTO.parse(await (await a.get(`${base()}/Q1/preview`)).json());
+      expect(preview).toMatchObject({ gates: [], structureChecks: [], blockers: 0, canApprove: false, candidateSetVersion: 0 });
+      expect(preview.answers).toHaveLength(4);
+    } finally {
+      await draft.update({ latestValidationReportId: before });
+    }
+  });
+
   it('SEC04 challenge list passes the restricted scan', async () => {
     expect(findRestrictedKeys(await (await a.get(`${base()}/Q1/challenges`)).json(), 'teacher')).toEqual([]);
   });
