@@ -194,6 +194,16 @@ describe('research off', () => {
     expect(api.sendConsent).not.toHaveBeenCalled();
   });
 
+  it('the consent address shows an error with a retry when the profile cannot load', async () => {
+    vi.mocked(api.getMe).mockRejectedValueOnce(new Error('down')).mockResolvedValue(off);
+    await renderWithI18n(withQuery(<ConsentRoute />));
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.queryByRole('button', { name: 'I agree' })).toBeNull();
+    fireEvent.click(retry);
+    expect(await screen.findByText('redirect /s/assignments')).toBeInTheDocument();
+    expect(api.getMe).toHaveBeenCalledTimes(2);
+  });
+
   it('with research on the consent address still shows the consent step', async () => {
     await renderWithI18n(withQuery(<ConsentRoute />));
     expect(await screen.findByRole('button', { name: 'I agree' })).toBeInTheDocument();

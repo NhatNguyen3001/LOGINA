@@ -11,7 +11,7 @@ import { qk } from '@/lib/query';
 import { Consent } from './Consent';
 import { buttonVariants } from '@/components/ui/button';
 
-/** Consent comes first, then the attempt starts or resumes at its first open task. */
+/** Consent comes first only while research is on; then the attempt starts or resumes at its first open task. */
 export function OpenAssignment() {
   const { t } = useTranslation();
   const { id } = useParams({ strict: false }) as { id: string };
