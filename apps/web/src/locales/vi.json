@@ -394,6 +394,7 @@
       "disclaimer": "Tỉ lệ Sửa, tự tin tăng hay chọn đúng không đủ để kết luận học sinh học tốt hơn. Cần thiết kế đánh giá riêng.",
       "rightNote": "Một câu trả lời là “đúng” khi khớp với nguồn bài học giáo viên đã duyệt. Đây không phải là điểm số.",
       "followUpNote": "Học sinh ở trên đường gạch đứt đã sai ở bản cuối trong từ hai nhiệm vụ trở lên.",
+      "followUpNoteNoLine": "Học sinh hiển thị ở đây đã sai ở bản cuối trong từ hai nhiệm vụ trở lên.",
       "emptyLegend": "Ô viền trống: chưa trả lời",
       "tipLine": {
         "RIGHT_RIGHT": "Câu trả lời đầu tiên đúng, câu trả lời cuối cùng cũng đúng.",

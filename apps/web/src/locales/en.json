@@ -394,6 +394,7 @@
       "disclaimer": "Revision rates, rising confidence or correct choices are not enough to conclude that students learned better. That needs a separate evaluation design.",
       "rightNote": "An answer is “right” when it matches the lesson source the teacher approved. It is not a grade.",
       "followUpNote": "Students above the dashed line were wrong at the end on two or more tasks.",
+      "followUpNoteNoLine": "Students shown here were wrong at the end on two or more tasks.",
       "emptyLegend": "Empty outline: not answered yet",
       "tipLine": {
         "RIGHT_RIGHT": "Their first answer was right, and so was their final one.",

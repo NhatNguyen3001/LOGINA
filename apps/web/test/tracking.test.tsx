@@ -242,6 +242,24 @@ describe('Class results', () => {
     expect(screen.getByRole('link', { name: 'Student 9' })).toBeInTheDocument();
   });
 
+  const noLineNote = /^Students shown here were wrong at the end on two or more tasks\. /;
+
+  it('with the switch on no dashed line is drawn, so the footnote does not mention one', async () => {
+    await render(<TrackingPage />);
+    fireEvent.click(await screen.findByRole('switch', { name: 'Show only students who need follow-up' }));
+    expect(screen.getByText(noLineNote)).toBeInTheDocument();
+    expect(screen.queryByText(/dashed line/)).toBeNull();
+  });
+
+  it('when every student needs follow-up no dashed line is drawn, so the footnote does not mention one', async () => {
+    vi.mocked(api.getTracking).mockResolvedValue({ ...tracking, participants: tracking.participants.map((p) => ({ ...p, needsFollowUp: true })) });
+    const { container } = await render(<TrackingPage />);
+    await screen.findByRole('table', { name: 'Every student, every task' });
+    expect(container.querySelector('.cr-below')).toBeNull();
+    expect(screen.getByText(noLineNote)).toBeInTheDocument();
+    expect(screen.queryByText(/dashed line/)).toBeNull();
+  });
+
   it('with the switch on and no one to follow up, the grid says so', async () => {
     vi.mocked(api.getTracking).mockResolvedValue({ ...tracking, participants: tracking.participants.map((p) => ({ ...p, needsFollowUp: false })) });
     await render(<TrackingPage />);

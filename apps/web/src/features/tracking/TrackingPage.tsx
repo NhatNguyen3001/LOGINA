@@ -108,6 +108,10 @@ export function TrackingPage() {
   const { counts, outcomeTotals, mistakes, participants, perTask } = data;
   const lesson = assignments.data?.assignments.find((item) => item.assignmentId === id)?.lessonTitle;
   const total = OUTCOMES.reduce((sum, outcome) => sum + outcomeTotals[outcome], 0);
+  const anyFollowUp = participants.some((p) => p.needsFollowUp);
+  /** The grid draws its dashed line only between follow-up students and others shown below them. */
+  const dashedLine = anyFollowUp && !onlyFollowUp && participants.some((p) => !p.needsFollowUp);
+  const followUpNote = anyFollowUp ? t(dashedLine ? 'teacher.t14.followUpNote' : 'teacher.t14.followUpNoteNoLine') : null;
 
   return (
     <>
@@ -160,7 +164,7 @@ export function TrackingPage() {
                 <OutcomeGrid data={data} highlight={preview ?? pinned} onlyFollowUp={onlyFollowUp} />
               </section>
               <p className="small muted">
-                {[participants.some((p) => p.needsFollowUp) ? t('teacher.t14.followUpNote') : null, t('teacher.t14.rightNote'), t('teacher.t14.disclaimer')].filter(Boolean).join(' ')}
+                {[followUpNote, t('teacher.t14.rightNote'), t('teacher.t14.disclaimer')].filter(Boolean).join(' ')}
               </p>
             </>
           )}
