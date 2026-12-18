@@ -15,8 +15,8 @@ describe('mistakeGroups ordering', () => {
   });
 
   it('breaks a tie on size by slot', () => {
-    const groups = mistakeGroups([wrong('a', 'Q3', 'q3.reason'), wrong('b', 'Q1', 'q1.partial'), wrong('c', 'Q2', 'q2.order')]);
-    expect(order(groups)).toEqual(['Q1:q1.partial:1', 'Q2:q2.order:1', 'Q3:q3.reason:1']);
+    const groups = mistakeGroups([wrong('a', 'Q3', 'a.three'), wrong('b', 'Q1', 'z.one'), wrong('c', 'Q2', 'm.two')]);
+    expect(order(groups)).toEqual(['Q1:z.one:1', 'Q2:m.two:1', 'Q3:a.three:1']);
   });
 
   it('breaks a tie on size and slot by reason key', () => {
