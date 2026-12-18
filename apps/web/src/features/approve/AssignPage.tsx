@@ -29,6 +29,8 @@ export function AssignPage() {
   const message = typed ?? sampleMessage ?? '';
   useUnsavedText(typed !== null);
   const key = useRef(newKey());
+  /** Set at once on the first click: the pending state comes a moment later, after a second click could land. */
+  const sending = useRef(false);
   const lesson = useQuery({ queryKey: qk.lesson(id), queryFn: () => getLesson(id) });
   const approval = useQuery({ queryKey: qk.approval(id), queryFn: () => getApproval(id) });
   const classId = lesson.data?.primaryClassId;
@@ -41,6 +43,16 @@ export function AssignPage() {
       await navigate({ to: '/t/assignments/$id', params: { id: assignmentId } });
     },
   });
+
+  const send = () => {
+    if (sending.current) return;
+    sending.current = true;
+    assign.mutate(undefined, {
+      onSettled: () => {
+        sending.current = false;
+      },
+    });
+  };
 
   if (lesson.isError || approval.isError) {
     return (
@@ -92,7 +104,7 @@ export function AssignPage() {
             </Table>
           <p className="small muted">{t('teacher.t13.pinned')}</p>
           {assign.isError ? <ErrorNote error={assign.error} text={message} /> : null}
-          <button type="button" className={buttonVariants({ block: true })} aria-busy={assign.isPending} disabled={assign.isPending} onClick={() => assign.mutate()}>{t('teacher.t13.title')}</button>
+          <button type="button" className={buttonVariants({ block: true })} aria-busy={assign.isPending} disabled={assign.isPending} onClick={send}>{t('teacher.t13.title')}</button>
         </div>
       </div>
     </>

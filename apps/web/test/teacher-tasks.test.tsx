@@ -771,6 +771,19 @@ describe('T12 and T13', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/t/assignments/$id', params: { id: 'asg1' } }));
     expect(vi.mocked(api.assignLesson).mock.calls[0]?.[1]).toEqual({ classId: 'c', baseVersion: 5 });
   });
+
+  it('a double click on Assign sends one request', async () => {
+    vi.mocked(api.getApproval).mockResolvedValue({ tasks: ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'].map((slot) => approvalTask(slot, { releaseLabel: 'r2' })), contentManifestHash: 'h', canApprove: true });
+    vi.mocked(api.assignLesson).mockClear();
+    vi.mocked(api.assignLesson).mockReturnValue(new Promise(() => {}));
+    await render(<AssignPage />);
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Assign' })).toBeEnabled());
+    const button = screen.getByRole('button', { name: 'Assign' });
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(button).toBeDisabled());
+    expect(api.assignLesson).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('T14 and T15', () => {

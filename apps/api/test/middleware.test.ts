@@ -19,6 +19,8 @@ let app: ReturnType<typeof createApp>;
 const prefix = testSchoolId();
 const keys: string[] = [];
 let calls = 0;
+let slowCalls = 0;
+let flakyCalls = 0;
 
 const auth = () => ({ Authorization: `Bearer ${session.idToken}` });
 const post = (path: string, body: unknown, key: string) => {
@@ -53,6 +55,22 @@ beforeAll(async () => {
     withIdempotency(live.db, async (c) => {
       calls += 1;
       return respond(c, z.object({ calls: z.number() }).strict(), { calls });
+    }),
+  );
+  app.post(
+    '/api/v1/test/slow',
+    withIdempotency(live.db, async (c) => {
+      slowCalls += 1;
+      await new Promise((resolve) => setTimeout(resolve, 400));
+      return c.json({ slowCalls }, 201);
+    }),
+  );
+  app.post(
+    '/api/v1/test/flaky',
+    withIdempotency(live.db, async (c) => {
+      flakyCalls += 1;
+      if (flakyCalls === 1) throw new Error('down');
+      return c.json({ flakyCalls });
     }),
   );
   app.post(
@@ -149,6 +167,22 @@ describe('API skeleton', () => {
     const doc = await live.db.doc(`idempotencyKeys/${idempotencyDocId(session.uid, key)}`).get();
     expect(doc.data()).toMatchObject({ status: 200, requestHash: expect.any(String), body: expect.any(String) });
     expect(doc.data()?.expiresAt.toMillis()).toBeGreaterThan(Date.now() + 23 * 3600 * 1000);
+  });
+
+  it('two requests at once with the same key run the work once, and both get its reply', async () => {
+    const key = `${prefix}-race`;
+    const [one, two] = await Promise.all([post('/api/v1/test/slow', { a: 1 }, key), post('/api/v1/test/slow', { a: 1 }, key)]);
+    expect(slowCalls).toBe(1);
+    expect([one.status, two.status]).toEqual([201, 201]);
+    expect(await two.json()).toEqual(await one.json());
+  });
+
+  it('a request that fails leaves its key free, so the retry runs', async () => {
+    const key = `${prefix}-retry`;
+    expect((await post('/api/v1/test/flaky', {}, key)).status).toBe(500);
+    const retry = await post('/api/v1/test/flaky', {}, key);
+    expect(retry.status).toBe(200);
+    expect(await retry.json()).toEqual({ flakyCalls: 2 });
   });
 
   it('requireBaseVersion returns 409 on a stale version', async () => {

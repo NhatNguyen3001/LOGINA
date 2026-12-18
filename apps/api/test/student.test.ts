@@ -292,6 +292,21 @@ describe('submit', () => {
   });
 });
 
+describe('Assign', () => {
+  it('two Assign requests at once with the same key create one assignment, and both get it', async () => {
+    const { lessonId } = (await h.live.db.doc(`assignments/${assignmentId}`).get()).data()!;
+    const count = async () => (await h.live.db.collection('assignments').where('schoolId', '==', a.workspace.schoolId).where('lessonId', '==', lessonId).get()).size;
+    const before = await count();
+    const { version } = (await h.live.db.doc(`lessons/${lessonId}`).get()).data()!;
+    const key = randomUUID();
+    const send = () => a.post(`/lessons/${lessonId}/assignments`, { classId: a.workspace.classId, baseVersion: version }, key);
+    const [one, two] = await Promise.all([send(), send()]);
+    expect([one.status, two.status]).toEqual([200, 200]);
+    expect(((await two.json()) as { assignmentId: string }).assignmentId).toBe(((await one.json()) as { assignmentId: string }).assignmentId);
+    expect(await count()).toBe(before + 1);
+  });
+});
+
 describe('Q5 is graded in the language the student reads', () => {
   it('a Vietnamese student on the sample lesson is right with the Vietnamese keywords', async () => {
     const attemptId = await freshAttempt();
