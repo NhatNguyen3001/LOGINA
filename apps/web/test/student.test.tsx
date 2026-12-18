@@ -298,6 +298,54 @@ describe('Q1 flow', () => {
     expect(vi.mocked(api.submitTask).mock.calls[0]?.[2]).toMatchObject({ choice: 'KEEP', secondsToFirstChange: expect.any(Number) });
   });
 
+  it('Continue and Back move focus to the heading of the step that comes up', async () => {
+    vi.mocked(api.getStudentTask).mockResolvedValue(q1({ draftArtifact: { slot: 'Q1', answerId: 'a1', evidenceId: 'e1' } }));
+    await render(<TaskRunner />);
+    const next = await screen.findByRole('button', { name: 'Continue →' });
+    next.focus();
+    fireEvent.click(next);
+    expect(screen.getByRole('heading', { level: 1, name: 'How sure are you about your answer?' })).toHaveFocus();
+    const back = screen.getByRole('button', { name: '← Back' });
+    back.focus();
+    fireEvent.click(back);
+    expect(screen.getByRole('heading', { level: 1, name: 'Which statement?' })).toHaveFocus();
+  });
+
+  it('Lock in and Submit stay focusable while their request is on its way', async () => {
+    vi.mocked(api.getStudentTask).mockResolvedValue(q1({ draftArtifact: { slot: 'Q1', answerId: 'a1', evidenceId: 'e1' } }));
+    vi.mocked(api.lockTask).mockImplementation(() => new Promise(() => {}));
+    const { unmount } = await render(<TaskRunner />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue →' }));
+    const lock = screen.getByRole('button', { name: 'Lock in answer' });
+    fireEvent.click(lock);
+    await waitFor(() => expect(lock).toHaveAttribute('aria-disabled', 'true'));
+    expect(lock).not.toBeDisabled();
+    unmount();
+
+    vi.mocked(api.getStudentTask).mockResolvedValue(lockedTask());
+    vi.mocked(api.submitTask).mockImplementation(() => new Promise(() => {}));
+    await render(<TaskRunner />);
+    const submit = await screen.findByRole('button', { name: 'Submit Q1' });
+    fireEvent.click(submit);
+    fireEvent.click(submit);
+    await waitFor(() => expect(submit).toHaveAttribute('aria-disabled', 'true'));
+    expect(submit).not.toBeDisabled();
+    expect(api.submitTask).toHaveBeenCalledTimes(1);
+  });
+
+  it('after Submit the next task opens with its heading focused', async () => {
+    vi.mocked(api.getStudentTask).mockImplementation(async (_, slot) => (slot === 'Q1' ? lockedTask() : ({ slot: 'Q2', phase: 'REASON', submittedSlots: ['Q1'], stem: 'Rank the cards', draftArtifact: null, taskBody: { cards: [{ cardId: 'K1', text: 'One' }, { cardId: 'K2', text: 'Two' }], basis: 'b' } } as StudentTaskDTO)));
+    vi.mocked(api.submitTask).mockResolvedValue({ slot: 'Q1', recordedChoice: 'KEEP', nextSlot: 'Q2', attemptStatus: 'IN_PROGRESS' });
+    const { rerender } = await render(<TaskRunner />);
+    const submit = await screen.findByRole('button', { name: 'Submit Q1' });
+    submit.focus();
+    fireEvent.click(submit);
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    params.slot = 'Q2';
+    rerender(<QueryClientProvider client={new QueryClient()}><TaskRunner /></QueryClientProvider>);
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Rank the cards' })).toHaveFocus());
+  });
+
   it('the last task goes to results', async () => {
     vi.mocked(api.getStudentTask).mockResolvedValue(lockedTask());
     vi.mocked(api.submitTask).mockResolvedValue({ slot: 'Q1', recordedChoice: 'KEEP', attemptStatus: 'COMPLETE' });

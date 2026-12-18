@@ -155,6 +155,14 @@ function Answering({ attemptId, task, trace, onLocked, onPhase }: { attemptId: s
 
   useEffect(() => onPhase(locking ? 'CONFIDENCE_1' : 'REASON'), [locking, onPhase]);
 
+  /** Continue and Back swap the whole step in place, so focus goes to the heading of the one that comes up. */
+  const shownStep = useRef(locking);
+  useEffect(() => {
+    if (shownStep.current === locking) return;
+    shownStep.current = locking;
+    document.querySelector<HTMLElement>('.stem')?.focus({ preventScroll: true });
+  }, [locking]);
+
   const change = (next: DraftArtifact) => {
     describeChange(task, draft, next).forEach(trace.record);
     setDraft(next);
@@ -175,7 +183,7 @@ function Answering({ attemptId, task, trace, onLocked, onPhase }: { attemptId: s
         {lock.isError ? <Note kind="err">{t(errorText(lock.error))}</Note> : null}
         <TaskActions note={saveStatus}>
           <button type="button" className={buttonVariants({ variant: 'secondary' })} onClick={() => setLocking(false)}>{t('student.lock.back')}</button>
-          <button type="button" className={buttonVariants()} aria-busy={lock.isPending} disabled={lock.isPending} onClick={sendLock}>{t('student.lock.button')}</button>
+          <button type="button" className={buttonVariants()} aria-busy={lock.isPending} aria-disabled={lock.isPending || undefined} onClick={sendLock}>{t('student.lock.button')}</button>
         </TaskActions>
       </WithLesson>
     );
@@ -200,6 +208,7 @@ function Reconsidering({ attemptId, task, trace, onSubmitted, onPhase }: { attem
   const [finalConfidence, setFinalConfidence] = useState(task.initialConfidence === undefined ? DEFAULT_CONFIDENCE : onTenPointScale(task.initialConfidence));
   const [showLocked, setShowLocked] = useState(false);
   const submitKey = useRef(newKey());
+  const submitSent = useRef(false);
   const promptShownAt = useRef<number | null>(null);
   const firstChange = useRef<number | null>(null);
 
@@ -226,7 +235,17 @@ function Reconsidering({ attemptId, task, trace, onSubmitted, onPhase }: { attem
       trace.finish();
       onSubmitted(nextSlot);
     },
+    onError: () => {
+      submitSent.current = false;
+    },
   });
+
+  /** Submit stays focusable while it sends, so two clicks must not send twice. */
+  const sendSubmit = () => {
+    if (submitSent.current) return;
+    submitSent.current = true;
+    submit.mutate();
+  };
 
   const log = (next: DraftArtifact) => describeChange(task, answer, next).forEach(trace.record);
 
@@ -269,7 +288,7 @@ function Reconsidering({ attemptId, task, trace, onSubmitted, onPhase }: { attem
         </div>
         {submit.isError ? <Note kind="err">{t(errorText(submit.error))}</Note> : null}
         <TaskActions note={<span className="s13 sec">{t(missing ?? (unchanged ? 'student.final.willKeep' : 'student.final.willRevise'))}</span>}>
-          <button type="button" className={buttonVariants()} aria-busy={submit.isPending} disabled={!isComplete(task, answer) || submit.isPending} onClick={() => submit.mutate()}>{t('student.submit', { slot: task.slot })}</button>
+          <button type="button" className={buttonVariants()} aria-busy={submit.isPending} aria-disabled={submit.isPending || undefined} disabled={!isComplete(task, answer)} onClick={sendSubmit}>{t('student.submit', { slot: task.slot })}</button>
         </TaskActions>
       </WithLesson>
     </>
