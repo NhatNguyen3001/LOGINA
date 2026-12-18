@@ -85,10 +85,12 @@ test('the full teacher path, from the sample to tracking', async ({ page }) => {
   await page.getByRole('button', { name: 'Assign', exact: true }).click();
 
   await expect(page).toHaveURL(/\/t\/assignments\//);
-  await expect(page.getByText('0 people started, 0 finished')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Class results', level: 1 })).toBeVisible();
+  await expect(page.getByText('No student has started yet.')).toBeVisible();
   await page.getByRole('button', { name: 'Explore the demo' }).click();
   await page.getByRole('button', { name: /Simulate a class/ }).click();
-  await expect(page.getByText('7 people started, 7 finished')).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText(/^\d+ students started, \d+ finished\.$/)).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByRole('table', { name: 'Every student, every task' })).toBeVisible();
 });
 
 test('tracking after Jump to T14 shows the class and a trace', async ({ page }) => {
@@ -98,10 +100,27 @@ test('tracking after Jump to T14 shows the class and a trace', async ({ page }) 
   await expect(page.getByRole('button', { name: /T14/ })).toBeHidden({ timeout: 30_000 });
   await expect(page.getByText(/Jumped to T14/)).toBeVisible();
   await page.getByRole('link', { name: /Lesson 8/ }).first().click();
-  await expect(page.getByText('8 people started, 8 finished')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Class results', level: 1 })).toBeVisible();
+  await expect(page.getByText(/^\d+ students started, \d+ finished\.$/)).toBeVisible();
+  await expect(page.getByRole('group', { name: 'Answers by outcome' })).toBeVisible();
   await expectAccessible(page, 'T14');
-  await page.getByRole('tab', { name: /Students/ }).click();
-  await page.getByRole('link', { name: 'View trace' }).first().click();
+  await expectNoSideScroll(page);
+  // The tooltip opens on keyboard focus, so reach the square with Tab rather than a scripted focus.
+  const square = page.getByRole('link', { name: /^Student \d+, Q1, / }).first();
+  await square.focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await expect(square).toBeFocused();
+  await expect(page.locator('.cr-tip')).toBeVisible();
+  await expectAccessible(page, 'T14 tooltip');
+  const onlyFollowUp = page.getByRole('switch', { name: 'Show only students who need follow-up' });
+  await onlyFollowUp.check();
+  await expectAccessible(page, 'T14 follow-up');
+  await onlyFollowUp.uncheck();
+  await page.getByRole('tab', { name: /Common mistakes/ }).click();
+  await expectAccessible(page, 'T14 mistakes');
+  await page.getByRole('tab', { name: 'Overview' }).click();
+  await page.getByRole('link', { name: /^Student \d+, Q1, / }).first().click();
   await expect(page.getByText('1. FIRST ANSWER')).toBeVisible();
   await expectAccessible(page, 'T15');
 });

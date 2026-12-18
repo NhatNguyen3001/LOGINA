@@ -709,117 +709,73 @@ describe('T14 and T15', () => {
     revision: 1,
     releaseLabels: { Q1: 'r4', Q2: 'r2', Q3: 'r2', Q4: 'r4', Q5: 'r3' },
     counts: { started: 8, complete: 8 },
+    outcomeTotals: { RIGHT_RIGHT: 1, WRONG_RIGHT: 1, RIGHT_WRONG: 0, WRONG_WRONG: 0 },
+    rightAtEndBySlot: { Q1: 2, Q2: 0, Q3: 0, Q4: 0, Q5: 0 },
+    mistakes: [],
     participants: [
-      { attemptId: 'att1', participantCode: 'P-7K2M', isSimulated: false, status: 'COMPLETE', submittedCount: 5, keepCount: 4, reviseCount: 1, confidenceBefore: 7, confidenceAfter: 8 },
-      { attemptId: 'att2', isSimulated: false, status: 'COMPLETE', submittedCount: 5, keepCount: 5, reviseCount: 0 },
+      { attemptId: 'att1', displayNumber: 1, outcomes: { Q1: 'RIGHT_RIGHT' }, confidences: { Q1: 8 }, endedWrongCount: 0, needsFollowUp: false, participantCode: 'P-7K2M', isSimulated: false, status: 'COMPLETE', submittedCount: 5, keepCount: 4, reviseCount: 1, confidenceBefore: 7, confidenceAfter: 8 },
+      { attemptId: 'att2', displayNumber: 2, outcomes: { Q1: 'WRONG_RIGHT' }, confidences: { Q1: 6 }, endedWrongCount: 0, needsFollowUp: false, isSimulated: false, status: 'COMPLETE', submittedCount: 5, keepCount: 5, reviseCount: 0 },
     ],
     perTask: [{ slot: 'Q1', submitted: 8, keep: 4, revise: 4, avgConfidenceBefore: 6.8, avgConfidenceAfter: 7.6, deliveredChallenges: [{ label: 'TN1', message: 'Compare the figures.', count: 3, revised: 1 }, { label: 'TN2', message: 'Check the card.', count: 2, revised: 2 }] }],
     q1Relations: { releaseLabel: 'r4', denominator: 8, before: { full: 2, partial: 2, contradicts: 3, irrelevant: 1 }, after: { full: 5, partial: 1, contradicts: 2, irrelevant: 0 } },
   } as unknown as ClassTrackingDTO;
 
-  it('shows codes, N started and M finished, and links to the trace', async () => {
+  it('shows N started and M finished, and a square links to the trace', async () => {
     vi.mocked(api.getTracking).mockResolvedValue(tracking);
     await render(<TrackingPage />);
-    expect(await screen.findByText('8 people started, 8 finished')).toBeInTheDocument();
-    fireEvent.mouseDown(screen.getByRole('tab', { name: /Students/ }));
-    expect(screen.getByText('P-7K2M')).toBeInTheDocument();
-    expect(screen.getAllByRole('link', { name: 'View trace' })[0]).toHaveAttribute('href', '/t/attempts/$id/trace/$slot');
+    expect(await screen.findByText('8 students started, 8 finished.')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Student 1, Q1, Was right and stayed right' })).toHaveAttribute('href', '/t/attempts/$id/trace/$slot');
   });
 
-  it('attempt tracking has a back button to the lesson sets', async () => {
+  it('class results has a back button to the lesson sets', async () => {
     vi.mocked(api.getTracking).mockResolvedValue(tracking);
     await render(<TrackingPage />);
     expect(await screen.findByRole('link', { name: 'Back to lesson sets' })).toHaveAttribute('href', '/t/lessons');
   });
 
-  it('shows keep and revise, confidence, prompts and the disclaimer', async () => {
+  it('keeps the disclaimer, and the prompts tab lists every prompt with what followed', async () => {
     vi.mocked(api.getTracking).mockResolvedValue(tracking);
     const { container } = await render(<TrackingPage />);
-    expect(await screen.findByText('4 / 4')).toBeInTheDocument();
-    expect(screen.getAllByText('6.8 → 7.6')).toHaveLength(2);
-    expect(screen.getByText(/not enough to conclude that students learned better/)).toBeInTheDocument();
-    const prompts = [...container.querySelectorAll('.prompt-row')].map((row) => row.textContent);
-    expect(prompts).toEqual(['Q1 Prompt 2Check the card.2 of 2 revised', 'Q1 Prompt 1Compare the figures.1 of 3 revised']);
-    fireEvent.click(screen.getByRole('button', { name: 'See all prompts' }));
+    expect(await screen.findByText(/not enough to conclude that students learned better/)).toBeInTheDocument();
+    fireEvent.mouseDown(screen.getByRole('tab', { name: /Think-again prompts/ }));
     expect(screen.getByRole('tab', { name: /Think-again prompts/ })).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByText('Prompt 1')).toBeInTheDocument();
+    const prompts = [...container.querySelectorAll('.prompt-row')].map((row) => row.textContent);
+    expect(prompts).toEqual(['Prompt 1Compare the figures.1 of 3 revised', 'Prompt 2Check the card.2 of 2 revised']);
+    expect(container.querySelector('.prompt-row [tremor-id="tremor-raw"]')).not.toBeNull();
   });
 
   it('the arrow keys move between the tabs', async () => {
     vi.mocked(api.getTracking).mockResolvedValue(tracking);
     await render(<TrackingPage />);
-    const dashboard = await screen.findByRole('tab', { name: /Dashboard/ });
-    act(() => dashboard.focus());
-    fireEvent.keyDown(dashboard, { key: 'ArrowRight' });
-    const students = screen.getByRole('tab', { name: /Students/ });
-    await waitFor(() => expect(students).toHaveFocus());
-    expect(students).toHaveAttribute('aria-selected', 'true');
-    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', students.id);
-  });
-
-  it('a chart bar opens its numbers on click', async () => {
-    vi.mocked(api.getTracking).mockResolvedValue(tracking);
-    await render(<TrackingPage />);
-    const bar = await screen.findByRole('button', { name: 'Q1: 4 kept, 4 revised' });
-    fireEvent.click(bar);
-    expect(await screen.findByRole('dialog')).toHaveTextContent('Q1: 4 kept, 4 revised');
-  });
-
-  it('metric cards draw Tremor progress bars', async () => {
-    vi.mocked(api.getTracking).mockResolvedValue(tracking);
-    await render(<TrackingPage />);
-    const finished = await screen.findByRole('progressbar', { name: 'Finished' });
-    expect(finished).toHaveAttribute('tremor-id', 'tremor-raw');
-    expect(finished).toHaveAttribute('aria-valuenow', '8');
-    expect(finished).toHaveAttribute('aria-valuemax', '8');
-  });
-
-  it('keep or revise draws one category bar per task with its numbers on click', async () => {
-    vi.mocked(api.getTracking).mockResolvedValue(tracking);
-    await render(<TrackingPage />);
-    const bar = await screen.findByRole('button', { name: 'Q1: 4 kept, 4 revised' });
-    expect(bar.querySelector('[tremor-id="tremor-raw"]')).not.toBeNull();
-    fireEvent.click(bar);
-    expect(await screen.findByRole('dialog')).toHaveTextContent('Q1: 4 kept, 4 revised');
-  });
-
-  it('confidence draws first and final bars per task with a readable table', async () => {
-    vi.mocked(api.getTracking).mockResolvedValue(tracking);
-    await render(<TrackingPage />);
-    const table = await screen.findByRole('table', { name: 'Confidence out of 10, first to final' });
-    expect(within(table).getByRole('cell', { name: 'Q1' })).toBeInTheDocument();
-    expect(within(table).getByRole('cell', { name: '6.8' })).toBeInTheDocument();
-    expect(within(table).getByRole('cell', { name: '7.6' })).toBeInTheDocument();
+    const overview = await screen.findByRole('tab', { name: 'Overview' });
+    act(() => overview.focus());
+    fireEvent.keyDown(overview, { key: 'ArrowRight' });
+    const mistakes = screen.getByRole('tab', { name: /Common mistakes/ });
+    await waitFor(() => expect(mistakes).toHaveFocus());
+    expect(mistakes).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', mistakes.id);
   });
 
   it('an empty class shows the empty note and no NaN', async () => {
-    const empty = { ...tracking, counts: { started: 0, complete: 0 }, participants: [], perTask: [{ slot: 'Q1', submitted: 0, keep: 0, revise: 0, avgConfidenceBefore: null, avgConfidenceAfter: null, deliveredChallenges: [] }] } as unknown as ClassTrackingDTO;
+    const empty = { ...tracking, counts: { started: 0, complete: 0 }, outcomeTotals: { RIGHT_RIGHT: 0, WRONG_RIGHT: 0, RIGHT_WRONG: 0, WRONG_WRONG: 0 }, participants: [], perTask: [{ slot: 'Q1', submitted: 0, keep: 0, revise: 0, avgConfidenceBefore: null, avgConfidenceAfter: null, deliveredChallenges: [] }] } as unknown as ClassTrackingDTO;
     vi.mocked(api.getTracking).mockResolvedValue(empty);
     const { container } = await render(<TrackingPage />);
-    expect(await screen.findByText('No one has submitted a task yet.')).toBeInTheDocument();
+    expect(await screen.findByText('No student has started yet.')).toBeInTheDocument();
     expect(container.textContent).not.toMatch(/NaN/);
   });
 
-  it('a clipped prompt opens its full text on click', async () => {
+  it('students are numbered, never shown by participant code', async () => {
     vi.mocked(api.getTracking).mockResolvedValue(tracking);
     await render(<TrackingPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Compare the figures.' }));
-    expect(await screen.findByRole('dialog')).toHaveTextContent('Compare the figures.');
+    expect(await screen.findByRole('link', { name: 'Student 1' })).toBeInTheDocument();
+    expect(screen.queryByText('P-7K2M')).toBeNull();
   });
 
-  it('someone who declined shows Not in research', async () => {
-    vi.mocked(api.getTracking).mockResolvedValue(tracking);
-    await render(<TrackingPage />);
-    fireEvent.mouseDown(await screen.findByRole('tab', { name: /Students/ }));
-    expect(screen.getByText('Not in research')).toBeInTheDocument();
-  });
-
-  it('Keep and Revise share one neutral treatment, with no status colors', async () => {
+  it('the words Keep and Revise are gone from the overview', async () => {
     vi.mocked(api.getTracking).mockResolvedValue(tracking);
     const { container } = await render(<TrackingPage />);
-    await screen.findByText('4 / 4');
-    expect(screen.getByRole('button', { name: 'Q1: 4 kept, 4 revised' })).toBeInTheDocument();
-    expect(container.querySelector('.dash-bar .full, .dash-bar .contra')).toBeNull();
+    await screen.findByRole('table', { name: 'Every student, every task' });
+    expect(container.textContent).not.toMatch(/\bKeep\b|\bRevise\b|kept|revised/);
   });
 
   it('a Q2 trace has no evidence card and no empty letters', async () => {
@@ -836,12 +792,12 @@ describe('T14 and T15', () => {
     } as unknown as TraceDTO);
     await render(<TracePage />);
     expect(await screen.findAllByText('Trade > Cities')).toHaveLength(2);
-    expect(screen.getByRole('link', { name: 'Back to attempt tracking' })).toHaveAttribute('href', '/t/assignments/$id');
+    expect(screen.getByRole('link', { name: 'Back to class results' })).toHaveAttribute('href', '/t/assignments/$id');
     expect(screen.queryByText('Evidence card')).toBeNull();
     expect(screen.queryByText('()')).toBeNull();
     expect(screen.getByRole('link', { name: 'Q1 Revise' })).toHaveAttribute('href', '/t/attempts/$id/trace/$slot');
     expect(screen.queryByRole('link', { name: 'Q3' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'Attempt tracking' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Class results' })).toBeInTheDocument();
   });
 
   it('the trace shows labels, the prompt, why it was chosen, changes and the disclaimer', async () => {
