@@ -116,7 +116,7 @@ describe.each(LOCALES)('lesson material in %s', (locale) => {
     for (const name of ['q1-v3', 'q1-v4'] as const) {
       const table = (body(name) as { material?: { table: { caption: string; sourceRef: string } } }).material?.table;
       expect(table).toBeDefined();
-      expect(table).toEqual(tableMaterial(unit.figure!.dataTable, table!.caption, table!.sourceRef));
+      expect(table).toEqual(tableMaterial(unit.figure!.dataTable, table!.caption, table!.sourceRef, locale));
       expect(table!.sourceRef).toBe(locale === 'en' ? 'Table 8.1' : 'B\u1ea3ng 8.1');
     }
   });

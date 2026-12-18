@@ -88,20 +88,29 @@ describe('Q1 chart', () => {
   });
 
   it('writes a decimal comma in Vietnamese and never prints -0', async () => {
-    const table: LessonTable = { ...TABLE, rows: [{ label: 'A', values: [49.5, 29.1] }, { label: 'B', values: [-0.04, 0.02] }] };
+    const table: LessonTable = { ...TABLE, rows: [{ label: 'A', values: [49.5, 29.1] }, { label: 'B', values: [-0.001, 0.002] }] };
     await renderWithI18n(<LessonBox slot="Q1" body={{ material: { table } }} />, { lang: 'vi' });
-    expect(bar('A')).toHaveTextContent('49,5%');
-    expect(bar('B')).toHaveTextContent('0,0%');
+    expect(bar('A')).toHaveTextContent('49,50%');
+    expect(bar('B')).toHaveTextContent('0,00%');
     expect(document.body.textContent).not.toContain('-0');
   });
 
   it('works out the change from the shown figures, so the words never disagree with them', async () => {
-    const table: LessonTable = { ...TABLE, rows: [{ label: 'A', values: [29.14, 29.06] }, { label: 'B', values: [10.04, 10.16] }] };
+    const table: LessonTable = { ...TABLE, rows: [{ label: 'A', values: [29.144, 29.136] }, { label: 'B', values: [10.004, 10.156] }] };
     await renderWithI18n(<LessonBox slot="Q1" body={{ material: { table } }} />);
     fireEvent.click(bar('A'));
-    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent('A: 29.1% in 2010, 29.1% in 2021. No change.');
+    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent('A: 29.14% in 2010, 29.14% in 2021. No change.');
     fireEvent.click(bar('B'));
-    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent('B: 10.0% in 2010, 10.2% in 2021. Up 0.2 points.');
+    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent('B: 10.00% in 2010, 10.16% in 2021. Up 0.16 points.');
+  });
+
+  it('shows up to 2 decimals when the table has them, in the page language', async () => {
+    const table: LessonTable = { ...TABLE, rows: [{ label: 'A', values: [12.25, 3.5] }, { label: 'B', values: [1, 2] }] };
+    await renderWithI18n(<LessonBox slot="Q1" body={{ material: { table } }} />, { lang: 'vi' });
+    expect(bar('A')).toHaveTextContent('12,25%');
+    fireEvent.click(bar('A'));
+    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent('12,25%');
+    expect(document.querySelector('[aria-live="polite"]')).toHaveTextContent('3,50%');
   });
 
   it('with more than two columns shows them all and marks the column before', async () => {

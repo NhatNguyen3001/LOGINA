@@ -9,6 +9,9 @@ const markerOf = (column: number) => (column === 0 ? 1 : column - 1);
 
 const pct = (value: number, top: number) => Math.min(100, Math.max(0, (value / top) * 100));
 
+/** How many decimals a figure needs, at most 2. */
+const placesOf = (value: number) => [0, 1].find((d) => Number(value.toFixed(d)) === value) ?? 2;
+
 /** A table from the lesson drawn as bars: switch the column, see the other one as a thin line, select a bar to compare. */
 export function LessonChart({ table }: { table: LessonTable }) {
   const { t, i18n } = useTranslation();
@@ -16,7 +19,8 @@ export function LessonChart({ table }: { table: LessonTable }) {
   const [row, setRow] = useState<number | null>(null);
 
   const all = table.rows.flatMap((r) => r.values);
-  const decimals = all.some((v) => !Number.isInteger(v)) ? 1 : 0;
+  /** As many decimals as the table has, up to 2, the same for every figure so the columns line up. */
+  const decimals = Math.max(0, ...all.map(placesOf));
   const unit = table.caption.includes('%') ? '%' : '';
   /** The largest figure rounded up to the next 10, so the bars keep their scale when the column changes. */
   const top = Math.max(10, Math.ceil(Math.max(...all) / 10) * 10);

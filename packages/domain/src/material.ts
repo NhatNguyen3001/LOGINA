@@ -1,61 +1,69 @@
 import type { LessonTable } from '@logina/contracts';
 import { normalizeText } from './normalize.js';
 
-const GROUPED = (sep: string): RegExp => new RegExp('^\\d{1,3}(?:\\' + sep + '\\d{3})+$');
+export type ContentLocale = 'en' | 'vi';
+
+/** Which mark groups thousands and which one starts the decimals, in the lesson's own language. */
+const SEPARATORS: Record<ContentLocale, { thousands: string; decimal: string }> = {
+  en: { thousands: ',', decimal: '.' },
+  vi: { thousands: '.', decimal: ',' },
+};
 
 /**
- * Reads "1,234", "1.234,5", "12,5", "49.5%" and " 7 " as numbers. Ambiguous or malformed text is null, so a
- * wrong number is never returned.
+ * Reads a figure the way the lesson's language writes it: in English "1,234.5", in Vietnamese "1.234,5"; a
+ * trailing "%" and spaces are ignored. Text that does not follow that rule is null (the cell is unreadable),
+ * so a figure is never guessed from the other language's marks.
  */
-function parseNumber(raw: string | undefined): number | null {
+function parseNumber(raw: string | undefined, locale: ContentLocale): number | null {
   if (raw === undefined) return null;
   let s = raw.replace(/\s+/g, '').replace(/%$/, '');
   const negative = s.startsWith('-');
   if (negative) s = s.slice(1);
-  let text: string | null = null;
-  const lastComma = s.lastIndexOf(',');
-  const lastDot = s.lastIndexOf('.');
-  if (lastComma >= 0 && lastDot >= 0) {
-    const [thousands, decimal] = lastDot > lastComma ? [',', '.'] : ['.', ','];
-    const at = Math.max(lastComma, lastDot);
-    const int = s.slice(0, at);
-    const frac = s.slice(at + 1);
-    if ((GROUPED(thousands).test(int) || /^\d{1,3}$/.test(int)) && /^\d+$/.test(frac) && !int.includes(decimal)) {
-      text = int.split(thousands).join('') + '.' + frac;
-    }
-  } else if (lastComma >= 0) {
-    const int = s.split(',')[0]!;
-    if (GROUPED(',').test(s) && !/^0+$/.test(int)) text = s.replace(/,/g, '');
-    else if (/^\d+,\d+$/.test(s)) text = s.replace(',', '.');
-  } else if (lastDot >= 0) {
-    if (/^\d+\.\d+$/.test(s)) text = s;
-    else if (/^\d{1,3}(?:\.\d{3}){2,}$/.test(s)) text = s.replace(/\./g, '');
-  } else if (/^\d+$/.test(s)) {
-    text = s;
-  }
-  if (text === null) return null;
-  const n = Number(text);
+  const { thousands, decimal } = SEPARATORS[locale];
+  const [int = '', frac, extra] = s.split(decimal);
+  if (extra !== undefined || (frac !== undefined && !/^\d+$/.test(frac))) return null;
+  const grouped = new RegExp('^[1-9]\\d{0,2}(?:\\' + thousands + '\\d{3})+$').test(int);
+  if (!grouped && !/^\d+$/.test(int)) return null;
+  const n = Number(int.split(thousands).join('') + (frac === undefined ? '' : '.' + frac));
   if (!Number.isFinite(n)) return null;
   return negative ? -n : n;
+}
+
+/** A column header that names a year, such as "2010" or "Năm 2010". */
+const YEAR = /(?<!\d)\d{4}(?!\d)/;
+/** The unit a column header gives in brackets, such as "Area (km2)", lower-cased. */
+const unitOf = (header: string): string | null => {
+  const found = [...header.matchAll(/[([]([^)\]]+)[)\]]/g)].pop()?.[1];
+  return found ? normalizeText(found).toLowerCase() : null;
+};
+
+/** Bars can only be compared when the columns are one series: all years, or all in the same unit. */
+function oneSeries(headers: string[]): boolean {
+  if (headers.every((h) => YEAR.test(h))) return true;
+  const first = unitOf(headers[0] ?? '');
+  return first !== null && headers.every((h) => unitOf(h) === first);
 }
 
 /**
  * Lifts a small numeric table out of a lesson data table: the first row is the header, the first column is
  * the row label. Text columns, rows with a gap and a closing "Total" row are dropped. Null when fewer than two
- * columns and two rows are left.
+ * columns and two rows are left, when the columns are not one series (years, or one unit), or when a figure
+ * is negative (a bar cannot show it).
  */
-export function tableMaterial(dataTable: string[][], caption: string, sourceRef: string): LessonTable | null {
+export function tableMaterial(dataTable: string[][], caption: string, sourceRef: string, locale: ContentLocale): LessonTable | null {
   const header = dataTable[0];
   const body = dataTable.slice(1);
   if (!header || body.length === 0) return null;
   const kept: number[] = [];
   for (let c = 1; c < header.length; c += 1) {
-    const parsed = body.filter((row) => parseNumber(row[c]) !== null).length;
+    const parsed = body.filter((row) => parseNumber(row[c], locale) !== null).length;
     if (parsed * 2 > body.length) kept.push(c);
   }
+  if (!oneSeries(kept.map((c) => header[c] ?? ''))) return null;
   let rows = body
-    .map((row) => ({ label: (row[0] ?? '').trim(), values: kept.map((c) => parseNumber(row[c])) }))
+    .map((row) => ({ label: (row[0] ?? '').trim(), values: kept.map((c) => parseNumber(row[c], locale)) }))
     .filter((row): row is { label: string; values: number[] } => row.values.every((v) => v !== null));
+  if (rows.some((row) => row.values.some((v) => v < 0))) return null;
   const last = rows[rows.length - 1];
   if (last && rows.length > 2) {
     const above = rows.slice(0, -1);

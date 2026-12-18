@@ -85,7 +85,7 @@ export async function runGenerate(context: JobContext): Promise<void> {
       });
       const { ruleBundle } = generated;
       /** The model never writes Q1's chart table; the worker lifts it from the lesson's own data table. */
-      const draft = slot === 'Q1' ? withQ1Table(generated.draft, units) : generated.draft;
+      const draft = slot === 'Q1' ? withQ1Table(generated.draft, units, locale) : generated.draft;
       await context.checkpoint();
       const saved = await saveDraft(db, lesson, { ...draft, slot }, ruleBundle as Omit<RuleBundle, 'ruleBundleId'>, 'generator');
       await beginTranslation(context, slot, saved.draftId);

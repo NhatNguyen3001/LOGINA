@@ -248,9 +248,9 @@ describe('lesson material', () => {
     const q1 = loadFixture('q1-v4', 'en') as DraftFixture;
     const { units } = loadFixture('source', 'en') as unknown as { units: UnitDoc[] };
     const withJunk = { ...q1, taskBody: { ...q1.taskBody, junk: 1 }, dependencyManifest: { ...q1.dependencyManifest, sourceUnitIds: ['table 8.1'] } };
-    expect(Object.keys(withQ1Table(withJunk, units).taskBody!)).toEqual(['material']);
+    expect(Object.keys(withQ1Table(withJunk, units, 'en').taskBody!)).toEqual(['material']);
     const noTable = { ...withJunk, dependencyManifest: { ...q1.dependencyManifest, sourceUnitIds: [] } };
-    expect(withQ1Table(noTable, units).taskBody).toBeUndefined();
+    expect(withQ1Table(noTable, units, 'en').taskBody).toBeUndefined();
   });
 
   it('a body with no material fields gets no material check', () => {
@@ -490,7 +490,7 @@ describe('live GENERATE and RERUN', () => {
     it('is filled from the first listed unit that gives a table', async () => {
       const text = 'Farming 49.5 29.1 Industry 21.0 33.1';
       const draft = await run({ 'p1-2': unit('Words only 49.5'), 't1-2': unit(text, [['a', 'b'], ['x', 'y']], 'Bad'), 't1-1': unit(text, table) }, ['p1-2', 't1-2', 't1-1']);
-      expect(draft.taskBody.material.table).toEqual(tableMaterial(table, 'Table 8.1', 'Table 8.1'));
+      expect(draft.taskBody.material.table).toEqual(tableMaterial(table, 'Table 8.1', 'Table 8.1', 'en'));
     });
 
     it('gets no material when no listed unit has a usable table', async () => {
