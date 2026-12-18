@@ -28,8 +28,16 @@ test('a judge goes from the entry page through consent, five tasks and results',
 
   await expect(page).toHaveURL(/results/);
   await expect(page.getByRole('cell', { name: 'Q5', exact: true })).toBeVisible();
+  await expect(page.getByText(/\d of 5/)).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'What happened' })).toBeVisible();
+  await expect(page.getByText(/^Keep$|^Revise$/)).toHaveCount(0);
   await expect(page.getByText('PARTICIPANT CODE')).toHaveCount(0);
   await expectAccessible(page, 'S8');
+  await expectNoSideScroll(page);
+  await page.getByRole('link', { name: /^See why Q1/ }).click();
+  await expect(page).toHaveURL(/results\/Q1/);
+  await expect(page.getByRole('heading', { name: 'Why' })).toBeVisible();
+  await expectAccessible(page, 'S9');
   expect(leaks).toEqual([]);
 });
 

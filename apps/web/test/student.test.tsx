@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TaskRunner } from '@/features/student/TaskRunner';
 import { Q2Editor, Q3Editor, Q4Editor, Q5Editor, describeChange, isComplete, missingKey } from '@/features/student/editors';
 import { createTrace } from '@/features/student/use-task-trace';
-import { ResultSet } from '@/features/student/ResultSet';
+import { ResultDetail, ResultSet } from '@/features/student/ResultSet';
 import * as api from '@/lib/api';
 import { renderWithI18n } from './utils';
 
@@ -544,45 +544,128 @@ describe('answer trace', () => {
 });
 
 describe('results', () => {
-  const row = (slot: string, changed: boolean) => ({
+  const verdict = (right: boolean, reasonKey: string) => ({ right, reasonKey });
+  const rows = {
+    RIGHT_RIGHT: [verdict(true, 'q1.full'), verdict(true, 'q1.full')],
+    WRONG_RIGHT: [verdict(false, 'q1.partial'), verdict(true, 'q1.full')],
+    RIGHT_WRONG: [verdict(true, 'q1.full'), verdict(false, 'q1.partial')],
+    WRONG_WRONG: [verdict(false, 'q1.partial'), verdict(false, 'q1.partial')],
+  } as const;
+  const row = (slot: string, outcome: keyof typeof rows) => ({
     slot,
-    choice: changed ? 'REVISE' : 'KEEP',
-    initial: { label: 'B', text: 'x' },
-    challengeMessage: 'm',
-    final: { label: changed ? 'A' : 'B', text: 'y' },
-    confidenceBefore: 7,
+    choice: 'KEEP',
+    outcome,
+    initialVerdict: rows[outcome][0],
+    finalVerdict: rows[outcome][1],
+    initial: { label: 'B', text: 'first text' },
+    challengeMessage: 'Does your evidence show both parts?',
+    final: { label: 'A', text: 'final text' },
+    confidenceBefore: 6,
     confidenceAfter: 8,
-    explanations: [],
+    explanations: [{ optionId: 'o1', relationLabel: 'Partly', text: 'It backs one part.' }],
+  });
+  const five = [row('Q1', 'WRONG_RIGHT'), row('Q2', 'RIGHT_RIGHT'), row('Q3', 'RIGHT_WRONG'), row('Q4', 'WRONG_WRONG'), row('Q5', 'RIGHT_RIGHT')];
+
+  it('says how many were right at the end and how many thinking again fixed', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue(five as never);
+    await render(<ResultSet />);
+    expect(await screen.findByText('3 of 5')).toBeInTheDocument();
+    expect(screen.getByText('right at the end.')).toBeInTheDocument();
+    expect(screen.getByText('On 1 task, thinking again took you from wrong to right.')).toBeInTheDocument();
   });
 
-  it('S8 shows Keep and Revise in the same neutral style with no score and no participant code', async () => {
-    vi.mocked(api.getFeedback).mockResolvedValue([row('Q1', true), row('Q2', false)] as never);
+  it('hides the wrong-to-right sentence when no task went that way, and counts plurals', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue([row('Q1', 'RIGHT_RIGHT'), row('Q2', 'RIGHT_RIGHT'), row('Q3', 'RIGHT_RIGHT')] as never);
     await render(<ResultSet />);
-    const keep = await screen.findByText('Keep');
-    expect(keep.className).toBe(screen.getByText('Revise').className);
-    expect(screen.queryByText('P-7K2M')).toBeNull();
-    expect(screen.getByText(/does not grade you/)).toBeInTheDocument();
+    expect(await screen.findByText('3 of 5')).toBeInTheDocument();
+    expect(screen.queryByText(/thinking again took you/)).toBeNull();
   });
 
-  it('the results table has no count line, centres each row and puts View details at the end', async () => {
-    vi.mocked(api.getFeedback).mockResolvedValue([row('Q1', true), row('Q2', false)] as never);
+  it('pluralises the wrong-to-right sentence', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue([row('Q1', 'WRONG_RIGHT'), row('Q2', 'WRONG_RIGHT')] as never);
     await render(<ResultSet />);
-    await screen.findByText('Keep');
-    expect(screen.queryByText(/you kept/)).toBeNull();
+    expect(await screen.findByText('On 2 tasks, thinking again took you from wrong to right.')).toBeInTheDocument();
+  });
+
+  it('names each outcome in plain words in its own row, with no Keep or Revise', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue(five as never);
+    await render(<ResultSet />);
+    await screen.findByText('3 of 5');
+    const table = within(screen.getByRole('table'));
+    expect(table.getAllByText('Was right and stayed right')).toHaveLength(2);
+    for (const words of ['Was wrong, then got it right', 'Was right, then got it wrong', 'Was wrong and stayed wrong']) expect(table.getByText(words)).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'What happened' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'How sure you were' })).toBeInTheDocument();
+    expect(table.getAllByText('6 → 8')).toHaveLength(5);
+    expect(screen.queryByText(/\bKeep\b/)).toBeNull();
+    expect(screen.queryByText(/\bRevise\b/)).toBeNull();
     expect(document.querySelector('table')).toHaveClass('results-table');
-    expect(screen.getAllByRole('link', { name: 'View details' })[0]!.closest('td')).toHaveClass('text-right');
   });
 
-  it('S8 shows no code line after declining', async () => {
-    vi.mocked(api.getFeedback).mockResolvedValue([row('Q1', false)] as never);
+  it('gives each See why link a name with the task and the outcome', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue(five as never);
     await render(<ResultSet />);
-    await screen.findByText('Keep');
+    expect(await screen.findByRole('link', { name: 'See why Q1, Was wrong, then got it right' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See why Q3, Was right, then got it wrong' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /^See why/ })[0]!.closest('td')).toHaveClass('text-right');
+  });
+
+  it('gives the five-segment bar a text alternative naming each task and outcome', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue(five as never);
+    await render(<ResultSet />);
+    const bar = await screen.findByRole('img', { name: /Q1/ });
+    expect(bar).toHaveAccessibleName('Q1: Was wrong, then got it right; Q2: Was right and stayed right; Q3: Was right, then got it wrong; Q4: Was wrong and stayed wrong; Q5: Was right and stayed right');
+    expect(bar.children).toHaveLength(5);
+  });
+
+  it('copes with a task that has no answer yet', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue([row('Q1', 'RIGHT_RIGHT')] as never);
+    await render(<ResultSet />);
+    expect(await screen.findByText('1 of 5')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /Q2: not answered/ })).toBeInTheDocument();
+  });
+
+  it('shows the new disclaimer and no confidence flag or code', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue(five as never);
+    await render(<ResultSet />);
+    expect(await screen.findByText('This page shows what you answered before and after thinking again. It gives no marks and does not rank you.')).toBeInTheDocument();
+    expect(screen.queryByText(/needs help/)).toBeNull();
     expect(screen.queryByText('PARTICIPANT CODE')).toBeNull();
   });
 
   it('results stay locked until all five are done', async () => {
     vi.mocked(api.getFeedback).mockRejectedValue(new api.ApiError(409, 'ATTEMPT_INCOMPLETE'));
     await render(<ResultSet />);
+    expect(await screen.findByText('Finish every task first.')).toBeInTheDocument();
+  });
+
+  it('the detail page names the outcome beside the title and gives a Why with two lines', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue(five as never);
+    await render(<ResultDetail />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Q1 Statement' })).toBeInTheDocument();
+    expect(screen.getByText('Was wrong, then got it right')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Why' })).toBeInTheDocument();
+    expect(screen.getByText('Your first answer was not right yet.')).toBeInTheDocument();
+    expect(screen.getByText('The evidence only backs up part of the statement.')).toBeInTheDocument();
+    expect(screen.getByText('Your final answer is right.')).toBeInTheDocument();
+    expect(screen.getByText('The evidence backs up the whole statement.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'More about the choices' })).toBeInTheDocument();
+    expect(screen.getByText('It backs one part.')).toBeInTheDocument();
+    expect(screen.queryByText('Feedback for you')).toBeNull();
+    expect(screen.getByText('Does your evidence show both parts?')).toBeInTheDocument();
+  });
+
+  it('the detail page shows one line when both answers have the same reason', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue([row('Q1', 'RIGHT_RIGHT')] as never);
+    await render(<ResultDetail />);
+    expect(await screen.findByText('Your first and final answers were both right.')).toBeInTheDocument();
+    expect(screen.getAllByText('The evidence backs up the whole statement.')).toHaveLength(1);
+    expect(screen.queryByText('Your first answer was right.')).toBeNull();
+  });
+
+  it('the detail page says plainly when the task is not found or fails', async () => {
+    vi.mocked(api.getFeedback).mockRejectedValue(new api.ApiError(409, 'ATTEMPT_INCOMPLETE'));
+    await render(<ResultDetail />);
     expect(await screen.findByText('Finish every task first.')).toBeInTheDocument();
   });
 });
