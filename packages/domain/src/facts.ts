@@ -14,6 +14,7 @@ export interface ServerBody {
   keywordPartitions?: Record<string, string[]>;
   supportedReasons?: string[];
   slotFits?: Record<string, string[]>;
+  acceptedOrders?: string[][];
 }
 
 export function buildLockFacts(artifact: Artifact, labels: Q1Labels, { keywordPartitions = {}, supportedReasons = [], slotFits = {} }: ServerBody = {}): LockFacts {
