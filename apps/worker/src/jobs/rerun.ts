@@ -65,6 +65,7 @@ export async function runRerun(context: JobContext): Promise<void> {
   const locale = lesson.contentLocale as 'en' | 'vi';
   const lessonId = lesson.id as string;
 
+  let unitTexts: string[] | undefined;
   for (const draftId of job.targetIds as string[]) {
     const draftRef = db.doc(`lessons/${lessonId}/taskDrafts/${draftId}`);
 
@@ -91,8 +92,11 @@ export async function runRerun(context: JobContext): Promise<void> {
     }
 
     const saved = { draftId, bundleHash: (bundleDoc as unknown as { hash: string }).hash, ruleBundleId: (draft as unknown as DocumentData).ruleBundleId as string };
-    /** A live lesson's material is judged against its approved texts; NEW_FACTS stays off here, as before. */
-    const unitTexts = mode === 'LIVE' ? (await db.collection(`lessons/${lessonId}/sourceUnits`).get()).docs.map((d) => d.data().text as string) : [];
+    /** The material is judged against the approved texts on every path that gets here; NEW_FACTS stays off, as before. */
+    unitTexts ??= (await db.collection(`lessons/${lessonId}/sourceUnits`).get()).docs.flatMap((d) => {
+      const text: unknown = d.data().text;
+      return typeof text === 'string' && text !== '' ? [text] : [];
+    });
     const checks = deterministicChecks(draft, bundleDoc, [], unitTexts);
     const runLive = mode === 'LIVE' || config.liveAi;
     /** With no earlier report there are no checks to fall back on, so a failed recheck stays FAILED. */

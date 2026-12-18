@@ -519,7 +519,7 @@ describe('live GENERATE and RERUN', () => {
     const q2 = loadFixture('q2', 'en') as DraftFixture;
     const q2Bundle = loadFixture('rule-bundles/q2', 'en');
     const lines = (q2.taskBody!.cards as { sourceLine: string }[]).map((c) => c.sourceLine);
-    const rerunReport = async (draft: DraftFixture, slot: 'Q1' | 'Q2') => {
+    const rerunReport = async (draft: DraftFixture, slot: 'Q1' | 'Q2', rerun: { config?: Partial<ReturnType<typeof testWorkerConfig>>; extraUnit?: boolean } = {}) => {
       const { lessonId, jobId } = await setupGenerate();
       await live.db.doc(`jobs/${jobId}`).update({ targetIds: [slot] });
       await live.db.doc(`lessons/${lessonId}/sourceUnits/p9-9`).set({ text: lines.join(' ') });
@@ -529,7 +529,8 @@ describe('live GENERATE and RERUN', () => {
       const rerunId = `${jobId}_m`;
       jobs.push(rerunId);
       await live.db.doc(`jobs/${rerunId}`).set({ schoolId, lessonId, type: 'RERUN', status: 'QUEUED', steps: [], targetIds: [draftId] });
-      await worker(stubGenai({ xreason: { gates: gates('PASS') }, translator: translated(), translationCheck: { findings: [] } })).runJob(rerunId);
+      if (rerun.extraUnit) await live.db.doc(`lessons/${lessonId}/sourceUnits/no-text`).set({ unitType: 'FACT' });
+      await worker(stubGenai({ xreason: { gates: gates('PASS') }, translator: translated(), translationCheck: { findings: [] } }), rerun.config ? { config: testWorkerConfig(rerun.config) } : {}).runJob(rerunId);
       const after = (await live.db.doc(`lessons/${lessonId}/taskDrafts/${draftId}`).get()).data()!;
       return (await live.db.doc(`lessons/${lessonId}/validationReports/${after.latestValidationReportId}`).get()).data()!.deterministic as { checkId: string; status: string; affectedIds: string[] }[];
     };
@@ -539,6 +540,18 @@ describe('live GENERATE and RERUN', () => {
       (bad.taskBody!.cards as { sourceLine: string }[])[0]!.sourceLine = 'A sentence the lesson never says.';
       const checks = await rerunReport(bad, 'Q2');
       expect(checks.find((c) => c.checkId === 'LESSON_MATERIAL')).toMatchObject({ status: 'FAIL', affectedIds: expect.arrayContaining(['Q2_LINE_NOT_IN_SOURCE']) });
+    });
+
+    it('a made-up Q2 line still fails when the rerun is not on the live path (LIVE_DISABLED)', async () => {
+      const bad = structuredClone(q2);
+      (bad.taskBody!.cards as { sourceLine: string }[])[0]!.sourceLine = 'A sentence the lesson never says.';
+      const checks = await rerunReport(bad, 'Q2', { config: { seededAi: true } });
+      expect(checks.find((c) => c.checkId === 'LESSON_MATERIAL')).toMatchObject({ status: 'FAIL', affectedIds: expect.arrayContaining(['Q2_LINE_NOT_IN_SOURCE']) });
+    });
+
+    it('a unit with no text does not break a recheck', async () => {
+      const checks = await rerunReport(q2, 'Q2', { extraUnit: true });
+      expect(checks.find((c) => c.checkId === 'LESSON_MATERIAL')).toMatchObject({ status: 'PASS' });
     });
 
     it('a good Q2 passes on a recheck', async () => {
