@@ -21,6 +21,7 @@
     "study:smoke": "tsx tools/study/smoke.ts",
     "dev:stack": "tsx tools/dev-stack.ts",
     "dev:study": "tsx tools/study/dev-api.ts",
+    "study:import": "tsx tools/study/import.ts",
     "e2e": "pnpm --filter @logina/web e2e"
   },
   "devDependencies": {
