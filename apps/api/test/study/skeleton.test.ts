@@ -85,6 +85,7 @@ function study(overrides: Partial<StudyAppDeps> = {}) {
     identityDb: {} as Firestore,
     verifyToken: async () => anonymous(),
     signUrl: async (objectName) => `fake-signed://${objectName}`,
+    cipher: { encrypt: async () => ({ ciphertext: '', keyVersion: '' }), decrypt: async () => '' },
     rng: cryptoRng,
     now: () => new Date(),
     log: () => {},

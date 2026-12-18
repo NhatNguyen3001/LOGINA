@@ -6,6 +6,7 @@ import { createApp } from './app.js';
 import { loadConfig } from './config.js';
 import { cloudTasksEnqueue } from './jobs/enqueue.js';
 import { createStudyApp } from './study/app.js';
+import { kmsCodeCipher } from './study/code-cipher.js';
 import { loadStudyEnv } from './study/config.js';
 import { cryptoRng } from './study/rng.js';
 
@@ -51,6 +52,7 @@ function studyApp(env: Env): ServerApp {
     verifyToken: (idToken, checkRevoked) => auth.verifyIdToken(idToken, checkRevoked),
     signUrl: async (objectName, ttlSeconds) =>
       (await bucket.file(objectName).getSignedUrl({ version: 'v4', action: 'read', expires: Date.now() + ttlSeconds * 1000 }))[0],
+    cipher: kmsCodeCipher(studyEnv.STUDY_CODE_KMS_KEY),
     rng: cryptoRng,
     now: () => new Date(),
     log: (entry) => console.log(JSON.stringify(entry)),

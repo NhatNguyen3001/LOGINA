@@ -6,6 +6,7 @@ import { applicationDefault, initializeApp } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { createStudyApp } from '../../apps/api/src/study/app.js';
+import { kmsCodeCipher } from '../../apps/api/src/study/code-cipher.js';
 import { loadStudyEnv } from '../../apps/api/src/study/config.js';
 import { cryptoRng } from '../../apps/api/src/study/rng.js';
 
@@ -40,6 +41,7 @@ const api = createStudyApp({
   // A developer account can neither check revocation nor sign URLs; staging checks the real calls.
   verifyToken: (idToken) => auth.verifyIdToken(idToken, false),
   signUrl: async (objectName) => `http://localhost:${PORT}/__dev/assets/${encodeURIComponent(objectName)}`,
+  cipher: kmsCodeCipher(env.STUDY_CODE_KMS_KEY),
   rng: cryptoRng,
   now: () => new Date(),
   log: (entry) => console.log(JSON.stringify(entry)),
