@@ -292,6 +292,26 @@ describe('submit', () => {
   });
 });
 
+describe('Q5 is graded in the language the student reads', () => {
+  it('a Vietnamese student on the sample lesson is right with the Vietnamese keywords', async () => {
+    const attemptId = await freshAttempt();
+    const vi = { slot: 'Q5', answers: [{ starterId: 's1', text: 'thiếu kĩ năng và tay nghề' }, { starterId: 's2', text: 'thu nhập cao hơn' }, { starterId: 's3', text: 'điều kiện sống' }] };
+    const rows = await inVietnamese(async () => {
+      const { answers, evidence } = await q1Options(attemptId);
+      await lock(attemptId, q1(answers[0]!, evidence[0]!));
+      await submit(attemptId, 'KEEP', q1(answers[0]!, evidence[0]!));
+      for (const slot of ['Q2', 'Q3', 'Q4']) {
+        await lock(attemptId, artifacts[slot]!, slot);
+        await submit(attemptId, 'KEEP', artifacts[slot]!, slot);
+      }
+      await lock(attemptId, vi, 'Q5');
+      await submit(attemptId, 'KEEP', vi, 'Q5');
+      return (await (await a.get(`/attempts/${attemptId}/feedback`)).json()) as StudentFeedbackDTO[];
+    });
+    expect(rows.find((row) => row.slot === 'Q5')).toMatchObject({ initialVerdict: { right: true }, finalVerdict: { right: true } });
+  });
+});
+
 describe('prompts for Q2 to Q5', () => {
   it.each(['Q2', 'Q3', 'Q4', 'Q5'])('%s lock delivers one prompt', async (slot) => {
     const attemptId = await freshAttempt();

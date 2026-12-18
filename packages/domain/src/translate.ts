@@ -88,3 +88,8 @@ export function dropLostPhrases(body: unknown, pairs: TextPair[]): TextPair[] {
   }
   return pairs.filter((pair) => !lost.has(pair.from));
 }
+
+/** The sample lesson's Q5 word lists in one language, so a student reading that language is graded in it. */
+export function sampleKeywords(locale: Locale): Record<string, string[]> {
+  return ((loadFixture('q5', locale) as DraftFixture).taskBody?.keywordPartitions ?? {}) as Record<string, string[]>;
+}

@@ -2,7 +2,7 @@ import { FieldValue, type DocumentData, type Firestore } from 'firebase-admin/fi
 import { Hono } from 'hono';
 import { ApproveReq, ApproveResultDTO, DispositionReq, JobDTO, TaskApprovalDTO, TranslationEditReq } from '@logina/contracts';
 import { AppError, auditRepo, decodeNested, encodeNested, lessonsRepo, newId, previewViewsRepo, writeOnce } from '@logina/db';
-import { assignRuntimeIds, checkApproval, type QualityGate, shuffleAvoiding, shuffleForRelease } from '@logina/domain';
+import { assignRuntimeIds, checkApproval, type QualityGate, sampleKeywords, shuffleAvoiding, shuffleForRelease } from '@logina/domain';
 import type { AppDeps, AppEnv } from '../context.js';
 import { requireBaseVersion } from '../middleware/base-version.js';
 import { withIdempotency } from '../middleware/idempotency.js';
@@ -239,13 +239,17 @@ export function approvalRoutes({ db, enqueue }: AppDeps): Hono<AppEnv> {
       const releaseId = `rel_${draftId}`;
       const releaseLabel = `r${draft.draftVersion as number}`;
       const built = await buildRelease(db, lessonId, draftId, draft, report, releaseId);
+      /** A student is graded in the language they read: an upload adds its translated word lists, the sample its own other-language ones. */
+      const otherLocale = lesson.contentLocale === 'vi' ? 'en' : 'vi';
       const content = uploaded && translation
         ? {
             ...built,
             translations: { [translation.locale as string]: translation.texts },
             ...(draft.taskBody ? { serverBody: encodeNested(mergeKeywords(draft.taskBody as DocumentData, translation.keywords as Record<string, string[]>)) } : {}),
           }
-        : built;
+        : lesson.aiMode === 'SEEDED' && draft.taskBody?.keywordPartitions
+          ? { ...built, serverBody: encodeNested(mergeKeywords(draft.taskBody as DocumentData, sampleKeywords(otherLocale))) }
+          : built;
       await db.runTransaction(async (tx) => {
         const live = (await tx.get(db.doc(`lessons/${lessonId}/taskDrafts/${draftId}`))).data();
         if (live?.status !== draft.status) throw new AppError('STALE_VERSION', 409, 'This task changed.');
