@@ -429,7 +429,7 @@
       "rightAtEnd": "Đúng ở bản cuối",
       "tipTitle": "{{student}}, {{slot}} {{task}}",
       "tipConfidence": "Mức tự tin ở bản cuối: {{n}} trên 10",
-      "mistakesNote": "Các học sinh dừng ở cùng một câu trả lời sai, nhóm đông nhất trước.",
+      "mistakesNote": "Các học sinh sai theo cùng một cách ở cùng một nhiệm vụ, nhóm đông nhất trước.",
       "noMistakes": "Chưa có lỗi chung nào.",
       "studentsWord_one": "học sinh",
       "studentsWord": "học sinh",

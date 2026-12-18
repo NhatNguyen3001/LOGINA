@@ -429,7 +429,7 @@
       "rightAtEnd": "Right at the end",
       "tipTitle": "{{student}}, {{slot}} {{task}}",
       "tipConfidence": "How sure at the end: {{n}} out of 10",
-      "mistakesNote": "Students who ended on the same wrong answer, largest group first.",
+      "mistakesNote": "Students who went wrong in the same way on the same task, largest group first.",
       "noMistakes": "No common mistakes yet.",
       "studentsWord_one": "student",
       "studentsWord": "students",

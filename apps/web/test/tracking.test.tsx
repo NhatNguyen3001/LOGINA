@@ -296,6 +296,7 @@ describe('Class results', () => {
     expect(top).toHaveTextContent('See all 4 mistakes');
     fireEvent.click(top);
     expect(screen.getByRole('tab', { name: /Common mistakes/ })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByText('Students who went wrong in the same way on the same task, largest group first.')).toBeInTheDocument();
     const group = screen.getByRole('heading', { name: 'The reason is not backed by the material.' }).closest('section')!;
     expect(within(group).getByRole('link', { name: 'Student 7' })).toHaveAttribute('href', '/t/attempts/att7/trace/Q3');
     expect(within(group).getByRole('link', { name: 'Student 9' })).toHaveAttribute('href', '/t/attempts/att9/trace/Q3');
