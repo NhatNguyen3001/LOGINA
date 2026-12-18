@@ -54,8 +54,8 @@ describe('deploy-dev.sh', () => {
     expect(script).toContain('LIVE_UPLOADS_PER_DAY=100');
   });
 
-  it('sets NO_SIGN_IN, RESEARCH_ENABLED, RESEARCH_SHEET_ID and PARTICIPANT_TYPE', () => {
-    for (const name of ['NO_SIGN_IN=true', 'RESEARCH_ENABLED=true', 'RESEARCH_SHEET_ID', 'PARTICIPANT_TYPE=judge']) expect(script).toContain(name);
+  it('sets NO_SIGN_IN, RESEARCH_ENABLED (off unless the deployer says otherwise), RESEARCH_SHEET_ID and PARTICIPANT_TYPE', () => {
+    for (const name of ['NO_SIGN_IN=true', 'RESEARCH_ENABLED=${RESEARCH_ENABLED:-false}', 'RESEARCH_SHEET_ID', 'PARTICIPANT_TYPE=judge']) expect(script).toContain(name);
   });
 
   it('sets EXPORT_QUEUE and every LIMIT value', () => {

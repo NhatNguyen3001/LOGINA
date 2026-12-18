@@ -50,12 +50,12 @@ describe('demo path', () => {
     expect(rows.empty).toBe(true);
   });
 
-  it('s01 holds no attempts, t14 holds the 8 finished ones', async () => {
+  it('s01 holds no attempts, t14 holds the 31 finished ones (the demo student and the sample class of 30)', async () => {
     expect((await h.live.db.collection('attempts').where('schoolId', '==', judge.workspace.schoolId).get()).empty).toBe(true);
     expect((await restore(judge, 't14')).status).toBe(200);
     const [assignment] = AssignmentListDTO.parse(await (await judge.get('/me/assignments')).json()).assignments;
     const tracking = ClassTrackingDTO.parse(await (await judge.get(`/assignments/${assignment!.assignmentId}/tracking`)).json());
-    expect(tracking.counts).toEqual({ started: 8, complete: 8 });
+    expect(tracking.counts).toEqual({ started: 31, complete: 31 });
   });
 
   it('two workspaces restoring one step share no job IDs', async () => {
