@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AttemptDTO, StudentChallengeDTO, StudentFeedbackDTO, StudentTaskDTO, SubmitResultDTO, findRestrictedKeys } from '@logina/contracts';
-import { loadFixture, outcomeOf, type DraftFixture } from '@logina/domain';
+import { decodeNested, encodeNested } from '@logina/db';
+import { loadFixture, outcomeOf, studentTexts, type DraftFixture } from '@logina/domain';
 import { harness, seedAssigned, type Client, type Harness } from './helpers.js';
 
 let h: Harness;
@@ -296,5 +297,129 @@ describe('prompts for Q2 to Q5', () => {
     const attemptId = await freshAttempt();
     const raw = await (await lock(attemptId, artifacts[slot]!, slot, randomUUID())).json();
     expect(StudentChallengeDTO.parse(raw).message.length).toBeGreaterThan(5);
+  });
+});
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type Loose = any;
+
+describe('lesson material with the tasks and "See why"', () => {
+  const SERVER_ONLY = ['acceptedOrders', 'supportedReasons', 'slotFits', 'keywordPartitions'];
+  const SLOTS = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'];
+  const raw = async (attemptId: string, slot: string) => (await a.get(`/attempts/${attemptId}/tasks/${slot}`)).json() as Promise<Loose>;
+
+  /** Every string the new fields carry, so a language check covers all of them. */
+  const materialTexts = (slot: string, body: Loose): string[] => {
+    if (slot === 'Q1') return [body.material.table.caption, ...body.material.table.columns, ...body.material.table.rows.map((r: Loose) => r.label)];
+    if (slot === 'Q2') return body.cards.flatMap((c: Loose) => [c.sourceLine, c.keyPhrase, c.ask]);
+    if (slot === 'Q3') return body.options.flatMap((o: Loose) => o.gains);
+    if (slot === 'Q4') return body.checks.flatMap((c: Loose) => [c.text, c.note]);
+    return body.facts.map((f: Loose) => f.text);
+  };
+
+  const known = new Set((['q1-v3', 'q1-v4', 'q2', 'q3', 'q4-v3', 'q4-v4', 'q5'] as const).flatMap((name) => studentTexts(loadFixture(name, 'vi') as DraftFixture)));
+
+  async function finished(): Promise<string> {
+    const attemptId = await freshAttempt();
+    const { answers, evidence } = await q1Options(attemptId);
+    await lock(attemptId, q1(answers[0]!, evidence[0]!));
+    await submit(attemptId, 'KEEP', q1(answers[0]!, evidence[0]!));
+    for (const slot of ['Q2', 'Q3', 'Q4', 'Q5']) {
+      await lock(attemptId, artifacts[slot]!, slot);
+      await submit(attemptId, 'KEEP', artifacts[slot]!, slot);
+    }
+    return attemptId;
+  }
+
+  it('the task routes carry the material and never a server-only key', async () => {
+    const attemptId = await freshAttempt();
+    const bodies: Loose = {};
+    for (const slot of SLOTS) {
+      const json = await raw(attemptId, slot);
+      StudentTaskDTO.parse(json);
+      for (const key of SERVER_ONLY) expect(JSON.stringify(json)).not.toContain(`"${key}"`);
+      expect(findRestrictedKeys(json, 'student')).toEqual([]);
+      bodies[slot] = json.taskBody;
+    }
+    expect(bodies.Q1.material.table.rows).toHaveLength(3);
+    expect(bodies.Q2.cards.every((c: Loose) => typeof c.sourceLine === 'string')).toBe(true);
+    expect(bodies.Q3.options.every((o: Loose) => o.gains.length >= 1)).toBe(true);
+    expect(bodies.Q4.checks).toHaveLength(6);
+    expect(bodies.Q5.facts).toHaveLength(6);
+  });
+
+  it('Q4 checks are shuffled once per release, so two reads agree', async () => {
+    const attemptId = await freshAttempt();
+    const first = (await raw(attemptId, 'Q4')).taskBody.checks.map((c: Loose) => c.checkId);
+    const second = (await raw(attemptId, 'Q4')).taskBody.checks.map((c: Loose) => c.checkId);
+    expect(second).toEqual(first);
+  });
+
+  it('feedback rows carry the same public body as the task route', async () => {
+    const attemptId = await finished();
+    const rows = (await (await a.get(`/attempts/${attemptId}/feedback`)).json()) as Loose[];
+    expect(rows).toHaveLength(5);
+    for (const row of rows) {
+      StudentFeedbackDTO.parse(row);
+      expect(row.taskBody).toEqual((await raw(attemptId, row.slot)).taskBody);
+      expect(row.taskBody).toBeDefined();
+      for (const key of SERVER_ONLY) expect(JSON.stringify(row)).not.toContain(`"${key}"`);
+    }
+    expect(findRestrictedKeys(rows, 'student')).toEqual([]);
+  });
+
+  it('in Vietnamese every new text is the Vietnamese wording and numbers and ids stay the same', async () => {
+    const attemptId = await freshAttempt();
+    for (const slot of SLOTS) {
+      const en = (await raw(attemptId, slot)).taskBody;
+      const vi = (await inVietnamese(() => raw(attemptId, slot))).taskBody;
+      const viTexts = materialTexts(slot, vi);
+      expect(viTexts.length).toBeGreaterThan(0);
+      for (const text of viTexts) expect(known.has(text), `${slot}: ${text}`).toBe(true);
+      expect(viTexts).not.toEqual(materialTexts(slot, en));
+    }
+    const q1en = (await raw(attemptId, 'Q1')).taskBody.material.table;
+    const q1vi = (await inVietnamese(() => raw(attemptId, 'Q1'))).taskBody.material.table;
+    expect(q1vi.rows.map((r: Loose) => r.values)).toEqual(q1en.rows.map((r: Loose) => r.values));
+    expect(known.has(q1vi.sourceRef)).toBe(true);
+    const q4en = (await raw(attemptId, 'Q4')).taskBody.checks;
+    const q4vi = (await inVietnamese(() => raw(attemptId, 'Q4'))).taskBody.checks;
+    expect(q4vi.map((c: Loose) => [c.checkId, c.inLesson])).toEqual(q4en.map((c: Loose) => [c.checkId, c.inLesson]));
+  });
+
+  it('a release written before the material existed still opens, with no body on Q1', async () => {
+    const attemptId = await finished();
+    const { releaseIds, lessonId } = (await h.live.db.doc(`attempts/${attemptId}`).get()).data()!;
+    const saved: Record<string, FirebaseFirestore.DocumentData> = {};
+    try {
+      for (const slot of SLOTS) {
+        const ref = h.live.db.doc(`lessons/${lessonId}/taskReleases/${releaseIds[slot]}`);
+        const release = (await ref.get()).data()!;
+        saved[slot] = release;
+        const content = decodeNested(release.publicContent);
+        if (slot === 'Q1') delete content.taskBody;
+        else {
+          for (const card of content.taskBody.cards ?? []) for (const key of ['sourceLine', 'keyPhrase', 'ask']) delete card[key];
+          for (const option of content.taskBody.options ?? []) delete option.gains;
+          delete content.taskBody.checks;
+          delete content.taskBody.facts;
+        }
+        await ref.update({ publicContent: encodeNested(content) });
+      }
+      for (const slot of SLOTS) {
+        const res = await a.get(`/attempts/${attemptId}/tasks/${slot}`);
+        expect(res.status).toBe(200);
+        const json = (await res.json()) as Loose;
+        if (slot === 'Q1') expect(json.taskBody).toBeUndefined();
+      }
+      const feedback = await a.get(`/attempts/${attemptId}/feedback`);
+      expect(feedback.status).toBe(200);
+      const rows = (await feedback.json()) as Loose[];
+      expect(rows.find((r) => r.slot === 'Q1')!.taskBody).toBeUndefined();
+    } finally {
+      for (const slot of SLOTS) {
+        if (saved[slot]) await h.live.db.doc(`lessons/${lessonId}/taskReleases/${releaseIds[slot]}`).set(saved[slot]);
+      }
+    }
   });
 });

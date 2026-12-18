@@ -24,7 +24,14 @@ function studentBody(releaseId: string, body: DocumentData): DocumentData | unde
     const tradeOffs = (visible.tradeOffs as DocumentData[]).map((tradeOff) => ({ ...tradeOff, reasons: shuffleForRelease(`${releaseId}:${tradeOff.tradeOffId as string}`, tradeOff.reasons as DocumentData[]) }));
     return { ...visible, tradeOffs };
   }
-  if (visible?.frame) return { ...visible, cards: shuffleForRelease(releaseId, visible.cards as DocumentData[]) };
+  if (visible?.frame) {
+    const checks = visible.checks as DocumentData[] | undefined;
+    return {
+      ...visible,
+      cards: shuffleForRelease(releaseId, visible.cards as DocumentData[]),
+      ...(checks ? { checks: shuffleForRelease(`${releaseId}:checks`, checks) } : {}),
+    };
+  }
   if (!visible?.cards) return visible;
   const cards = visible.cards as { cardId: string }[];
   const accepted = ((body.acceptedOrders ?? []) as (string[] | { order: string[] })[]).map((order) => (Array.isArray(order) ? order : order.order));

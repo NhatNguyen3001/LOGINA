@@ -70,7 +70,7 @@ export function studentRoutes({ db, enqueue, config }: AppDeps): Hono<AppEnv> {
       c,
       StudentTaskDTO,
       (slot === 'Q1'
-        ? { ...shared, answers: content.answerOptions, evidence: content.evidenceOptions.map((e: DocumentData) => ({ id: e.evidenceId, text: e.text })) }
+        ? { ...shared, answers: content.answerOptions, evidence: content.evidenceOptions.map((e: DocumentData) => ({ id: e.evidenceId, text: e.text })), ...(content.taskBody ? { taskBody: content.taskBody } : {}) }
         : { ...shared, taskBody: content.taskBody }) as never,
     );
   });
@@ -149,6 +149,7 @@ export function studentRoutes({ db, enqueue, config }: AppDeps): Hono<AppEnv> {
           confidenceBefore: tenPointConfidence(task.initialConfidence),
           confidenceAfter: tenPointConfidence(task.finalConfidence),
           explanations: release.feedbackContent,
+          ...((release.publicContent as DocumentData).taskBody ? { taskBody: (release.publicContent as DocumentData).taskBody } : {}),
         };
       }),
     );
