@@ -84,6 +84,12 @@ const loose = (s: string): string =>
     .toLowerCase()
     .replace(/^[\p{P}\s]+|[\p{P}\s]+$/gu, '');
 
+/** True when `phrase` sits inside `line`, compared the same loose way. */
+export const phraseInLine = (line: string, phrase: string): boolean => {
+  const wanted = loose(phrase);
+  return wanted !== '' && loose(line).includes(wanted);
+};
+
 const isObject = (value: unknown): value is Body => typeof value === 'object' && value !== null && !Array.isArray(value);
 
 function list(value: unknown): Body[] {
@@ -165,8 +171,7 @@ export function cleanMaterial(slot: Slot, body: unknown, unitTexts: string[]): {
         return rest;
       }
       if (typeof card.keyPhrase === 'string') {
-        const phrase = loose(card.keyPhrase);
-        if (phrase === '' || !line.includes(phrase)) {
+        if (!phraseInLine(card.sourceLine, card.keyPhrase)) {
           removed.add('Q2_PHRASE_NOT_IN_LINE');
           return withField(card, 'keyPhrase', undefined);
         }

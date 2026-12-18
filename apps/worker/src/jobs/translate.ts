@@ -1,6 +1,6 @@
 import type { Firestore } from 'firebase-admin/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
-import { studentTexts, type DraftFixture, type TextPair } from '@logina/domain';
+import { dropLostPhrases, studentTexts, type DraftFixture, type TextPair } from '@logina/domain';
 import { generateStructured } from '../ai/model.js';
 import { TranslationCheckOutput, TranslatorOutput, type TranslationFinding } from '../ai/schemas.js';
 import { JobFailure } from '../errors.js';
@@ -102,7 +102,8 @@ export async function translateTask(context: Pick<JobContext, 'deps' | 'lesson'>
       console.warn(JSON.stringify({ event: 'TRANSLATION_COUNT_MISMATCH', slot: draft.slot, expected: pending.length, received: translated.texts.length }));
       throw new JobFailure('AI_FAILED');
     }
-    const pairs = [...keep, ...pending.map((from, index) => ({ from, to: translated.texts[index]! }))];
+    /** A translated Q2 key phrase that is not inside its translated line would mark nothing, so it is left out. */
+    const pairs = dropLostPhrases(draft.taskBody, [...keep, ...pending.map((from, index) => ({ from, to: translated.texts[index]! }))]);
     const { findings } = await generateStructured(genai, config, {
       role: 'translationCheck',
       schema: TranslationCheckOutput,
