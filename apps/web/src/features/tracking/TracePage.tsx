@@ -4,10 +4,11 @@ import { Link, useParams } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackLink } from '@/components/logina/BackLink';
+import { Badge } from '@/components/ui/badge';
 import { LoadingSkeleton } from '@/components/logina/LoadingSkeleton';
 import { StatusTag } from '@/components/logina/StatusTag';
 import { TaskName } from '@/components/logina/TaskName';
-import { getTrace, getTracking } from '@/lib/api';
+import { getMyAssignments, getTrace, getTracking } from '@/lib/api';
 import { outcomeClass, outcomeIcon, outcomeLabelKey, reasonText } from '@/lib/outcome';
 import { asStudentSees, plainTeacherText } from '@/lib/prompt-name';
 import { qk } from '@/lib/query';
@@ -25,16 +26,9 @@ function Line({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-/** A choice as the teacher authored it: its letter, its authoring label, then its wording. */
+/** A choice as the mockup draws it: its letter, then its wording. */
 function Choice({ option }: { option: Option }) {
-  return option.letter ? (
-    <>
-      {option.letter} <span className="muted">{`(${option.authoringLabel})`}</span>
-      {` · ${option.text}`}
-    </>
-  ) : (
-    option.text
-  );
+  return <>{option.letter ? `${option.letter}. ${option.text}` : option.text}</>;
 }
 
 /** In the final box an unchanged choice only says so; a changed one shows its new wording. */
@@ -70,14 +64,18 @@ export function TracePage() {
   const { t, i18n } = useTranslation();
   const { id, slot } = useParams({ strict: false }) as { id: string; slot: Slot };
   const trace = useQuery({ queryKey: qk.trace(id, slot), queryFn: () => getTrace(id, slot) });
-  const assignmentId = trace.data?.assignmentId;
+  const loadedAssignmentId = trace.data?.assignmentId;
   /** The class results are usually cached already; they carry the number the teacher saw on the grid. */
-  const tracking = useQuery({ queryKey: qk.tracking(assignmentId ?? ''), queryFn: () => getTracking(assignmentId ?? ''), enabled: Boolean(assignmentId) });
+  const tracking = useQuery({ queryKey: qk.tracking(loadedAssignmentId ?? ''), queryFn: () => getTracking(loadedAssignmentId ?? ''), enabled: Boolean(loadedAssignmentId) });
+  const assignments = useQuery({ queryKey: qk.myAssignments(), queryFn: getMyAssignments });
   if (!trace.data) return trace.isError ? <p className="muted">{t('errors.NOT_FOUND')}</p> : <LoadingSkeleton />;
 
-  const { participantCode, isSimulated, releaseLabel, slotChips, questionStem, before, challenge, after, initialVerdict, finalVerdict } = trace.data;
-  const displayNumber = tracking.data?.participants.find((p) => p.attemptId === id)?.displayNumber;
-  const person = displayNumber === undefined ? (participantCode ?? t('teacher.t14.notInResearch')) : t('teacher.t14.student', { n: displayNumber });
+  const { assignmentId, participantCode, isSimulated, releaseLabel, slotChips, questionStem, before, challenge, after, initialVerdict, finalVerdict } = trace.data;
+  const participant = tracking.data?.participants.find((p) => p.attemptId === id);
+  const lesson = assignments.data?.assignments.find((item) => item.assignmentId === assignmentId)?.lessonTitle;
+  /** While the class results load there is no number yet: say only "Student", never a code that then flips. */
+  const named = participant ? t('teacher.t14.student', { n: participant.displayNumber }) : (participantCode ?? t('teacher.t14.studentCol'));
+  const person = tracking.isPending ? t('teacher.t14.studentCol') : named;
   const answerLabel = t(before.evidence ? 'student.think.statement' : 'student.think.answer');
   const time = (value: string) => new Date(value).toLocaleTimeString(i18n.language, { hour: 'numeric', minute: '2-digit' });
   const finalRight = finalVerdict.right;
@@ -88,23 +86,24 @@ export function TracePage() {
       <nav className="crumbs">
         <Link to="/t/lessons">{t('common.lessonSets')}</Link>
         <span>/</span>
-        <Link to="/t/assignments/$id" params={{ id: assignmentId ?? '' }}>{t('teacher.t14.title')}</Link>
+        <Link to="/t/assignments/$id" params={{ id: assignmentId }}>{t('teacher.t14.title')}</Link>
         <span>/</span>
         <span>{person}</span>
       </nav>
-      <BackLink to="/t/assignments/$id" params={{ id: assignmentId ?? '' }} label={t('teacher.t14.backToTracking')} />
+      <BackLink to="/t/assignments/$id" params={{ id: assignmentId }} label={t('teacher.t14.backToTracking')} />
       <div className="track-head">
         <div className="row">
           <h1 className="h1 num">{person}</h1>
           {isSimulated ? <StatusTag kind="neutral">{t('teacher.t14.simulated')}</StatusTag> : null}
         </div>
+        {lesson ? <p className="s15 m">{lesson}</p> : null}
         <p className="s13 muted">{t('teacher.t15.release', { slot, release: releaseLabel })}</p>
       </div>
       <div className="os-steps" role="group" aria-label={t('teacher.t15.tasks')}>
         {slotChips.map((chip) => {
           if (!chip.outcome) {
             return (
-              <span key={chip.slot} className="os-step os-idle" aria-disabled="true">
+              <span key={chip.slot} className="os-step os-idle">
                 <b className="os-step-top">
                   <span className="cr-sq cr-none" aria-hidden="true" />
                   {chip.slot}
@@ -137,6 +136,7 @@ export function TracePage() {
       <section className="dash-card">
         <div className="dash-head">
           <h2 className="b"><TaskName slot={slot} /></h2>
+          {participant?.flag ? <Badge kind={participant.flag === 'CONFIDENT_NEEDS_HELP' ? 'review' : 'info'}>{t(`flag.${participant.flag}`)}</Badge> : null}
         </div>
         <p className="s15 m">{questionStem}</p>
         <div className="os-three">

@@ -33,7 +33,6 @@ button,input,textarea,select{font:inherit;color:inherit}
 
 .chip{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border-radius:999px;border:1px solid var(--line-strong);background:var(--surface);font-size:13px;font-weight:500}
 .chip.on,.chip[data-state="active"]{border-color:var(--accent);background:var(--accent-bg);color:var(--accent-ink);font-weight:600}
-.chip.idle{border-color:var(--line);color:var(--ink-3);cursor:default}
 .radio{width:16px;height:16px;border-radius:50%;border:1.5px solid var(--line-strong);flex:none;display:inline-grid;place-items:center;background:var(--surface)}
 .radio.on{border-color:var(--accent)}
 .radio.on::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--accent)}
@@ -205,7 +204,7 @@ table.t tr:last-child td{border-bottom:0}
 .radio.on::after{width:9px;height:9px}
 .lnk{transition:color .15s}
 .chip,.pick,.tk,.nav{cursor:pointer;transition:background-color .15s,border-color .15s,box-shadow .15s}
-.chip:not(.on):not(.idle):hover{border-color:var(--control);background:var(--subtle)}
+.chip:not(.on):hover{border-color:var(--control);background:var(--subtle)}
 .pick:not(.on):hover{border-color:var(--control);background:var(--subtle)}
 .tk:not(.on):hover,.nav:not(.on):hover{background:var(--subtle)}
 .nav.on:hover{background:color-mix(in srgb,var(--accent-bg) 88%,var(--accent))}

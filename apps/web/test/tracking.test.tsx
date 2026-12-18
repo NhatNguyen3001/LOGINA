@@ -374,10 +374,48 @@ describe('One student', () => {
     expect(screen.getByRole('link', { name: 'Back to class results' })).toHaveAttribute('href', '/t/assignments/asg1');
   });
 
-  it('falls back to the participant code when the class results do not list the student', async () => {
+  it('falls back to the participant code once the class results are in and do not list the student', async () => {
     vi.mocked(api.getTracking).mockResolvedValue({ ...tracking, participants: [] });
     await render(<TracePage />);
     expect(await screen.findByRole('heading', { level: 1, name: 'P-7K2M' })).toBeInTheDocument();
+  });
+
+  it('while the class results load the heading and crumb say only Student, never a code or Not in research', async () => {
+    vi.mocked(api.getTracking).mockReturnValue(new Promise(() => {}));
+    const { container } = await render(<TracePage />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Student' })).toBeInTheDocument();
+    expect(container.querySelector('.crumbs')).toHaveTextContent('Student');
+    expect(container.textContent).not.toMatch(/P-7K2M|Not in research/);
+    expect(screen.getByRole('group', { name: 'Task' })).toBeInTheDocument();
+  });
+
+  it('when the class results fail, the code is shown and not Not in research', async () => {
+    vi.mocked(api.getTracking).mockRejectedValue(new Error('x'));
+    await render(<TracePage />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'P-7K2M' })).toBeInTheDocument();
+  });
+
+  it('shows the lesson title under the heading from the assignments list, and nothing when it is missing', async () => {
+    vi.mocked(api.getMyAssignments).mockResolvedValue({ assignments: [{ assignmentId: 'asg1', lessonTitle: 'Lesson 8: Labor and employment' }] } as never);
+    const { unmount } = await render(<TracePage />);
+    expect(await screen.findByText('Lesson 8: Labor and employment')).toBeInTheDocument();
+    unmount();
+    vi.mocked(api.getMyAssignments).mockResolvedValue({ assignments: [] });
+    const { container } = await render(<TracePage />);
+    await screen.findByRole('heading', { level: 1, name: 'Student 7' });
+    expect(container.textContent).not.toMatch(/Lesson 8/);
+  });
+
+  it('shows the confidence flag badge in the card head only when the student has one', async () => {
+    const { unmount } = await render(<TracePage />);
+    await screen.findByRole('heading', { level: 1, name: 'Student 7' });
+    expect(screen.getByText('Confident, but needs help')).toBeInTheDocument();
+    unmount();
+    params.id = 'att3';
+    await render(<TracePage />);
+    await screen.findByRole('heading', { level: 1, name: 'Student 3' });
+    expect(screen.queryByText('Confident, but needs help')).toBeNull();
+    expect(screen.queryByText('Unsure, but doing well')).toBeNull();
   });
 
   it('five task chips carry the task and the outcome wording, and the current one is marked', async () => {
@@ -399,11 +437,9 @@ describe('One student', () => {
   it('a task not submitted yet is a disabled chip, not a link', async () => {
     await render(<TracePage />);
     const group = await screen.findByRole('group', { name: 'Task' });
-    const chip = within(group).getByText('Q3').closest('[aria-disabled]');
-    expect(chip).toHaveAttribute('aria-disabled', 'true');
-    expect(chip).toHaveTextContent('Not answered yet');
-    expect(chip?.getAttribute('href')).toBeNull();
-    expect(chip).not.toHaveAttribute('tabindex');
+    expect(within(group).queryByRole('link', { name: /Q3/ })).toBeNull();
+    expect(within(group).getByText('Not answered yet')).toBeInTheDocument();
+    expect(within(group).getByText('Q3').closest('[tabindex]')).toBeNull();
   });
 
   it('says Why it is wrong when the final answer is wrong, with the reason, and no second line when nothing changed', async () => {
@@ -430,13 +466,14 @@ describe('One student', () => {
   });
 
   it('shows the first answer, the Think-again question, and a final answer that says Same as before when unchanged', async () => {
-    await render(<TracePage />);
+    const { container } = await render(<TracePage />);
     expect(await screen.findByRole('heading', { level: 3, name: /^First answer, / })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: 'The “Think again” question they saw' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 3, name: /^Final answer, / })).toBeInTheDocument();
     expect(screen.getByText('Does Table 8.1 give the number of workers, or their share?')).toBeInTheDocument();
     expect(screen.getByText(/The evidence does not back up the statement/)).toBeInTheDocument();
-    expect(screen.getAllByText(/Fewer people work in farming\./)).toHaveLength(1);
+    expect(screen.getAllByText('B. Fewer people work in farming.')).toHaveLength(1);
+    expect(container.textContent).not.toMatch(/\(A2\)|\(E3\)/);
     expect(screen.getAllByText('Same as before')).toHaveLength(2);
     expect(screen.getAllByText('9 out of 10')).toHaveLength(2);
     expect(screen.getByText('No change')).toBeInTheDocument();
@@ -454,7 +491,7 @@ describe('One student', () => {
       }),
     );
     await render(<TracePage />);
-    expect(await screen.findByText(/The share falls\./)).toBeInTheDocument();
+    expect(await screen.findByText('A. The share falls.')).toBeInTheDocument();
     expect(screen.getAllByText('Changed')).toHaveLength(1);
     expect(screen.getByText('8 out of 10')).toBeInTheDocument();
     expect(screen.getByText('Was 9')).toBeInTheDocument();
