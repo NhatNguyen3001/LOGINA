@@ -60,6 +60,8 @@ export function meRoutes({ db, config }: AppDeps): Hono<AppEnv> {
   routes.post(
     '/consent',
     withIdempotency(db, async (c) => {
+      /** With research off there is nothing to agree to, so no participant record or code is written. */
+      if (!config.researchEnabled) throw new AppError('RESEARCH_OFF', 409, 'Research is switched off.');
       const req = ConsentReq.safeParse(await c.req.json());
       if (!req.success) throw new AppError('INVALID_REQUEST', 400, 'The request is not valid.');
       const { consentVersion, choice } = req.data;

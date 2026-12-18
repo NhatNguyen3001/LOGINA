@@ -20,7 +20,7 @@ export function OpenAssignment() {
   /** Stays true after the choice is saved, so the participant code is on screen until they continue. */
   const [consenting, setConsenting] = useState(false);
   const me = useQuery({ queryKey: qk.me(), queryFn: getMe });
-  /** With research off there is nothing to agree to: the consent step is skipped and no answer is stored. */
+  /** With research off there is nothing to agree to: the consent step is skipped, and the server refuses a consent answer, so none is stored. */
   const needsConsent = Boolean(me.data?.consentRequired && me.data.researchEnabled);
   if (needsConsent && !consenting) setConsenting(true);
   const ready = me.data ? !needsConsent && !consenting : false;
