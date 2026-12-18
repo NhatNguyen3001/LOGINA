@@ -308,12 +308,18 @@ importers:
 
   packages/db:
     dependencies:
+      '@logina/contracts':
+        specifier: workspace:^
+        version: link:../contracts
       firebase-admin:
         specifier: ^14.5.0
         version: 14.5.0(@firebase/app-compat@0.5.20)(@firebase/app@0.16.4)
       ulid:
         specifier: ^3.0.2
         version: 3.0.2
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
     devDependencies:
       '@logina/test-utils':
         specifier: workspace:^

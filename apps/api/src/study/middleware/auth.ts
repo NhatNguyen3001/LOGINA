@@ -3,7 +3,7 @@ import type { StudyAppDeps } from '../app.js';
 import type { StudyAppEnv } from '../context.js';
 import { StudyError } from '../errors.js';
 
-const unauthenticated = (): StudyError => new StudyError('UNAUTHENTICATED', 401, 'Sign-in is required.', { retryable: true });
+const unauthenticated = (): StudyError => new StudyError('UNAUTHENTICATED', 'Sign-in is required.');
 
 /** Anonymous research users only; a revoked token is checked for on every write. */
 export function studyAuth({ verifyToken }: Pick<StudyAppDeps, 'verifyToken'>): MiddlewareHandler<StudyAppEnv> {

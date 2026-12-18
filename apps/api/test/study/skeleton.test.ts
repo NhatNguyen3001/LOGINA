@@ -119,7 +119,7 @@ describe('study app skeleton', () => {
   it('B-01.4 study app rejects a query string', async () => {
     const res = await study().request('/api/v1/health?debug=1');
     expect(res.status).toBe(400);
-    expect(await res.json()).toMatchObject({ code: 'UNKNOWN_QUERY', retryable: false });
+    expect(await res.json()).toMatchObject({ code: 'VALIDATION_FAILED', retryable: false });
   });
 
   it('B-01.5 an anonymous token from signUpStudyUser() reaches the handler', async () => {
@@ -157,7 +157,7 @@ describe('study app skeleton', () => {
     const log = vi.fn<Log>();
     const app = study({ log });
     app.get('/api/v1/study/stale', () => {
-      throw new StudyError('VERSION_CONFLICT', 409, 'A newer version exists.', { currentStateVersion: 4, affectedRefs: ['x'] });
+      throw new StudyError('VERSION_CONFLICT', 'A newer version exists.', { currentStateVersion: 4, affectedRefs: ['x'] });
     });
     app.get('/api/v1/study/boom', () => {
       throw new Error('secret answer text');
@@ -176,11 +176,6 @@ describe('study app skeleton', () => {
       { requestId: stale.headers.get('X-Request-Id'), route: '/api/v1/study/stale', code: 'VERSION_CONFLICT', durationMs: expect.any(Number) },
       { requestId: boom.headers.get('X-Request-Id'), route: '/api/v1/study/boom', code: 'INTERNAL', durationMs: expect.any(Number) },
     ]);
-  });
-
-  it('B-01.6 StudyError is retryable by default from status 500 up', () => {
-    expect(new StudyError('TEMPORARY_UNAVAILABLE', 503, 'x').retryable).toBe(true);
-    expect(new StudyError('SESSION_ENDED', 410, 'x').retryable).toBe(false);
   });
 });
 

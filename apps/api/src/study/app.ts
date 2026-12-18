@@ -3,9 +3,9 @@ import type { Rng } from '@logina/domain/study';
 import type { DecodedIdToken } from 'firebase-admin/auth';
 import type { Firestore } from 'firebase-admin/firestore';
 import { Hono } from 'hono';
-import { rejectUnknownQuery } from '../middleware/strict-query.js';
 import type { StudyEnv } from './config.js';
 import type { StudyAppEnv } from './context.js';
+import { StudyError } from './errors.js';
 import { studyAuth } from './middleware/auth.js';
 import { handleStudyError } from './middleware/errors.js';
 
@@ -34,7 +34,11 @@ export function createStudyApp(deps: StudyAppDeps): Hono<StudyAppEnv> {
     c.header('Cache-Control', 'private, no-store');
   });
   app.onError(handleStudyError(deps));
-  app.use('/api/v1/*', rejectUnknownQuery);
+  // No route takes query parameters, so none can act as a hidden flag.
+  app.use('/api/v1/*', async (c, next) => {
+    if (new URL(c.req.url).search !== '') throw new StudyError('VALIDATION_FAILED', 'Unknown query parameter.');
+    await next();
+  });
 
   app.get('/api/v1/health', (c) => c.json({ ok: true }));
   app.use('/api/v1/study/*', studyAuth(deps));
