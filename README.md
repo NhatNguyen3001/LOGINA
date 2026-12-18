@@ -68,6 +68,8 @@ Each of the five tasks follows the same steps:
 | Q4 | Counterargument | Places cards from a shared set into one argument, with more cards than blanks |
 | Q5 | Sentences | Finishes three sentences from the source in a word or short phrase, or marks one as unsure or lacking evidence |
 
+Each task can also show a "From the lesson" box with something to work with from the approved source: a chart for Q1, lesson lines on the Q2 cards, gain and cost tiles for Q3, in-lesson tiles for Q4 and fact cards for Q5. It shows while answering, on the results page and in the teacher's task review, and it needs no AI at student time.
+
 Students can switch language at any time. All task content changes with it, and their answers stay the same. A translation only reaches students after a teacher approves it.
 
 LOGINA gives no marks and does not rank students, and it makes no claims about learning gains from click data.

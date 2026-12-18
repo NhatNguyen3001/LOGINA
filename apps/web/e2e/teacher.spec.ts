@@ -1,3 +1,4 @@
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { expectAccessible, expectNoSideScroll } from './helpers';
 
@@ -95,6 +96,25 @@ test('the full teacher path, from the sample to tracking', async ({ page }) => {
   await page.getByRole('button', { name: /Simulate a class/ }).click();
   await expect(page.getByText(/^\d+ students started, \d+ finished\.$/)).toBeVisible({ timeout: 60_000 });
   await expect(page.getByRole('table', { name: 'Every student, every task' })).toBeVisible();
+
+  // The set approved with this code carries the lesson chart on Q1. The demo's older sets do not.
+  await page.goto('/s/assignments');
+  await page.getByText('Labor and Employment').first().click();
+  await expect(page).toHaveURL(/\/Q1$/);
+  const box = page.locator('.fl-box');
+  await expect(box.getByRole('heading', { name: 'From the lesson' })).toBeVisible();
+  const columns = box.getByRole('group', { name: 'Column to show' }).getByRole('button');
+  await expect(columns.first()).toHaveAttribute('aria-pressed', 'true');
+  await columns.nth(1).click();
+  await expect(columns.nth(1)).toHaveAttribute('aria-pressed', 'true');
+  await expect(columns.first()).toHaveAttribute('aria-pressed', 'false');
+  const bar = box.locator('.fl-bar').first();
+  await bar.click();
+  await expect(bar).toHaveAttribute('aria-pressed', 'true');
+  await expect(box.locator('.fl-say')).not.toContainText('Select a bar');
+  const { violations } = await new AxeBuilder({ page }).include('.fl-box').analyze();
+  expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id + ' ' + v.nodes[0]?.html.slice(0, 100))).toEqual([]);
+  await expectNoSideScroll(page);
 });
 
 test('tracking after Jump to T14 shows the class and a trace', async ({ page }) => {
