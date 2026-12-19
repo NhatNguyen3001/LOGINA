@@ -29,6 +29,7 @@
       "noData": "Không có thông tin nào của bạn được lưu lại."
     },
     "consent": {
+      "changed": "Phiếu đồng ý đã thay đổi. Vui lòng đọc và xác nhận lại.",
       "accept": "Tôi đồng ý tham gia",
       "decline": "Không tham gia",
       "acceptB": "Tôi đồng ý cho phép sử dụng dữ liệu",

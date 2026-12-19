@@ -8,11 +8,11 @@ import {
 } from '@/components/ui/alert-dialog';
 import { StatusNote } from '../layout/components';
 
-export function ExitDialogScreen({ instructions = false, initialOpen = false, onExit }: { instructions?: boolean; initialOpen?: boolean; onExit?: () => void }) {
+export function ExitDialogScreen({ instructions = false, initialOpen = false, onExit, disabled }: { instructions?: boolean; initialOpen?: boolean; onExit?: () => void; disabled?: boolean }) {
   const studyText = useStudyText();
   return (
     <AlertDialog defaultOpen={initialOpen}>
-      <AlertDialogTrigger asChild><Button variant="secondary"><LogOut aria-hidden />{studyText('study.common.exit')}</Button></AlertDialogTrigger>
+      <AlertDialogTrigger asChild><Button variant="secondary" disabled={disabled}><LogOut aria-hidden />{studyText('study.common.exit')}</Button></AlertDialogTrigger>
       <AlertDialogContent className="study-dialog">
         <AlertDialogTitle>{studyText('study.exit.title')}</AlertDialogTitle>
         <AlertDialogDescription>{studyText('study.exit.cannotContinue')} {!instructions && studyText('study.exit.debrief')} {studyText('study.exit.withdrawal')}</AlertDialogDescription>

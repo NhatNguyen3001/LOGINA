@@ -69,6 +69,7 @@ type Statement = { id: string; text: string; required: boolean };
 export type FormScreenProps = StudyText & {
   statements: readonly Statement[];
   initialChecked?: readonly string[];
+  busy?: boolean;
   onDecision?: (accepted: boolean, checked: readonly string[]) => void;
 };
 
@@ -80,7 +81,7 @@ export function FormBScreen(props: FormScreenProps) {
   return <ConsentForm {...props} final />;
 }
 
-function ConsentForm({ title, body, statements, initialChecked = [], onDecision, final }: FormScreenProps & { final: boolean }) {
+function ConsentForm({ title, body, statements, initialChecked = [], onDecision, final, busy }: FormScreenProps & { final: boolean }) {
   const studyText = useStudyText();
   const [checked, setChecked] = useState(initialChecked);
   const complete = statements.every(({ id, required }) => !required || checked.includes(id));
@@ -92,22 +93,22 @@ function ConsentForm({ title, body, statements, initialChecked = [], onDecision,
         <div className="study-stack">
           {statements.map(({ id, text, required }) => (
             <label className="study-check" key={id}>
-              <input type="checkbox" checked={checked.includes(id)} onChange={({ target }) => setChecked(target.checked ? [...checked, id] : checked.filter((value) => value !== id))} />
+              <input type="checkbox" disabled={busy} checked={checked.includes(id)} onChange={({ target }) => setChecked(target.checked ? [...checked, id] : checked.filter((value) => value !== id))} />
               <span>{text} {required && <small>{studyText(final ? 'study.common.requiredIfAccept' : 'study.common.required')}</small>}</span>
             </label>
           ))}
         </div>
         {final && <p className="study-muted">{studyText('study.consent.reminder')}</p>}
         <div className={final ? 'study-actions study-actions-equal' : 'study-actions'}>
-          <Button variant={final ? 'secondary' : 'primary'} disabled={!complete} onClick={() => onDecision?.(true, checked)}>{studyText(final ? 'study.consent.acceptB' : 'study.consent.accept')}</Button>
-          <Button variant="secondary" onClick={() => onDecision?.(false, checked)}>{studyText(final ? 'study.consent.declineB' : 'study.consent.decline')}</Button>
+          <Button variant={final ? 'secondary' : 'primary'} disabled={busy || !complete} onClick={() => onDecision?.(true, checked)}>{studyText(final ? 'study.consent.acceptB' : 'study.consent.accept')}</Button>
+          <Button variant="secondary" disabled={busy} onClick={() => onDecision?.(false, checked)}>{studyText(final ? 'study.consent.declineB' : 'study.consent.decline')}</Button>
         </div>
       </section>
     </>
   );
 }
 
-export function InstructionsScreen({ code, onStart, onExit }: { code: string; onStart?: () => void; onExit?: () => void }) {
+export function InstructionsScreen({ code, onStart, onExit, busy }: { code: string; onStart?: () => void; onExit?: () => void; busy?: boolean }) {
   const studyText = useStudyText();
   const [saved, setSaved] = useState(false);
   const steps = useInstructionSteps();
@@ -120,10 +121,10 @@ export function InstructionsScreen({ code, onStart, onExit }: { code: string; on
         <ol>{steps.map((step) => <li key={step}>{step}</li>)}</ol>
         <p>{studyText('study.instructions.time')}</p>
       </section>
-      <label className="study-check"><input type="checkbox" checked={saved} onChange={({ target }) => setSaved(target.checked)} />{studyText('study.instructions.savedCode')}</label>
+      <label className="study-check"><input type="checkbox" disabled={busy} checked={saved} onChange={({ target }) => setSaved(target.checked)} />{studyText('study.instructions.savedCode')}</label>
       <div className="study-actions">
-        <Button disabled={!saved} onClick={onStart}>{studyText('study.instructions.start')}</Button>
-        <ExitDialogScreen instructions onExit={onExit} />
+        <Button disabled={busy || !saved} onClick={onStart}>{studyText('study.instructions.start')}</Button>
+        <ExitDialogScreen instructions onExit={onExit} disabled={busy} />
       </div>
     </>
   );

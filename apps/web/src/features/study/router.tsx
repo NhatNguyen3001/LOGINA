@@ -3,6 +3,7 @@ import { StudyLayout } from './layout/StudyLayout';
 import { AboutScreen, PrivacyScreen } from './screens/end';
 import { SystemScreen } from './screens/system';
 import { StudyRouteGuard } from './api/guard';
+import { ConsentRoute, InstructionsRoute, LandingRoute } from './screens/entry-routes';
 
 function Unavailable() {
   return <StudyLayout><SystemScreen state="closed" /></StudyLayout>;
@@ -19,13 +20,20 @@ function StudyNotFound() {
 export function createStudyRouter({ history }: { history?: RouterHistory } = {}) {
   const root = createRootRoute({ component: Outlet });
   const index = createRoute({ getParentRoute: () => root, path: '/', beforeLoad: () => { throw redirect({ to: '/study' }); } });
-  const paths = [
-    '/study', '/study/consent', '/study/instructions', '/study/task', '/study/evaluation',
-    '/study/paused', '/study/debrief', '/study/final-consent', '/study/complete',
-  ] as const;
+  const participants = {
+    '/study': LandingRoute,
+    '/study/consent': ConsentRoute,
+    '/study/instructions': InstructionsRoute,
+    '/study/task': Unavailable,
+    '/study/evaluation': Unavailable,
+    '/study/paused': Unavailable,
+    '/study/debrief': Unavailable,
+    '/study/final-consent': Unavailable,
+    '/study/complete': Unavailable,
+  } as const;
   const routes = [
     index,
-    ...paths.map((path) => createRoute({ getParentRoute: () => root, path, component: () => <StudyRouteGuard><Unavailable /></StudyRouteGuard> })),
+    ...Object.entries(participants).map(([path, Screen]) => createRoute({ getParentRoute: () => root, path, component: () => <StudyRouteGuard><Screen /></StudyRouteGuard> })),
     createRoute({ getParentRoute: () => root, path: '/study/about', component: () => <StudyLayout><AboutScreen /></StudyLayout> }),
     createRoute({ getParentRoute: () => root, path: '/privacy', component: () => <StudyLayout><PrivacyScreen /></StudyLayout> }),
   ];
