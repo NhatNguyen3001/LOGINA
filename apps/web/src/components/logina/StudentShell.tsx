@@ -30,7 +30,7 @@ interface StudentShellProps {
 /** On a phone the bar has no room for these, so the menu carries them. */
 function Preferences() {
   const { t, i18n } = useTranslation();
-  const { to: switchingTo } = useSwitchState();
+  const { to: switchingTo, failed } = useSwitchState();
   const theme = useTheme();
   return (
     <>
@@ -43,14 +43,15 @@ function Preferences() {
         }}
       >
         {LANGS.map(({ lang, label }) => (
-          <DropdownMenuRadioItem key={lang} value={lang} lang={lang}>{label}</DropdownMenuRadioItem>
+          <DropdownMenuRadioItem key={lang} value={lang} lang={lang} className="min-h-11">{label}</DropdownMenuRadioItem>
         ))}
       </DropdownMenuRadioGroup>
+      {failed ? <p role="alert" className="lang-failed sb-menu-failed">{t('common.langFailed')}</p> : null}
       <DropdownMenuSeparator />
       <DropdownMenuLabel>{t('common.theme.label')}</DropdownMenuLabel>
       <DropdownMenuRadioGroup value={theme} onValueChange={(value) => setTheme(value as Theme)}>
         {THEMES.map(({ theme: option, icon: Icon }) => (
-          <DropdownMenuRadioItem key={option} value={option}>
+          <DropdownMenuRadioItem key={option} value={option} className="min-h-11">
             <Icon aria-hidden="true" />
             {t(`common.theme.${option}`)}
           </DropdownMenuRadioItem>
@@ -79,35 +80,35 @@ export function StudentShell({ title, lesson, progress, resetAttemptId, footer, 
         </div>
         <div className="sb-mid">{progress}</div>
         <div className="sb-end">
-        {phone ? null : (
-          <>
-            <LangSwitch />
-            <ModeToggle />
-          </>
-        )}
-        <DropdownMenu>
-          <DropdownMenuTrigger ref={more} className="ibtn sb-more" aria-label={t('student.shell.more')}>
-            <Ellipsis className="ico" aria-hidden="true" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="sb-menu">
-            {lesson && tight ? <DropdownMenuLabel className="sb-menu-lesson">{lesson}</DropdownMenuLabel> : null}
-            <DropdownMenuItem onSelect={() => void navigate({ to: '/s/assignments' })}>
-              <History aria-hidden="true" />
-              {t('student.shell.runs')}
-            </DropdownMenuItem>
-            {resetAttemptId ? (
-              <DropdownMenuItem onSelect={() => setAsking(true)}>
-                <RotateCcw aria-hidden="true" />
-                {t('student.shell.reset')}
+          {phone ? null : (
+            <>
+              <LangSwitch />
+              <ModeToggle />
+            </>
+          )}
+          <DropdownMenu>
+            <DropdownMenuTrigger ref={more} className="ibtn sb-more" aria-label={t('student.shell.more')}>
+              <Ellipsis className="ico" aria-hidden="true" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="sb-menu">
+              {lesson && tight ? <DropdownMenuLabel className="sb-menu-lesson">{lesson}</DropdownMenuLabel> : null}
+              <DropdownMenuItem onSelect={() => void navigate({ to: '/s/assignments' })}>
+                <History aria-hidden="true" />
+                {t('student.shell.runs')}
               </DropdownMenuItem>
-            ) : null}
-            <DropdownMenuItem aria-label={teacherLabel} onSelect={() => window.open('/t/lessons', '_blank', 'noopener')}>
-              <ExternalLink aria-hidden="true" />
-              {t('common.openTeacherView')}
-            </DropdownMenuItem>
-            {phone ? <Preferences /> : null}
-          </DropdownMenuContent>
-        </DropdownMenu>
+              {resetAttemptId ? (
+                <DropdownMenuItem onSelect={() => setAsking(true)}>
+                  <RotateCcw aria-hidden="true" />
+                  {t('student.shell.reset')}
+                </DropdownMenuItem>
+              ) : null}
+              <DropdownMenuItem aria-label={teacherLabel} onSelect={() => window.open('/t/lessons', '_blank', 'noopener')}>
+                <ExternalLink aria-hidden="true" />
+                {t('common.openTeacherView')}
+              </DropdownMenuItem>
+              {phone ? <Preferences /> : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </header>
       <main className={cn('stu-in stu-body w-full grow', wide && 'fl-wide')}>

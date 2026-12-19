@@ -1,5 +1,6 @@
 import type { Phase, Slot } from '@logina/contracts';
 import { ArrowUpDown, ChartColumn, Check, MessageSquare, PenLine, Scale, type LucideIcon } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 export type TrackerSlot = { slot: Slot; state: 'done' | 'on' | 'todo' };
@@ -21,6 +22,13 @@ const STEP_OF: Record<Phase, number> = {
 /** The five tasks in the top bar. Only the current one is spelled out; with a phase it also shows its three steps. */
 export function StudentTracker({ slots, phase }: { slots: TrackerSlot[]; phase?: Phase }) {
   const { t } = useTranslation();
+  const on = slots.find((item) => item.state === 'on')?.slot;
+  /** Only the task the student has just left as done gets the pop; ticks that were already there stay still. */
+  const [seen, setSeen] = useState<{ on: Slot | undefined; fresh: Slot | undefined }>({ on, fresh: undefined });
+  if (seen.on !== on) {
+    const leftDone = slots.some((item) => item.slot === seen.on && item.state === 'done');
+    setSeen({ on, fresh: leftDone ? seen.on : seen.fresh });
+  }
   const step = phase ? STEP_OF[phase] : null;
   const stepName = step !== null && step < STEPS.length ? t(`student.step.${STEPS[step]!}`) : null;
   return (
@@ -30,8 +38,8 @@ export function StudentTracker({ slots, phase }: { slots: TrackerSlot[]; phase?:
           const name = t(`student.track.${slot}`);
           const Icon = state === 'done' ? Check : ICON[slot];
           return (
-            <li key={slot} className={state === 'todo' ? '' : state} {...(state === 'on' ? { 'aria-current': 'step' as const } : {})}>
-              <span className="st" {...(state === 'on' ? {} : { title: name })}>
+            <li key={slot} className={state === 'done' && seen.fresh === slot ? 'done fresh' : state === 'todo' ? '' : state} {...(state === 'on' ? { 'aria-current': 'step' as const } : {})}>
+              <span className="st" {...(state === 'on' ? {} : { 'data-name': name })}>
                 <Icon className="ico" aria-hidden="true" />
                 {state === 'on' ? <span className="nm">{name}</span> : <span className="vh">{state === 'done' ? `${name}, ${t('common.done')}` : name}</span>}
                 {state === 'on' && step !== null ? (

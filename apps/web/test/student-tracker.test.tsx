@@ -1,5 +1,7 @@
 import type { Slot } from '@logina/contracts';
 import { describe, expect, it } from 'vitest';
+import { I18nextProvider } from 'react-i18next';
+import i18n from '@/i18n';
 import { StudentTracker, type TrackerSlot } from '@/components/logina/StudentTracker';
 import { renderWithI18n } from './utils';
 
@@ -48,6 +50,13 @@ describe('StudentTracker', () => {
     const { container } = await renderWithI18n(<StudentTracker slots={second} phase="SUBMITTED" />);
     expect(dots(container)).toEqual(['done', 'done', 'done']);
     expect(container.querySelector('.stepname')).toBeNull();
+  });
+
+  it('only a task finished while the page is open gets the pop', async () => {
+    const { container, rerender } = await renderWithI18n(<StudentTracker slots={second} phase="REASON" />);
+    expect(container.querySelectorAll('.fresh')).toHaveLength(0);
+    rerender(<I18nextProvider i18n={i18n}><StudentTracker slots={slots(['done', 'done', 'on', 'todo', 'todo'])} phase="REASON" /></I18nextProvider>);
+    expect([...container.querySelectorAll('li')].map((item) => item.className)).toEqual(['done', 'done fresh', 'on', '', '']);
   });
 
   it('speaks Vietnamese', async () => {
