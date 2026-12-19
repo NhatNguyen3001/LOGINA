@@ -42,8 +42,16 @@ export function LogicPage() {
 
   return (
     <>
+      <nav className="crumbs">
+        <Link to="/t/lessons">{t('common.lessonSets')}</Link>
+        <span>/</span>
+        <Link to="/t/lessons/$id/tasks" params={{ id }}>{t('common.tasksTitle')}</Link>
+        <span>/</span>
+        <Link to="/t/lessons/$id/tasks/$slot" params={{ id, slot: 'Q1' }}>{'Q1'}</Link>
+        <span>/</span>
+        <span>{t('teacher.t08.title')}</span>
+      </nav>
       <div className="row">
-        <Link to="/t/lessons/$id/tasks/$slot" params={{ id, slot: 'Q1' }} className={buttonVariants({ variant: 'secondary', size: 'sm' })}>{t('teacher.t08.back')}</Link>
         <h1 className="h1">{t('teacher.t08.title')}</h1>
         <Badge kind="info">{t('teacher.t08.advanced')}</Badge>
       </div>

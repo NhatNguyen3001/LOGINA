@@ -38,14 +38,31 @@ afterAll(async () => {
 });
 
 describe('Task Approval 2', () => {
-  it('R10 approval with an unchecked task answers 409 TASKS_NOT_READY', async () => {
+  it('a ready task can be approved while Q4 still waits for a choice', async () => {
+    const other = await seedGenerated(h, a);
+    const { tasks, canApprove } = TaskApprovalDTO.parse(await (await a.get(`/lessons/${other}/approval`)).json());
+    expect(tasks.map((t) => t.slot)).toEqual(['Q1', 'Q2', 'Q3', 'Q5']);
+    expect(canApprove).toBe(false);
+    const q2 = tasks.find((t) => t.slot === 'Q2')!;
+    const body = { expectedDraftVersion: q2.draftVersion, previewHash: q2.previewHash, candidateSetVersion: q2.candidateSetVersion, confirmed: true };
+    expect((await a.post(`/lessons/${other}/tasks/Q2/approve`, body)).status).toBe(200);
+    const otherVersion = ((await (await a.get(`/lessons/${other}`)).json()) as { version: number }).version;
+    expect((await a.post(`/lessons/${other}/tasks/Q4/sufficiency-choice`, { choice: 'REFOCUS', baseVersion: otherVersion })).status).toBe(200);
+    const after = TaskApprovalDTO.parse(await (await a.get(`/lessons/${other}/approval`)).json()).tasks;
+    expect(after.map((t) => t.slot)).toEqual(['Q1', 'Q2', 'Q3', 'Q4', 'Q5']);
+    expect(after.find((t) => t.slot === 'Q2')?.approvedAt).toBeTruthy();
+  });
+
+  it('R10 a task whose check never finished is left out, and cannot be approved', async () => {
     const other = await seedGenerated(h, a);
     const otherVersion = ((await (await a.get(`/lessons/${other}`)).json()) as { version: number }).version;
     await a.post(`/lessons/${other}/tasks/Q4/sufficiency-choice`, { choice: 'REFOCUS', baseVersion: otherVersion });
     expect((await a.get(`/lessons/${other}/approval`)).status).toBe(200);
     const draftId = (await h.live.db.doc(`lessons/${other}`).get()).data()?.currentTaskDraftIds.Q1 as string;
     await h.live.db.doc(`lessons/${other}/taskDrafts/${draftId}`).update({ status: 'VALIDATING', latestValidationReportId: FieldValue.delete() });
-    const response = await a.get(`/lessons/${other}/approval`);
+    const { tasks } = TaskApprovalDTO.parse(await (await a.get(`/lessons/${other}/approval`)).json());
+    expect(tasks.map((t) => t.slot)).toEqual(['Q2', 'Q3', 'Q4', 'Q5']);
+    const response = await a.post(`/lessons/${other}/tasks/Q1/approve`, { expectedDraftVersion: 3, previewHash: 'x', candidateSetVersion: 1, confirmed: true });
     expect(response.status).toBe(409);
     expect(await response.json()).toMatchObject({ code: 'TASKS_NOT_READY' });
   });

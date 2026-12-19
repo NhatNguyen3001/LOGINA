@@ -64,6 +64,12 @@ describe('lessons', () => {
     expect((await b.get(`/lessons/${lesson.id}`)).status).toBe(404);
   });
 
+  it('a lesson needs only a title; goal, subject and topic can be left out or empty', async () => {
+    const { subject: _subject, topic: _topic, objective: _objective, ...rest } = minimalLesson(a.workspace.classId);
+    expect(LessonDTO.parse(await (await a.post('/lessons', rest)).json())).toMatchObject({ title: 'Test lesson', subject: '', topic: '' });
+    expect((await a.post('/lessons', { ...rest, subject: '', topic: '', objective: '' })).status).toBe(201);
+  });
+
   it('title is required (400)', async () => {
     const { title: _title, ...rest } = minimalLesson(a.workspace.classId);
     expect((await a.post('/lessons', rest)).status).toBe(400);

@@ -373,6 +373,7 @@ export type EditResultDTO = z.infer<typeof EditResultDTO>;
 
 /* Approval and assignment */
 
+/** Only the tasks that have a finished check, so the ready ones can be approved while another still waits. */
 export const TaskApprovalDTO = z
   .object({
     tasks: z
@@ -414,7 +415,7 @@ export const TaskApprovalDTO = z
           })
           .strict(),
       )
-      .length(5),
+      .max(5),
     contentManifestHash: z.string(),
     canApprove: z.boolean(),
   })

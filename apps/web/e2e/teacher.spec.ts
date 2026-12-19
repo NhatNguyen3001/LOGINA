@@ -16,78 +16,64 @@ test('a new teacher sees the ready Lesson 8 set', async ({ page }) => {
 test('the full teacher path, from the sample to tracking', async ({ page }) => {
   test.setTimeout(240_000);
   await page.goto('/t/lessons/new');
-  await page.getByRole('button', { name: 'Use sample material' }).click();
-  await page.getByLabel(/Source title/).fill('Geography 12, Lesson 8');
-  await page.getByLabel(/Reasoning goal/).fill('Students judge whether a statement is fully supported by evidence.');
-  await page.getByLabel(/Lesson set title/).fill('Labor and Employment');
-  await page.getByLabel(/Subject/).fill('Geography');
-  await page.getByLabel(/Topic/).fill('Labor');
-  await expectAccessible(page, 'T1');
-  await page.getByRole('button', { name: 'Analyze material' }).click();
+  await page.getByRole('button', { name: 'Use the sample lesson' }).click();
+  await page.getByLabel('Lesson title').fill('Labor and Employment');
+  await expectAccessible(page, 'Add material');
+  await page.getByRole('button', { name: 'Read my material' }).click();
 
-  await page.getByRole('button', { name: 'Continue: Clarify material →' }).click({ timeout: 60_000 });
-  await expect(page).toHaveURL(/\/clarify/, { timeout: 60_000 });
-  await expect(page.getByRole('heading', { name: 'Clarify material' })).toBeVisible();
-  await expectAccessible(page, 'T3');
-  const keepOpen = page.getByRole('button', { name: 'Keep open (bounded)' });
-  const openPoints = await keepOpen.count();
-  await keepOpen.first().click();
-  await page.getByLabel('What the lesson may say').fill('Shares only');
-  await page.getByLabel('Why it stays open').fill('The table has no totals');
-  await page.getByRole('button', { name: 'Save' }).click();
-  await expect(keepOpen).toHaveCount(openPoints - 1);
-  await page.getByRole('button', { name: 'Use selected suggestion' }).first().click();
-  await expect(page.getByRole('link', { name: 'Continue: Source review →' })).toBeVisible();
-  await page.getByRole('link', { name: 'Continue: Source review →' }).click();
-
-  await expect(page.getByRole('heading', { name: 'Source review' })).toBeVisible();
-  await expectAccessible(page, 'T5');
-  await page.getByRole('button', { name: 'Approve source (Approval 1)' }).click();
+  await page.getByRole('button', { name: 'Continue', exact: true }).click({ timeout: 60_000 });
+  await expect(page).toHaveURL(/\/check$/);
+  await expect(page.getByRole('heading', { name: 'Check your material' })).toBeVisible();
+  await expectAccessible(page, 'Check material');
+  await expectNoSideScroll(page);
+  const approveMaterial = page.getByRole('button', { name: 'Approve the material' });
+  await expect(approveMaterial).toBeDisabled();
+  const accept = page.getByRole('button', { name: 'Accept suggestion' });
+  for (let left = await accept.count(); left > 0; left -= 1) {
+    await accept.first().click();
+    await expect(accept).toHaveCount(left - 1);
+  }
+  await expect(page.getByText('All found in your material')).toBeVisible();
+  await expectAccessible(page, 'Check material, decided');
+  await approveMaterial.click();
 
   await expect(page).toHaveURL(/\/tasks$/);
-  await expect(page.getByText('Q4 needs your decision')).toBeVisible({ timeout: 60_000 });
-  await expectAccessible(page, 'T6');
-  await page.getByRole('button', { name: 'Regenerate Q4 with this choice' }).click();
-  await expect(page.getByRole('link', { name: /Q4\s*Counterargument/ })).toBeVisible({ timeout: 60_000 });
+  const row = (slot: string) => page.locator('.task-table tbody tr').filter({ hasText: new RegExp(`^${slot}`) });
+  await expect(row('Q4').getByText('Needs your choice')).toBeVisible({ timeout: 60_000 });
+  await expect(row('Q1').getByText('1 thing to look at')).toBeVisible({ timeout: 60_000 });
+  await expectAccessible(page, 'Tasks');
+  await page.getByRole('button', { name: 'Rewrite Q4' }).click();
+  await expect(row('Q4').getByText('1 thing to fix')).toBeVisible({ timeout: 60_000 });
 
-  await page.getByRole('link', { name: /Q1\s*Statement \+ evidence/ }).click();
-  await expect(page.getByRole('heading', { name: 'Checks', level: 3, exact: true })).toBeVisible();
-  await expectAccessible(page, 'T7');
-  await page.getByRole('button', { name: 'Quick edit statement D' }).click();
+  // Q1: change the statement LOGINA pointed at, keep the warning that is left, approve.
+  await page.getByRole('link', { name: 'Open Q1' }).click();
+  await expect(page.getByRole('heading', { name: 'Q1, Statement and evidence' })).toBeVisible();
+  await expectAccessible(page, 'one task');
+  await page.getByRole('button', { name: 'Edit statement D', exact: true }).click();
   await page.locator('#edit-A4').fill('The share of workers in services decreased, giving way to industry and construction.');
   await page.getByRole('button', { name: 'Save and recheck' }).click();
-  // The saved wording shows in the list, and the edit buttons come back once the recheck is done.
   await expect(page.locator('.items .m', { hasText: 'The share of workers in services decreased' })).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByRole('button', { name: 'Quick edit statement D' })).toBeEnabled({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Keep it as it is' }).click({ timeout: 60_000 });
+  await page.getByRole('button', { name: 'Approve Q1' }).click();
+  await expect(page).toHaveURL(/\/tasks$/);
+  await expect(row('Q1').getByText('Approved by you')).toBeVisible();
 
-  await page.getByRole('link', { name: /Go to Approval 2/ }).click();
-  await expect(page.getByRole('heading', { name: 'Task approval' })).toBeVisible();
-  await expectAccessible(page, 'T12');
-
-  await page.getByRole('button', { name: 'Accept with a reason' }).click();
-  await page.getByLabel('Accept warning, give a reason').fill('Fits this class');
-  await page.getByRole('button', { name: 'Save decision' }).click();
-
-  await page.getByRole('link', { name: 'Open to fix' }).click();
-  await expect(page).toHaveURL(new RegExp('tasks/Q4$'));
-  await page.getByRole('button', { name: 'Edit Prompt 2' }).click();
+  // Q4: the question that gives the answer away is one click from the side panel.
+  await page.getByRole('link', { name: 'Open Q4' }).click();
+  await page.getByRole('complementary', { name: 'Approve Q4' }).getByRole('button', { name: 'Edit Prompt 2' }).click();
+  await expect(page.locator('#prompt-TN2')).toBeFocused();
+  await expect(page.locator('#prompt-TN2')).toBeInViewport();
   await page.locator('#prompt-TN2').fill('What else would you need to know before saying that agriculture is weaker?');
   await page.getByRole('button', { name: 'Save and recheck' }).click();
-  await expect(page.locator('.prompt-list .say', { hasText: 'before saying that agriculture is weaker' })).toBeVisible({ timeout: 60_000 });
-  await expect(page.getByText('The preview is outdated because you just edited it.')).toHaveCount(0, { timeout: 60_000 });
-  await expect(page.getByRole('link', { name: /Q4\s*Counterargument\s*Passed machine checks/ })).toBeVisible({ timeout: 60_000 });
+  await expect(page.getByText('Nothing to fix.')).toBeVisible({ timeout: 60_000 });
+  await page.getByRole('link', { name: 'Tasks', exact: true }).click();
 
-  await page.getByRole('link', { name: /Go to Approval 2/ }).click();
-  for (const slot of ['Q1', 'Q2', 'Q3', 'Q4', 'Q5']) {
-    await page.getByRole('button', { name: `Review ${slot}` }).click();
-    await page.getByRole('checkbox').check();
-    await page.getByRole('button', { name: `Approve ${slot}` }).click();
-    await expect(page.getByRole('button', { name: `Review ${slot}` })).toHaveCount(0);
-  }
-  await page.getByRole('link', { name: 'Assign (5/5)' }).click();
-  await expect(page.getByRole('heading', { name: 'Assign', exact: true })).toBeVisible();
-  await expectAccessible(page, 'T13');
-  await page.getByRole('button', { name: 'Assign', exact: true }).click();
+  const assign = page.getByRole('button', { name: 'Assign to class' });
+  await expect(assign).toBeDisabled();
+  await page.getByRole('button', { name: 'Approve the 4 with no problems' }).click();
+  await expect(page.getByText('5 of 5 approved')).toBeVisible({ timeout: 30_000 });
+  await expectAccessible(page, 'Tasks, ready to assign');
+  await assign.click();
 
   await expect(page).toHaveURL(/\/t\/assignments\//);
   await expect(page.getByRole('heading', { name: 'Class results', level: 1 })).toBeVisible();
@@ -112,6 +98,8 @@ test('the full teacher path, from the sample to tracking', async ({ page }) => {
   await bar.click();
   await expect(bar).toHaveAttribute('aria-pressed', 'true');
   await expect(box.locator('.fl-say')).not.toContainText('Select a bar');
+  // The bar's label fades in; its contrast only counts once it has.
+  await page.waitForFunction(() => document.querySelector('.fl-box')!.getAnimations({ subtree: true }).every((a) => a.playState !== 'running'));
   const { violations } = await new AxeBuilder({ page }).include('.fl-box').analyze();
   expect(violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id + ' ' + v.nodes[0]?.html.slice(0, 100))).toEqual([]);
   await expectNoSideScroll(page);

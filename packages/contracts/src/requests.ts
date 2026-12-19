@@ -6,11 +6,12 @@ import { GateId, JobAnswerChoice, KeepRevise, Level, Locale, MaterialMimeType } 
 export const CreateLessonReq = z
   .object({
     title: z.string().min(1),
-    subject: z.string().min(1),
-    topic: z.string().min(1),
+    /** Subject, topic and objective are the teacher's own notes. No prompt reads them, so they can stay empty. */
+    subject: z.string().default(''),
+    topic: z.string().default(''),
     level: Level,
     primaryClassId: z.string(),
-    objective: z.string().min(1),
+    objective: z.string().default(''),
     /** Omitted means the teacher's `uiLocale`. */
     contentLocale: Locale.optional(),
   })

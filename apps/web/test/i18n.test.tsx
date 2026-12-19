@@ -27,7 +27,7 @@ const keysOf = (tree: object, prefix = ''): string[] =>
 
 function Label() {
   const { t } = useTranslation();
-  return <p>{t('teacher.t05.readByAi')}</p>;
+  return <p>{t('teacher.check.material')}</p>;
 }
 
 afterEach(() => {
@@ -38,10 +38,10 @@ afterEach(() => {
 describe('language', () => {
   it('renderWithI18n renders English by default and Vietnamese with lang vi', async () => {
     const { unmount } = await renderWithI18n(<Label />);
-    expect(screen.getByText('Read by AI')).toBeInTheDocument();
+    expect(screen.getByText('Your material')).toBeInTheDocument();
     unmount();
     await renderWithI18n(<Label />, { lang: 'vi' });
-    expect(screen.getByText('Đọc bằng AI')).toBeInTheDocument();
+    expect(screen.getByText('Học liệu của thầy/cô')).toBeInTheDocument();
   });
 
   it('defaults to English and reads ?lang=vi before the session is ready', () => {
@@ -53,7 +53,7 @@ describe('language', () => {
   it('the session language wins, and html lang follows it', async () => {
     await renderWithI18n(<Label />);
     await applySessionLocale('vi');
-    expect(await screen.findByText('Đọc bằng AI')).toBeInTheDocument();
+    expect(await screen.findByText('Học liệu của thầy/cô')).toBeInTheDocument();
     expect(document.documentElement.lang).toBe('vi');
   });
 
@@ -73,10 +73,10 @@ describe('language', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Tiếng Việt' }));
     const picked = screen.getByRole('button', { name: 'Tiếng Việt' });
     expect(picked).toHaveAttribute('aria-busy', 'true');
-    expect(screen.getByText('Read by AI')).toBeInTheDocument();
+    expect(screen.getByText('Your material')).toBeInTheDocument();
     expect(document.documentElement.dataset.switching).toBe('vi');
     await act(async () => finish());
-    expect(await screen.findByText('Đọc bằng AI')).toBeInTheDocument();
+    expect(await screen.findByText('Học liệu của thầy/cô')).toBeInTheDocument();
     expect(picked).not.toHaveAttribute('aria-busy', 'true');
     expect(document.documentElement.dataset.switching).toBeUndefined();
   });
@@ -86,7 +86,7 @@ describe('language', () => {
     await renderWithI18n(<><LangSwitch /><Label /></>);
     await userEvent.click(screen.getByRole('button', { name: 'Tiếng Việt' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('The language could not be changed. Try again.');
-    expect(screen.getByText('Read by AI')).toBeInTheDocument();
+    expect(screen.getByText('Your material')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'English' })).toHaveAttribute('aria-pressed', 'true');
     expect(document.documentElement.dataset.switching).toBeUndefined();
   });
@@ -145,14 +145,14 @@ describe('locale files', () => {
 
   it('counts read right for one and for many', () => {
     const t = i18n.getFixedT('en');
-    expect(t('teacher.t03.blockers', { count: 1 })).toBe('1 unresolved blocker');
-    expect(t('teacher.t03.blockers', { count: 2 })).toBe('2 unresolved blockers');
-    expect(t('teacher.t03.review', { count: 1 })).toBe('1 needs review');
-    expect(t('teacher.t03.review', { count: 2 })).toBe('2 need review');
-    expect(t('teacher.t03.lede', { count: 1 })).toMatch(/^LOGINA found 1 point that/);
-    expect(t('teacher.t05.blockers', { count: 1 })).toBe('1 blocker in review scope');
-    expect(t('teacher.t05.blockers', { count: 3 })).toBe('3 blockers in review scope');
-    expect(i18n.getFixedT('vi')('teacher.t03.blockers', { count: 1 })).toBe('1 điểm chặn chưa xử lý');
+    expect(t('teacher.tasks.state.fix', { count: 1 })).toBe('1 thing to fix');
+    expect(t('teacher.tasks.state.fix', { count: 2 })).toBe('2 things to fix');
+    expect(t('teacher.check.facts', { count: 1 })).toBe('The 1 fact LOGINA will build tasks from');
+    expect(t('teacher.check.facts', { count: 2 })).toBe('The 2 facts LOGINA will build tasks from');
+    expect(t('teacher.check.lede', { count: 1 })).toMatch(/^LOGINA found 1 point that/);
+    expect(t('teacher.check.left', { count: 1 })).toBe('1 point still needs your decision.');
+    expect(t('teacher.check.left', { count: 3 })).toBe('3 points still need your decision.');
+    expect(i18n.getFixedT('vi')('teacher.tasks.state.fix', { count: 1 })).toBe('1 điểm cần sửa');
   });
 
   it('no string in either locale contains an em-dash', () => {

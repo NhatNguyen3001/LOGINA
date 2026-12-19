@@ -58,7 +58,7 @@ describe('final review fixes', () => {
 
   it('notes use the Alert styles, because the old note class has no CSS left', () => {
     expect(src('styles/components.css')).not.toMatch(/\.note\b/);
-    for (const file of ['features/source/ClarifyPage.tsx', 'components/logina/BusyNote.tsx']) {
+    for (const file of ['features/source/CheckPage.tsx', 'components/logina/BusyNote.tsx']) {
       expect(src(file), file).not.toMatch(/['" ]note[ '"]/);
       expect(src(file), file).toMatch(/alertVariants/);
     }
