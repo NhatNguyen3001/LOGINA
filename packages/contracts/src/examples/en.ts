@@ -92,6 +92,17 @@ const P8_2 = 'Even so, agriculture, forestry and fisheries still account for a l
 const P9_1 = 'Workforce quality keeps improving thanks to achievements in education and training.';
 const P8_SHARE = 'The share of workers in agriculture, forestry and fisheries has fallen';
 
+const TABLE_8_1 = {
+  caption: 'Employed workers in Vietnam by economic sector (%)',
+  columns: ['2010', '2021'],
+  rows: [
+    { label: 'Agriculture, forestry and fisheries', values: [49.5, 29.1] },
+    { label: 'Industry and construction', values: [21, 33.1] },
+    { label: 'Services', values: [29.5, 37.8] },
+  ],
+  sourceRef: 'Table 8.1',
+};
+
 export const examples = {
   lessonList: {
     lessons: [
@@ -103,6 +114,7 @@ export const examples = {
         updatedAt: '2026-11-05T07:40:00.000Z',
         primaryClassName: '12A3',
         latestAssignmentId: 'asg_01JB8',
+        result: { studentsDone: 8, answersRight: 31, answersTotal: 40 },
       },
       {
         id: 'les_01JLIVE',
@@ -434,7 +446,13 @@ export const examples = {
     questionStem: 'Rank these factors by how strongly they influence the shift in employment.',
     taskBody: {
       cards: [
-        { cardId: 'card_1', text: 'Industrialization and modernization create more jobs in industry and services.' },
+        {
+          cardId: 'card_1',
+          text: 'Industrialization and modernization create more jobs in industry and services.',
+          sourceLine: 'The share of workers in industry and construction and in services has risen.',
+          keyPhrase: 'has risen',
+          ask: 'Which part of the shift does this line explain?',
+        },
         { cardId: 'card_2', text: 'Urbanization draws workers from rural areas to cities and industrial zones.' },
         { cardId: 'card_3', text: 'International economic integration and foreign investment open new jobs.' },
         { cardId: 'card_4', text: 'Workforce quality improves thanks to education and training.' },
@@ -690,6 +708,17 @@ export const examples = {
     revision: 1,
     releaseLabels: RELEASE_LABELS,
     counts: { started: 8, complete: 8 },
+    outcomeTotals: { RIGHT_RIGHT: 24, WRONG_RIGHT: 7, RIGHT_WRONG: 3, WRONG_WRONG: 6 },
+    rightAtEndBySlot: { Q1: 6, Q2: 7, Q3: 6, Q4: 7, Q5: 5 },
+    mistakes: [
+      { slot: 'Q1', reasonKey: 'verdict.q1.optionWrong', attemptIds: ['att_01JNORES'] },
+      {
+        slot: 'Q2',
+        reasonKey: 'verdict.q2.stepWrong',
+        reasonParams: { step: '2' },
+        attemptIds: ['att_01JSIM1', 'att_01JNORES'],
+      },
+    ],
     participants: [
       {
         attemptId: 'att_01JP7K2M',
@@ -701,6 +730,11 @@ export const examples = {
         reviseCount: 1,
         confidenceBefore: 7,
         confidenceAfter: 8,
+        displayNumber: 1,
+        outcomes: { Q1: 'RIGHT_RIGHT', Q2: 'WRONG_RIGHT', Q3: 'RIGHT_RIGHT', Q4: 'RIGHT_RIGHT', Q5: 'RIGHT_RIGHT' },
+        confidences: { Q1: 8, Q2: 7, Q3: 7, Q4: 6, Q5: 7 },
+        endedWrongCount: 0,
+        needsFollowUp: false,
       },
       {
         attemptId: 'att_01JSIM1',
@@ -712,6 +746,11 @@ export const examples = {
         reviseCount: 1,
         confidenceBefore: 7,
         confidenceAfter: 7,
+        displayNumber: 2,
+        outcomes: { Q1: 'RIGHT_RIGHT', Q2: 'RIGHT_WRONG', Q3: 'RIGHT_RIGHT', Q4: 'RIGHT_RIGHT', Q5: 'RIGHT_RIGHT' },
+        confidences: { Q1: 8, Q2: 7, Q3: 7, Q4: 6, Q5: 7 },
+        endedWrongCount: 1,
+        needsFollowUp: true,
       },
       {
         attemptId: 'att_01JNORES',
@@ -722,6 +761,11 @@ export const examples = {
         reviseCount: 1,
         confidenceBefore: 7,
         confidenceAfter: 7,
+        displayNumber: 3,
+        outcomes: { Q1: 'WRONG_RIGHT', Q2: 'WRONG_WRONG', Q3: 'RIGHT_RIGHT', Q4: 'RIGHT_RIGHT', Q5: 'RIGHT_RIGHT' },
+        confidences: { Q1: 8, Q2: 7, Q3: 7, Q4: 6, Q5: 7 },
+        endedWrongCount: 1,
+        needsFollowUp: true,
       },
     ],
     perTask: [
@@ -803,12 +847,15 @@ export const examples = {
     isSimulated: false,
     completedAt: '2026-11-06T03:42:00.000Z',
     releaseLabel: 'r4',
+    outcome: 'WRONG_RIGHT',
+    initialVerdict: { right: false, reasonKey: 'verdict.q1.optionWrong' },
+    finalVerdict: { right: true, reasonKey: 'verdict.q1.optionRight' },
     slotChips: [
-      { slot: 'Q1', choice: 'REVISE' },
-      { slot: 'Q2', choice: 'KEEP' },
-      { slot: 'Q3', choice: 'KEEP' },
-      { slot: 'Q4', choice: 'KEEP' },
-      { slot: 'Q5', choice: 'KEEP' },
+      { slot: 'Q1', choice: 'REVISE', outcome: 'WRONG_RIGHT' },
+      { slot: 'Q2', choice: 'KEEP', outcome: 'RIGHT_RIGHT' },
+      { slot: 'Q3', choice: 'KEEP', outcome: 'RIGHT_RIGHT' },
+      { slot: 'Q4', choice: 'KEEP', outcome: 'RIGHT_RIGHT' },
+      { slot: 'Q5', choice: 'KEEP', outcome: 'RIGHT_RIGHT' },
     ],
     slot: 'Q1',
     questionStem: STEM,
@@ -901,6 +948,7 @@ export const examples = {
       { id: 'ev_4', text: CARD_4 },
     ],
     draftArtifact: { slot: 'Q1', answerId: 'opt_2', evidenceId: 'ev_3' },
+    taskBody: { material: { table: TABLE_8_1 } },
   },
 
   studentChallenge: {
@@ -914,6 +962,9 @@ export const examples = {
   studentFeedback: {
     slot: 'Q1',
     choice: 'REVISE',
+    outcome: 'WRONG_RIGHT',
+    initialVerdict: { right: false, reasonKey: 'verdict.q1.optionWrong' },
+    finalVerdict: { right: true, reasonKey: 'verdict.q1.optionRight' },
     initial: {
       label: 'B · Card C',
       text: 'Share of agriculture, forestry and fisheries rises · card says the share rises',
@@ -938,6 +989,7 @@ export const examples = {
         text: 'True according to the source, but it is about workforce quality and does not explain the shares.',
       },
     ],
+    taskBody: { material: { table: TABLE_8_1 } },
   },
 
   me: {
@@ -949,6 +1001,7 @@ export const examples = {
     uiLocale: 'en',
     demoMenu: true,
     consentRequired: false,
+    researchEnabled: true,
     currentConsentVersion: '2026-11-v1',
     participantCode: 'P-7K2M',
   },

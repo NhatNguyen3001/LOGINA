@@ -7,7 +7,7 @@ import { renderWithI18n } from './utils';
 vi.mock('@/lib/auth', () => ({ ensureSession: vi.fn(async () => {}), idToken: vi.fn(async () => 't'), renewSession: vi.fn(async () => {}) }));
 vi.mock('@/lib/app-version', async (original) => ({ ...(await original<object>()), reloadApp: vi.fn() }));
 
-const { CrashScreen } = await import('@/components/logina/CrashScreen');
+const { CrashScreen, NotFoundScreen } = await import('@/components/logina/CrashScreen');
 const { reloadApp } = await import('@/lib/app-version');
 
 describe('browser translation', () => {
@@ -44,5 +44,27 @@ describe('crash screen', () => {
   it('every screen uses it when something crashes', async () => {
     const { router } = await import('@/router');
     expect(router.options.defaultErrorComponent).toBe(CrashScreen);
+  });
+});
+
+describe('an address that does not exist', () => {
+  it('says so in plain words and leads back to the start page', async () => {
+    await renderWithI18n(<NotFoundScreen />);
+    expect(screen.getByRole('heading', { name: 'This page does not exist' })).toBeInTheDocument();
+    expect(screen.queryByText('Not Found')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Go to the start page' })).toHaveAttribute('href', '/');
+  });
+
+  it('speaks the chosen language', async () => {
+    await renderWithI18n(<NotFoundScreen />, { lang: 'vi' });
+    expect(screen.getByRole('heading', { name: 'Không tìm thấy trang này' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Về trang đầu' })).toBeInTheDocument();
+  });
+
+  it('every unknown address uses it', async () => {
+    const { router } = await import('@/router');
+    expect(NotFoundScreen).toBeTypeOf('function');
+    expect(router.options.defaultNotFoundComponent).toBe(NotFoundScreen);
+    expect(router.routeTree.options.notFoundComponent).toBe(NotFoundScreen);
   });
 });

@@ -76,6 +76,14 @@ export function LessonsHome() {
               <StatusTag kind={lesson.stage === 'ASSIGNED' ? 'pass' : 'neutral'}>{t(`lessons.stage.${lesson.stage}`)}</StatusTag>
               <DeleteLesson id={lesson.id} title={lesson.title} />
             </div>
+            {lesson.result ? (
+              <p className="muted s13 ll-result">
+                {t('lessons.resultLine', {
+                  answers: t('lessons.resultAnswers', { count: lesson.result.answersTotal, right: lesson.result.answersRight }),
+                  students: t('lessons.resultStudents', { count: lesson.result.studentsDone }),
+                })}
+              </p>
+            ) : null}
           </div>
         ))}
       </div>

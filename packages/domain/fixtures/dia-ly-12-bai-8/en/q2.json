@@ -7,19 +7,31 @@
     "cards": [
       {
         "cardId": "K1",
-        "text": "Industrialization and modernization create more jobs in industry and services."
+        "text": "Industrialization and modernization create more jobs in industry and services.",
+        "sourceLine": "Industrialization and modernization create more jobs in industry and services.",
+        "keyPhrase": "create more jobs in industry and services",
+        "ask": "Does this make new jobs, or move people towards them?"
       },
       {
         "cardId": "K2",
-        "text": "International integration and foreign investment bring more factories and businesses."
+        "text": "International integration and foreign investment bring more factories and businesses.",
+        "sourceLine": "International economic integration and foreign investment bring more factories and businesses into operation.",
+        "keyPhrase": "bring more factories and businesses",
+        "ask": "Does this make new jobs, or move people towards them?"
       },
       {
         "cardId": "K3",
-        "text": "Urbanization draws workers from rural areas to cities and industrial zones."
+        "text": "Urbanization draws workers from rural areas to cities and industrial zones.",
+        "sourceLine": "Urbanization expands cities and industrial zones, drawing workers from rural areas.",
+        "keyPhrase": "drawing workers from rural areas",
+        "ask": "Does this make new jobs, or move people towards them?"
       },
       {
         "cardId": "K4",
-        "text": "Mechanization reduces the workers needed for each harvest."
+        "text": "Mechanization reduces the workers needed for each harvest.",
+        "sourceLine": "Mechanization in agriculture reduces the number of workers needed for each harvest.",
+        "keyPhrase": "reduces the number of workers needed",
+        "ask": "Does this make new jobs, or free people to look for them?"
       }
     ],
     "basis": "Use the factors in the paragraph on p. 8.",

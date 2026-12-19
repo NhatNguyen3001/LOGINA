@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyTexts, loadFixture, sampleTexts, studentTexts, textPairs, type DraftFixture } from '../src/index.js';
+import { applyTexts, dropLostPhrases, loadFixture, sampleTexts, studentTexts, textPairs, type DraftFixture } from '../src/index.js';
 
 describe('text pairs', () => {
   it('pairs the strings of two copies of the same content, in step', () => {
@@ -61,5 +61,26 @@ describe('sampleTexts', () => {
 
   it('works in the other direction too', () => {
     expect(applyTexts('Bài 8: Lao động và việc làm', sampleTexts('vi', 'en'))).toBe('Lesson 8: Labor and employment');
+  });
+});
+
+describe('dropLostPhrases', () => {
+  const body = { cards: [{ cardId: 'a', text: 'Card', sourceLine: 'Farming fell sharply.', keyPhrase: 'fell sharply', ask: 'Why?' }], basis: 'b' };
+  const line = { from: 'Farming fell sharply.', to: 'Nông nghiệp giảm mạnh.' };
+
+  it('keeps a translated key phrase that sits inside its translated line, compared loosely', () => {
+    const pairs = [line, { from: 'fell sharply', to: '"Giảm  MẠNH"' }];
+    expect(dropLostPhrases(body, pairs)).toEqual(pairs);
+  });
+
+  it('drops a translated key phrase that is not inside its translated line, so it never marks nothing', () => {
+    const pairs = [line, { from: 'fell sharply', to: 'tụt nhanh' }, { from: 'Why?', to: 'Vì sao?' }];
+    expect(dropLostPhrases(body, pairs)).toEqual([line, { from: 'Why?', to: 'Vì sao?' }]);
+  });
+
+  it('leaves a body with no lesson lines, and pairs for other text, alone', () => {
+    const pairs = [{ from: 'Card', to: 'Thẻ' }];
+    expect(dropLostPhrases({ cards: [{ cardId: 'a', text: 'Card' }] }, pairs)).toEqual(pairs);
+    expect(dropLostPhrases(undefined, pairs)).toEqual(pairs);
   });
 });

@@ -2,6 +2,41 @@
   "slot": "Q1",
   "taskType": "JUDGMENT_EVIDENCE",
   "questionStem": "Nhận định nào đúng về sự chuyển dịch cơ cấu lao động theo ngành ở nước ta? Chọn 1 nhận định và 1 thẻ căn cứ phù hợp nhất.",
+  "taskBody": {
+    "material": {
+      "table": {
+        "caption": "Cơ cấu lao động đang làm việc phân theo khu vực kinh tế ở nước ta, giai đoạn 2010–2021 (%)",
+        "columns": [
+          "2010",
+          "2021"
+        ],
+        "rows": [
+          {
+            "label": "Nông – lâm – thủy sản",
+            "values": [
+              49.5,
+              29.1
+            ]
+          },
+          {
+            "label": "Công nghiệp – xây dựng",
+            "values": [
+              21.0,
+              33.1
+            ]
+          },
+          {
+            "label": "Dịch vụ",
+            "values": [
+              29.5,
+              37.8
+            ]
+          }
+        ],
+        "sourceRef": "Bảng 8.1"
+      }
+    }
+  },
   "generatedE": [
     {
       "generatedEId": "E1",

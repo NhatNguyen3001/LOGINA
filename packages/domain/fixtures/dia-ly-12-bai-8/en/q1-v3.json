@@ -2,6 +2,41 @@
   "slot": "Q1",
   "taskType": "JUDGMENT_EVIDENCE",
   "questionStem": "Which statement about the shift in Vietnam's employment structure by sector is correct? Choose 1 statement and the 1 evidence card that fits best.",
+  "taskBody": {
+    "material": {
+      "table": {
+        "caption": "Employed workers in Vietnam by economic sector, 2010 to 2021 (%)",
+        "columns": [
+          "2010",
+          "2021"
+        ],
+        "rows": [
+          {
+            "label": "Agriculture, forestry and fisheries",
+            "values": [
+              49.5,
+              29.1
+            ]
+          },
+          {
+            "label": "Industry and construction",
+            "values": [
+              21.0,
+              33.1
+            ]
+          },
+          {
+            "label": "Services",
+            "values": [
+              29.5,
+              37.8
+            ]
+          }
+        ],
+        "sourceRef": "Table 8.1"
+      }
+    }
+  },
   "generatedE": [
     {
       "generatedEId": "E1",

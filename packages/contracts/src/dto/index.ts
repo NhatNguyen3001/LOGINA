@@ -1,3 +1,4 @@
+export * from './outcome.js';
 import { ConsentResultDTO } from '../consent.js';
 import { ErrorDTO, MeDTO, RateLimitDTO } from './common.js';
 import { DemoSnapshotsDTO } from './demo.js';

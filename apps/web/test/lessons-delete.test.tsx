@@ -62,3 +62,28 @@ describe('deleting a lesson set', () => {
     expect(screen.getByRole('button', { name: 'Delete Lesson A' })).toHaveClass('text-red', 'border-red-line');
   });
 });
+
+describe('the result line', () => {
+  const withResult = (id: string, result: { studentsDone: number; answersRight: number; answersTotal: number }) => ({ ...lesson(id, `Lesson ${id}`), result });
+
+  it('says how the class did, under the title', async () => {
+    vi.mocked(api.getLessons).mockResolvedValue(list(withResult('a', { studentsDone: 4, answersRight: 14, answersTotal: 20 }), lesson('b', 'Lesson B')));
+    await render();
+    expect(await screen.findByText('14 of 20 answers right, 4 students done')).toBeInTheDocument();
+    expect(screen.queryAllByText(/answers right/)).toHaveLength(1);
+  });
+
+  it('reads correctly in the singular', async () => {
+    vi.mocked(api.getLessons).mockResolvedValue(list(withResult('a', { studentsDone: 1, answersRight: 1, answersTotal: 1 })));
+    await render();
+    expect(await screen.findByText('1 of 1 answer right, 1 student done')).toBeInTheDocument();
+  });
+});
+
+describe('the result line in Vietnamese', () => {
+  it('reads the draft wording', async () => {
+    vi.mocked(api.getLessons).mockResolvedValue(list({ ...lesson('a', 'Bai A'), result: { studentsDone: 1, answersRight: 3, answersTotal: 5 } } as never));
+    await renderWithI18n(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><LessonsHome /></QueryClientProvider>, { lang: 'vi' });
+    expect(await screen.findByText('3/5 câu đúng, 1 học sinh đã làm xong')).toBeInTheDocument();
+  });
+});

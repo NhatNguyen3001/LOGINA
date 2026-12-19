@@ -113,6 +113,7 @@ export function EntryPage() {
           <LangSwitch />
           <ModeToggle />
         </div>
+        <p className="entry-what">{t('entry.what')}</p>
       </header>
       <main className="entry">
         <div className="entry-intro">

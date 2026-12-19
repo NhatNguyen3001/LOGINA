@@ -7,11 +7,17 @@
     "options": [
       {
         "optionId": "O1",
-        "text": "Move to a city or industrial zone to work in a factory"
+        "text": "Move to a city or industrial zone to work in a factory",
+        "gains": [
+          "Pays more steadily than farming."
+        ]
       },
       {
         "optionId": "O2",
-        "text": "Stay home and work in services, a craft village or farming with a side job"
+        "text": "Stay home and work in services, a craft village or farming with a side job",
+        "gains": [
+          "Keeps them close to family and community."
+        ]
       }
     ],
     "tradeOffs": [

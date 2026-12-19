@@ -7,19 +7,31 @@
     "cards": [
       {
         "cardId": "K1",
-        "text": "Công nghiệp hóa, hiện đại hóa tạo thêm việc làm trong công nghiệp và dịch vụ."
+        "text": "Công nghiệp hóa, hiện đại hóa tạo thêm việc làm trong công nghiệp và dịch vụ.",
+        "sourceLine": "Quá trình công nghiệp hóa, hiện đại hóa tạo thêm nhiều việc làm trong công nghiệp và dịch vụ.",
+        "keyPhrase": "tạo thêm nhiều việc làm trong công nghiệp và dịch vụ",
+        "ask": "Yếu tố này tạo thêm việc làm mới, hay chỉ đưa người lao động đến nơi có việc?"
       },
       {
         "cardId": "K2",
-        "text": "Hội nhập quốc tế và đầu tư nước ngoài đưa thêm nhà máy, doanh nghiệp vào hoạt động."
+        "text": "Hội nhập quốc tế và đầu tư nước ngoài đưa thêm nhà máy, doanh nghiệp vào hoạt động.",
+        "sourceLine": "Hội nhập kinh tế quốc tế và vốn đầu tư nước ngoài đưa thêm nhiều nhà máy, doanh nghiệp vào hoạt động.",
+        "keyPhrase": "đưa thêm nhiều nhà máy, doanh nghiệp vào hoạt động",
+        "ask": "Yếu tố này tạo thêm việc làm mới, hay chỉ đưa người lao động đến nơi có việc?"
       },
       {
         "cardId": "K3",
-        "text": "Đô thị hóa thu hút lao động từ nông thôn đến thành phố và khu công nghiệp."
+        "text": "Đô thị hóa thu hút lao động từ nông thôn đến thành phố và khu công nghiệp.",
+        "sourceLine": "Đô thị hóa mở rộng các thành phố và khu công nghiệp, thu hút lao động từ nông thôn.",
+        "keyPhrase": "thu hút lao động từ nông thôn",
+        "ask": "Yếu tố này tạo thêm việc làm mới, hay chỉ đưa người lao động đến nơi có việc?"
       },
       {
         "cardId": "K4",
-        "text": "Cơ giới hóa làm giảm số lao động cần cho mỗi vụ."
+        "text": "Cơ giới hóa làm giảm số lao động cần cho mỗi vụ.",
+        "sourceLine": "Cơ giới hóa trong nông nghiệp giúp giảm số lao động cần thiết cho mỗi vụ mùa.",
+        "keyPhrase": "giúp giảm số lao động cần thiết",
+        "ask": "Yếu tố này tạo thêm việc làm mới, hay chỉ giúp bớt người lao động để họ đi tìm việc khác?"
       }
     ],
     "basis": "Dùng các yếu tố trong đoạn ở tr. 8.",

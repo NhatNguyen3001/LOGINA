@@ -18,13 +18,18 @@ export interface Autosave {
 /** A refusal such as "already locked" will not change, so only a network or server fault is tried again. */
 const worthRetrying = (error: unknown) => !(error instanceof ApiError) || error.status >= 500;
 
-/** Saves each change after a short pause. The draft the page opened with is already saved. */
+/**
+ * Saves each change after a short pause. The draft the page opened with is already saved. A change still
+ * waiting when the student leaves the task, or the page goes, is sent at once instead of being lost.
+ */
 export function useAutosave(draft: DraftArtifact, save: (draft: DraftArtifact) => Promise<unknown>): Autosave {
   const [state, setState] = useState<SaveState>('idle');
   const [tries, setTries] = useState(0);
   const opened = useRef(draft);
   const latestSave = useRef(save);
   const now = useRef(false);
+  /** A change not yet sent; set when it is made, cleared when its request goes out. */
+  const unsent = useRef<DraftArtifact | null>(null);
   latestSave.current = save;
 
   useEffect(() => {
@@ -33,9 +38,11 @@ export function useAutosave(draft: DraftArtifact, save: (draft: DraftArtifact) =
     let timer: ReturnType<typeof setTimeout>;
     /** A change is unsaved from the moment it is made, not only once the request goes out. */
     setState('saving');
+    unsent.current = draft;
 
     const attempt = (retries: number) => {
       setState('saving');
+      if (unsent.current === draft) unsent.current = null;
       latestSave.current(draft).then(
         () => {
           if (!stopped) setState('saved');
@@ -43,7 +50,9 @@ export function useAutosave(draft: DraftArtifact, save: (draft: DraftArtifact) =
         (error: unknown) => {
           if (stopped) return;
           setState('failed');
-          if (worthRetrying(error) && retries < MAX_RETRIES) timer = setTimeout(() => attempt(retries + 1), RETRY_MS);
+          if (!worthRetrying(error)) return;
+          unsent.current ??= draft;
+          if (retries < MAX_RETRIES) timer = setTimeout(() => attempt(retries + 1), RETRY_MS);
         },
       );
     };
@@ -55,6 +64,21 @@ export function useAutosave(draft: DraftArtifact, save: (draft: DraftArtifact) =
       clearTimeout(timer);
     };
   }, [draft, tries]);
+
+  /** Leaving the task, a reload or closing the tab sends the waiting change; nothing waits for the reply. */
+  useEffect(() => {
+    const flush = () => {
+      const waiting = unsent.current;
+      if (!waiting) return;
+      unsent.current = null;
+      latestSave.current(waiting).catch(() => undefined);
+    };
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, []);
 
   /** Try again saves at once, without waiting for the pause. */
   const retry = useCallback(() => {

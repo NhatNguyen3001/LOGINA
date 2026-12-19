@@ -91,6 +91,7 @@
       "decisionsFrom": "From the Clarify material step",
       "openLimit": "Limit: {{bounds}}",
       "ready": "Ready to approve",
+      "blockers_one": "{{count}} blocker in review scope",
       "blockers": "{{count}} blockers in review scope",
       "located": "Every claim has a location in the source",
       "approve": "Approve source (Approval 1)",
@@ -136,9 +137,12 @@
     "t03": {
       "crumb": "Clarify material",
       "title": "Clarify material",
+      "lede_one": "LOGINA found {{count}} point that could make an answer or the lesson goal wrong. Resolve or exclude every blocker before approving the source.",
       "lede": "LOGINA found {{count}} points that could make an answer or the lesson goal wrong. Resolve or exclude every blocker before approving the source.",
+      "blockers_one": "{{count}} unresolved blocker",
       "blockers": "{{count}} unresolved blockers",
-      "review": "{{count}} needs review",
+      "review_one": "{{count}} needs review",
+      "review": "{{count}} need review",
       "resolved": "{{count}} resolved",
       "alwaysShown": "Blockers are always shown, never collapsed.",
       "material": "Original material",
@@ -263,6 +267,7 @@
       "question": "Question",
       "thinkAgain": "Think again",
       "oneEach": "Each student sees one of these after locking in an answer.",
+      "studentsSee": "Students will also see",
       "supportedReason": "The source supports this reason",
       "editPrompt": "Edit {{label}}",
       "checksTitle": "Checks",
@@ -388,65 +393,77 @@
       "pinned": "Student attempts always use exactly these versions."
     },
     "t14": {
-      "title": "Attempt tracking",
-      "lede": "These figures show what students chose and changed, based on the exact releases assigned ({{releases}}).",
-      "attempts": "ATTEMPTS",
-      "counts": "{{started}} people started, {{finished}} finished",
-      "afterThink": "AFTER THINK AGAIN",
-      "keepRevise": "Keep {{keep}}, Revise {{revise}} of {{total}} submitted tasks",
-      "byTask": "By task",
-      "submitted": "Submitted",
-      "keepOrRevise": "Keep / Revise",
-      "avgConfidence": "Avg. confidence before → after",
-      "prompts": "Think-again prompts given",
+      "title": "Class results",
+      "counts": "{{started}} students started, {{finished}} finished.",
+      "rightSummary": "{{right}} of {{total}} answers were right at the end, {{before}} before “Think again”.",
       "disclaimer": "Revision rates, rising confidence or correct choices are not enough to conclude that students learned better. That needs a separate evaluation design.",
-      "participants": "Participants",
-      "code": "Participant code",
-      "progress": "Progress",
-      "notInResearch": "Not in research",
+      "rightNote": "An answer is “right” when it matches the lesson source the teacher approved. It is not a grade.",
+      "followUpNote": "Students above the dashed line were wrong at the end on two or more tasks.",
+      "followUpNoteNoLine": "Students shown here were wrong at the end on two or more tasks.",
+      "emptyLegend": "Empty outline: not answered yet",
+      "tipLine": {
+        "RIGHT_RIGHT": "Their first answer was right, and so was their final one.",
+        "WRONG_RIGHT": "Their first answer was wrong. Their final one is right.",
+        "RIGHT_WRONG": "Their first answer was right. Their final one is wrong.",
+        "WRONG_WRONG": "Both their first and final answers were wrong."
+      },
       "simulated": "Simulated",
-      "trace": "View trace",
       "tab": {
-        "dashboard": "Dashboard",
-        "students": "Students",
+        "overview": "Overview",
+        "mistakes": "Common mistakes",
         "prompts": "Think-again prompts"
       },
-      "started": "People started",
-      "inAssignment": "in this assignment",
-      "finished": "Finished",
       "ofTotal": "of {{total}}",
-      "answersRevised": "Answers revised",
-      "avgConfidenceTitle": "Average confidence",
-      "firstToFinal": "first to final answer, out of 10",
-      "keepReviseTitle": "Keep or revise",
-      "kept": "Kept",
-      "revised": "Revised",
-      "confidenceTitle": "Confidence out of 10, first to final",
-      "firstDot": "First",
-      "finalDot": "Final",
-      "barKeep": "{{slot}}: {{keep}} kept, {{revise}} revised",
-      "barConfidence": "{{slot}}: confidence {{change}}",
-      "empty": "No one has submitted a task yet.",
+      "empty": "No student has started yet.",
+      "byOutcome": "Answers by outcome",
+      "topMistakeTag": "Most common mistake",
+      "topMistake_one": "{{slot}} ({{count}} student): {{reason}}",
+      "topMistake": "{{slot}} ({{count}} students): {{reason}}",
+      "seeMistakes_one": "See the mistake",
+      "seeMistakes": "See all {{count}} mistakes",
+      "gridTitle": "Every student, every task",
+      "gridHint": "Point at a square to see what happened. Select it to open that student on that task.",
+      "onlyFollowUp": "Show only students who need follow-up",
+      "studentCol": "Student",
+      "noteCol": "Note",
+      "student": "Student {{n}}",
+      "square": "{{student}}, {{slot}}, {{outcome}}",
+      "notSubmitted": "Not submitted yet",
+      "followUp": "Needs follow-up",
+      "noFollowUp": "No student needs follow-up.",
+      "rightAtEnd": "Right at the end",
+      "tipTitle": "{{student}}, {{slot}} {{task}}",
+      "tipConfidence": "How sure at the end: {{n}} out of 10",
+      "mistakesNote": "Students who went wrong in the same way on the same task, largest group first.",
+      "noMistakes": "No common mistakes yet.",
+      "studentsWord_one": "student",
+      "studentsWord": "students",
+      "groupStudents": "Students in this group",
       "noPrompts": "No prompts shown yet.",
       "promptsNote": "How often each prompt was shown, and how often students revised after it. This shows what happened next, not why.",
-      "promptsTitle": "Prompts followed by a revision",
-      "seeAll": "See all prompts",
       "revisedOf": "{{revised}} of {{count}} revised",
       "backToLessons": "Back to lesson sets",
-      "backToTracking": "Back to attempt tracking"
+      "backToTracking": "Back to class results"
     },
     "t15": {
       "changed": "Changed",
-      "completed": "Completed {{time}}",
       "release": "{{slot}} release {{release}}",
-      "first": "1. FIRST ANSWER",
-      "think": "2. THINK AGAIN",
-      "final": "3. FINAL ANSWER",
-      "locked": "Locked in {{time}}",
-      "submitted": "Submitted {{time}}",
       "why": "Chosen because: {{reason}}",
-      "chose": "Student chose",
-      "disclaimer": "The trace records choices, the Think-again prompt given and any changes. It does not show why the student changed their mind."
+      "disclaimer": "The trace records choices, the Think-again prompt given and any changes. It does not show why the student changed their mind.",
+      "tasks": "Task",
+      "notAnswered": "Not answered yet",
+      "firstAt": "First answer, {{time}}",
+      "finalAt": "Final answer, {{time}}",
+      "thinkSaw": "The “Think again” question they saw",
+      "same": "Same as before",
+      "howSure": "How sure",
+      "outOfTen": "{{n}} out of 10",
+      "noChange": "No change",
+      "was": "Was {{n}}",
+      "whyRight": "Why it is right:",
+      "whyWrong": "Why it is wrong:",
+      "firstWhyRight": "Why the first answer was right:",
+      "firstWhyWrong": "Why the first answer was wrong:"
     },
     "job": {
       "read": "Read the material and record source locations",
@@ -508,6 +525,10 @@
     "title": "Something went wrong on this page",
     "body": "Your saved work is safe. Reload the page to carry on.",
     "home": "Go to the start page"
+  },
+  "notFound": {
+    "title": "This page does not exist",
+    "body": "The address may be mistyped, or the page has moved."
   },
   "common": {
     "lang": {
@@ -599,20 +620,28 @@
       "Q4": "Q4 Counterargument",
       "Q5": "Q5 Sentences"
     },
-    "phase": {
-      "think": "Think again and final answer",
-      "answer": "Answer on your own",
-      "lock": "Lock in"
+    "track": {
+      "Q1": "Statement",
+      "Q2": "Rank cards",
+      "Q3": "Trade-off",
+      "Q4": "Counterargument",
+      "Q5": "Sentences"
+    },
+    "step": {
+      "answer": "Answer",
+      "lock": "Lock it in",
+      "think": "Think again",
+      "of": "step {{n}} of 3: {{name}}"
     },
     "shell": {
       "home": "Home",
       "runs": "My runs",
-      "reset": "Reset run",
+      "reset": "Start this run again",
       "resetTitle": "Start over?",
       "resetConfirm": "Yes, start over",
       "resetCancel": "Cancel",
       "logoHome": "logina Home",
-      "panel": "Your lesson set",
+      "more": "More",
       "progress": "Your progress"
     },
     "home": {
@@ -631,8 +660,9 @@
       "IN_PROGRESS": "In progress",
       "COMPLETE": "Finished"
     },
-    "goneAfterReset": "This set was reset.",
-    "openNewSet": "Open the new set",
+    "linkGone": "This link is no longer available.",
+    "linkGoneWhy": "Your teacher may have reset or removed this lesson set.",
+    "backToSets": "Go to your lesson sets",
     "answer": {
       "chooseStatement": "1. Choose a statement",
       "chooseCard": "2. Choose one card as evidence"
@@ -686,25 +716,89 @@
       "dontKnow": "I don't know how to answer",
       "notEnough": "I think there isn't enough evidence"
     },
+    "material": {
+      "title": "From the lesson",
+      "source": "Source: {{ref}}",
+      "q1": {
+        "how": "Switch the column and watch the bars move. Select a bar to compare.",
+        "columns": "Column to show",
+        "prompt": "Select a bar to compare {{a}} with {{b}}.",
+        "say": "{{a}} in {{colA}}, {{b}} in {{colB}}.",
+        "upPoints": "Up {{d}} points.",
+        "downPoints": "Down {{d}} points.",
+        "up": "Up {{d}}.",
+        "down": "Down {{d}}.",
+        "same": "No change.",
+        "marker": "{{col}}: {{value}}"
+      },
+      "q2": {
+        "how": "Select “See the lesson line”, or a card's folded corner, to turn it over.",
+        "step1Title": "Turn each card over.",
+        "step1": "The back shows its line from the lesson, with the words that matter marked.",
+        "step2Title": "Put them in order.",
+        "step2": "Drag the cards or use their arrows to move them.",
+        "done": "Done",
+        "top": "Top of your ranking",
+        "bottom": "Bottom of your ranking",
+        "see": "See the lesson line",
+        "seeFor": "See the lesson line: {{card}}",
+        "back": "Turn back",
+        "backFor": "Turn back: {{card}}",
+        "from": "In the lesson",
+        "read": "Read"
+      },
+      "q3": {
+        "how": "Each tile hides one thing the lesson says about a path. Turn them over.",
+        "gain": "Gain",
+        "cost": "Cost",
+        "turn": "Turn over",
+        "gains": "Gains {{n}} of {{total}}",
+        "costs": "Costs {{n}} of {{total}}"
+      },
+      "q4": {
+        "how": "What would you need to know to judge this? Turn over each tile to check whether the lesson has it.",
+        "check": "Is it in the lesson?",
+        "in": "In the lesson",
+        "out": "Not in the lesson",
+        "countIn": "In the lesson: {{n}}",
+        "countOut": "Not in the lesson: {{n}}"
+      },
+      "q5": {
+        "how": "Short facts from the lesson, one at a time. Go through them, then answer in your own words.",
+        "fact": "Fact {{n}} of {{total}}",
+        "back": "Back",
+        "next": "Next fact",
+        "goTo": "Go to fact {{n}}",
+        "dots": "Facts"
+      }
+    },
     "result": {
       "title": "You've completed all 5 tasks",
       "newRun": "Start a new run",
       "task": "Task",
-      "after": "After Think again",
-      "change": "Change",
-      "confidence": "Confidence",
-      "noChange": "No change",
-      "changed": "Changed",
-      "details": "View details",
-      "keep": "Keep",
-      "revise": "Revise",
-      "disclaimer": "This page records what you chose and changed. It does not grade you or judge how you thought.",
-      "first": "FIRST ANSWER",
-      "think": "THINK AGAIN",
-      "final": "FINAL ANSWER",
-      "feedback": "Feedback for you",
+      "whatHappened": "What happened",
+      "howSure": "How sure you were",
+      "seeWhy": "See why",
+      "ofTotal": "{{n}} of {{total}}",
+      "rightAtEnd": "right at the end.",
+      "fixed_one": "On {{count}} task, thinking again took you from wrong to right.",
+      "fixed": "On {{count}} tasks, thinking again took you from wrong to right.",
+      "barTask": "{{slot}}: {{outcome}}",
+      "barNone": "{{slot}}: not answered",
+      "disclaimer": "This page shows what you answered before and after thinking again. It gives no marks and does not rank you.",
+      "first": "First answer",
+      "think": "Think again",
+      "final": "Final answer",
+      "why": "Why",
+      "firstRight": "Your first answer was right.",
+      "firstWrong": "Your first answer was not right yet.",
+      "finalRight": "Your final answer is right.",
+      "finalWrong": "Your final answer is not right yet.",
+      "bothRight": "Your first and final answers were both right.",
+      "bothWrong": "Neither your first nor your final answer was right yet.",
+      "more": "More about the choices",
       "confidenceValue": "Confidence {{value}} of 10",
-      "disclaimerShort": "This page records what you chose and changed. It does not judge how you thought.",
+      "disclaimerShort": "This page shows what you answered before and after thinking again. It gives no marks and does not rank you.",
       "back": "← All tasks"
     },
     "save": {
@@ -722,6 +816,7 @@
     }
   },
   "entry": {
+    "what": "LOGINA turns a teacher's own lesson material into five reasoning tasks, and shows how students' answers change when they think again.",
     "headline": "LOGINA helps teachers turn their own material into five reasoning tasks.",
     "teacher": "Try as teacher",
     "student": "Try as student",
@@ -759,6 +854,11 @@
       "ASSIGNED": "Assigned"
     },
     "uploaded": "Your file",
+    "resultAnswers_one": "{{right}} of {{count}} answer right",
+    "resultAnswers": "{{right}} of {{count}} answers right",
+    "resultStudents_one": "{{count}} student done",
+    "resultStudents": "{{count}} students done",
+    "resultLine": "{{answers}}, {{students}}",
     "deleteLabel": "Delete {{title}}",
     "deleteTitle": "Delete “{{title}}”?",
     "deleteBody": "This removes the lesson set, its tasks and its class results from this workspace. Research data already recorded stays. You cannot undo this.",
@@ -802,5 +902,40 @@
     "keepEditing": "Keep editing",
     "copyText": "Copy your text",
     "screenGone": "This screen is from an older version of LOGINA. Reload to open the latest one."
+  },
+  "outcome": {
+    "RIGHT_RIGHT": "Was right and stayed right",
+    "WRONG_RIGHT": "Was wrong, then got it right",
+    "RIGHT_WRONG": "Was right, then got it wrong",
+    "WRONG_WRONG": "Was wrong and stayed wrong"
+  },
+  "why": {
+    "q1": {
+      "full": "The evidence backs up the whole statement.",
+      "partial": "The evidence only backs up part of the statement.",
+      "contradicts": "The evidence says the opposite of the statement.",
+      "irrelevant": "The evidence is not about the statement.",
+      "wrongStatement": "The statement does not match the material."
+    },
+    "q2": {
+      "ok": "The two strongest cards are on top.",
+      "order": "The two strongest cards are not on top."
+    },
+    "q3": {
+      "ok": "The reason is backed by the material.",
+      "reason": "The reason is not backed by the material."
+    },
+    "q4": {
+      "ok": "Every card fits its place.",
+      "misfit": "A card does not fit where it was placed."
+    },
+    "q5": {
+      "ok": "Every sentence is complete.",
+      "open": "One sentence was left open or does not use the material."
+    }
+  },
+  "flag": {
+    "CONFIDENT_NEEDS_HELP": "Confident, but needs help",
+    "UNSURE_DOING_WELL": "Unsure, but doing well"
   }
 }

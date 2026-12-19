@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { switchLanguage, useSwitchState, type Lang } from '@/i18n';
 
 /** Each language is written in itself, so someone on the other language's screen can still find theirs. */
-const LANGS: { lang: Lang; label: string }[] = [
+export const LANGS: { lang: Lang; label: string }[] = [
   { lang: 'en', label: 'English' },
   { lang: 'vi', label: 'Tiếng Việt' },
 ];

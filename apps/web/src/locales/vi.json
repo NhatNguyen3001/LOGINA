@@ -91,6 +91,7 @@
       "decisionsFrom": "Từ bước Làm rõ học liệu",
       "openLimit": "Giới hạn: {{bounds}}",
       "ready": "Sẵn sàng duyệt",
+      "blockers_one": "{{count}} điểm chặn trong phạm vi xem",
       "blockers": "{{count}} điểm chặn trong phạm vi xem",
       "located": "Mọi khẳng định đều có vị trí trong nguồn",
       "approve": "Duyệt nguồn (Duyệt 1)",
@@ -136,8 +137,11 @@
     "t03": {
       "crumb": "Làm rõ học liệu",
       "title": "Làm rõ học liệu",
+      "lede_one": "LOGINA tìm thấy {{count}} điểm có thể làm sai câu trả lời hoặc mục tiêu bài học. Thầy/cô cần xử lý hoặc loại mọi điểm chặn trước khi duyệt nguồn.",
       "lede": "LOGINA tìm thấy {{count}} điểm có thể làm sai câu trả lời hoặc mục tiêu bài học. Thầy/cô cần xử lý hoặc loại mọi điểm chặn trước khi duyệt nguồn.",
+      "blockers_one": "{{count}} điểm chặn chưa xử lý",
       "blockers": "{{count}} điểm chặn chưa xử lý",
+      "review_one": "{{count}} cần xem lại",
       "review": "{{count}} cần xem lại",
       "resolved": "{{count}} đã xử lý",
       "alwaysShown": "Mọi điểm chặn luôn hiển thị, không bị thu gọn.",
@@ -263,6 +267,7 @@
       "question": "Câu hỏi",
       "thinkAgain": "Thử nghĩ thêm",
       "oneEach": "Mỗi học sinh nhận một câu Thử nghĩ thêm trong số này sau khi chốt câu trả lời.",
+      "studentsSee": "Học sinh cũng sẽ thấy",
       "supportedReason": "Nguồn ủng hộ lí do này",
       "editPrompt": "Sửa {{label}}",
       "checksTitle": "Kiểm tra",
@@ -388,65 +393,77 @@
       "pinned": "Lượt làm của học sinh luôn dùng đúng các phiên bản này."
     },
     "t14": {
-      "title": "Theo dõi lượt làm",
-      "lede": "Các số liệu cho thấy học sinh đã chọn và thay đổi gì, theo đúng bản đã giao ({{releases}}).",
-      "attempts": "LƯỢT LÀM",
-      "counts": "{{started}} người đã bắt đầu, {{finished}} người đã xong",
-      "afterThink": "SAU THỬ NGHĨ THÊM",
-      "keepRevise": "Giữ {{keep}}, Sửa {{revise}} trong {{total}} bài đã nộp",
-      "byTask": "Theo nhiệm vụ",
-      "submitted": "Đã nộp",
-      "keepOrRevise": "Giữ / Sửa",
-      "avgConfidence": "Tự tin TB trước → sau",
-      "prompts": "Câu Thử nghĩ thêm đã giao",
+      "title": "Kết quả lớp học",
+      "counts": "{{started}} học sinh đã bắt đầu, {{finished}} em đã xong.",
+      "rightSummary": "{{right}} trên {{total}} câu trả lời đúng ở bản cuối, so với {{before}} trước khi “Thử nghĩ thêm”.",
       "disclaimer": "Tỉ lệ Sửa, tự tin tăng hay chọn đúng không đủ để kết luận học sinh học tốt hơn. Cần thiết kế đánh giá riêng.",
-      "participants": "Người tham gia",
-      "code": "Mã người tham gia",
-      "progress": "Tiến độ",
-      "notInResearch": "Không tham gia nghiên cứu",
+      "rightNote": "Một câu trả lời là “đúng” khi khớp với nguồn bài học giáo viên đã duyệt. Đây không phải là điểm số.",
+      "followUpNote": "Học sinh ở trên đường gạch đứt đã sai ở bản cuối trong từ hai nhiệm vụ trở lên.",
+      "followUpNoteNoLine": "Học sinh hiển thị ở đây đã sai ở bản cuối trong từ hai nhiệm vụ trở lên.",
+      "emptyLegend": "Ô viền trống: chưa trả lời",
+      "tipLine": {
+        "RIGHT_RIGHT": "Câu trả lời đầu tiên đúng, câu trả lời cuối cùng cũng đúng.",
+        "WRONG_RIGHT": "Câu trả lời đầu tiên sai. Câu trả lời cuối cùng đúng.",
+        "RIGHT_WRONG": "Câu trả lời đầu tiên đúng. Câu trả lời cuối cùng sai.",
+        "WRONG_WRONG": "Cả câu trả lời đầu tiên và cuối cùng đều sai."
+      },
       "simulated": "Mô phỏng",
-      "trace": "Xem chi tiết",
       "tab": {
-        "dashboard": "Tổng quan",
-        "students": "Học sinh",
+        "overview": "Tổng quan",
+        "mistakes": "Lỗi thường gặp",
         "prompts": "Câu Thử nghĩ thêm"
       },
-      "started": "Số người bắt đầu",
-      "inAssignment": "trong lần giao bài này",
-      "finished": "Đã xong",
       "ofTotal": "trên {{total}}",
-      "answersRevised": "Câu trả lời đã sửa",
-      "avgConfidenceTitle": "Mức tự tin trung bình",
-      "firstToFinal": "từ bản đầu đến bản cuối, trên thang 10",
-      "keepReviseTitle": "Giữ hay sửa",
-      "kept": "Giữ",
-      "revised": "Sửa",
-      "confidenceTitle": "Mức tự tin trên thang 10, từ đầu đến cuối",
-      "firstDot": "Đầu",
-      "finalDot": "Cuối",
-      "barKeep": "{{slot}}: giữ {{keep}}, sửa {{revise}}",
-      "barConfidence": "{{slot}}: mức tự tin {{change}}",
-      "empty": "Chưa có ai nộp nhiệm vụ.",
+      "empty": "Chưa có học sinh nào bắt đầu.",
+      "byOutcome": "Câu trả lời theo kết quả",
+      "topMistakeTag": "Lỗi gặp nhiều nhất",
+      "topMistake_one": "{{slot}} ({{count}} học sinh): {{reason}}",
+      "topMistake": "{{slot}} ({{count}} học sinh): {{reason}}",
+      "seeMistakes_one": "Xem lỗi này",
+      "seeMistakes": "Xem cả {{count}} lỗi",
+      "gridTitle": "Mọi học sinh, mọi nhiệm vụ",
+      "gridHint": "Trỏ vào một ô để xem điều gì đã xảy ra. Chọn ô để mở bài của học sinh đó ở nhiệm vụ đó.",
+      "onlyFollowUp": "Chỉ hiện học sinh cần hỗ trợ thêm",
+      "studentCol": "Học sinh",
+      "noteCol": "Ghi chú",
+      "student": "Học sinh {{n}}",
+      "square": "{{student}}, {{slot}}, {{outcome}}",
+      "notSubmitted": "Chưa nộp",
+      "followUp": "Cần hỗ trợ thêm",
+      "noFollowUp": "Không có học sinh nào cần hỗ trợ thêm.",
+      "rightAtEnd": "Đúng ở bản cuối",
+      "tipTitle": "{{student}}, {{slot}} {{task}}",
+      "tipConfidence": "Mức tự tin ở bản cuối: {{n}} trên 10",
+      "mistakesNote": "Các học sinh sai theo cùng một cách ở cùng một nhiệm vụ, nhóm đông nhất trước.",
+      "noMistakes": "Chưa có lỗi chung nào.",
+      "studentsWord_one": "học sinh",
+      "studentsWord": "học sinh",
+      "groupStudents": "Học sinh trong nhóm này",
       "noPrompts": "Chưa có câu nào được hiển thị.",
       "promptsNote": "Mỗi câu được hiển thị bao nhiêu lần, và bao nhiêu lần học sinh sửa sau đó. Số liệu cho biết điều gì xảy ra tiếp theo, không cho biết vì sao.",
-      "promptsTitle": "Những câu học sinh sửa bài sau khi đọc",
-      "seeAll": "Xem tất cả",
       "revisedOf": "{{revised}} trên {{count}} đã sửa",
       "backToLessons": "Quay lại bộ bài",
-      "backToTracking": "Quay lại theo dõi lượt làm"
+      "backToTracking": "Quay lại kết quả lớp học"
     },
     "t15": {
       "changed": "Đổi",
-      "completed": "Hoàn thành {{time}}",
       "release": "{{slot}} bản {{release}}",
-      "first": "1. BẢN BAN ĐẦU",
-      "think": "2. THỬ NGHĨ THÊM",
-      "final": "3. BẢN CUỐI",
-      "locked": "Chốt {{time}}",
-      "submitted": "Nộp {{time}}",
       "why": "Được chọn vì: {{reason}}",
-      "chose": "Học sinh chọn",
-      "disclaimer": "Phần này ghi lại lựa chọn, câu Thử nghĩ thêm đã nhận và các thay đổi. Nó không cho biết vì sao học sinh đổi ý."
+      "disclaimer": "Phần này ghi lại lựa chọn, câu Thử nghĩ thêm đã nhận và các thay đổi. Nó không cho biết vì sao học sinh đổi ý.",
+      "tasks": "Nhiệm vụ",
+      "notAnswered": "Chưa trả lời",
+      "firstAt": "Câu trả lời đầu tiên, {{time}}",
+      "finalAt": "Câu trả lời cuối cùng, {{time}}",
+      "thinkSaw": "Câu hỏi “Thử nghĩ thêm” các em đã thấy",
+      "same": "Giống trước",
+      "howSure": "Mức chắc chắn",
+      "outOfTen": "{{n}} trên 10",
+      "noChange": "Không đổi",
+      "was": "Trước đó {{n}}",
+      "whyRight": "Vì sao đúng:",
+      "whyWrong": "Vì sao sai:",
+      "firstWhyRight": "Vì sao câu trả lời đầu tiên đúng:",
+      "firstWhyWrong": "Vì sao câu trả lời đầu tiên sai:"
     },
     "job": {
       "read": "Đọc học liệu và ghi lại vị trí nguồn",
@@ -508,6 +525,10 @@
     "title": "Trang này gặp lỗi",
     "body": "Phần đã lưu vẫn an toàn. Hãy tải lại trang để tiếp tục.",
     "home": "Về trang đầu"
+  },
+  "notFound": {
+    "title": "Không tìm thấy trang này",
+    "body": "Địa chỉ có thể bị gõ sai, hoặc trang đã được chuyển đi."
   },
   "common": {
     "lang": {
@@ -599,10 +620,18 @@
       "Q4": "Q4 Phản biện",
       "Q5": "Q5 Hoàn thành câu"
     },
-    "phase": {
-      "think": "Thử nghĩ thêm và trả lời cuối",
-      "answer": "Tự trả lời",
-      "lock": "Chốt"
+    "track": {
+      "Q1": "Nhận định",
+      "Q2": "Xếp thẻ",
+      "Q3": "Đánh đổi",
+      "Q4": "Phản biện",
+      "Q5": "Hoàn thành câu"
+    },
+    "step": {
+      "answer": "Trả lời",
+      "lock": "Chốt",
+      "think": "Nghĩ thêm",
+      "of": "bước {{n}}/3: {{name}}"
     },
     "shell": {
       "home": "Trang chủ",
@@ -612,7 +641,7 @@
       "resetConfirm": "Có, làm lại",
       "resetCancel": "Hủy",
       "logoHome": "logina Trang chủ",
-      "panel": "Bộ bài của em",
+      "more": "Thêm",
       "progress": "Tiến độ của em"
     },
     "home": {
@@ -631,8 +660,9 @@
       "IN_PROGRESS": "Đang làm",
       "COMPLETE": "Đã xong"
     },
-    "goneAfterReset": "Bộ bài này đã được đặt lại.",
-    "openNewSet": "Mở bộ bài mới",
+    "linkGone": "Liên kết này không còn dùng được.",
+    "linkGoneWhy": "Thầy cô có thể đã đặt lại hoặc xoá bộ bài này.",
+    "backToSets": "Về bộ bài của em",
     "answer": {
       "chooseStatement": "1. Chọn một nhận định",
       "chooseCard": "2. Chọn một thẻ làm căn cứ"
@@ -686,25 +716,89 @@
       "dontKnow": "Em chưa biết cách trả lời",
       "notEnough": "Em cho rằng chưa đủ dữ kiện"
     },
+    "material": {
+      "title": "Từ bài học",
+      "source": "Nguồn: {{ref}}",
+      "q1": {
+        "how": "Đổi cột để xem các thanh thay đổi. Chọn một thanh để so sánh.",
+        "columns": "Cột số liệu",
+        "prompt": "Chọn một thanh để so sánh {{a}} với {{b}}.",
+        "say": "{{colA}}: {{a}}, {{colB}}: {{b}}.",
+        "upPoints": "Tăng {{d}} điểm phần trăm.",
+        "downPoints": "Giảm {{d}} điểm phần trăm.",
+        "up": "Tăng {{d}}.",
+        "down": "Giảm {{d}}.",
+        "same": "Không thay đổi.",
+        "marker": "{{col}}: {{value}}"
+      },
+      "q2": {
+        "how": "Chọn “Xem câu trong bài” hoặc góc gấp của thẻ để lật thẻ.",
+        "step1Title": "Lật từng thẻ.",
+        "step1": "Mặt sau là câu trong bài học, những chữ quan trọng đã được đánh dấu.",
+        "step2Title": "Sắp xếp thứ tự.",
+        "step2": "Kéo thẻ hoặc dùng các nút mũi tên để di chuyển thẻ.",
+        "done": "Xong",
+        "top": "Đầu danh sách em xếp",
+        "bottom": "Cuối danh sách em xếp",
+        "see": "Xem câu trong bài",
+        "seeFor": "Xem câu trong bài: {{card}}",
+        "back": "Lật lại",
+        "backFor": "Lật lại: {{card}}",
+        "from": "Trong bài học",
+        "read": "Đã đọc"
+      },
+      "q3": {
+        "how": "Mỗi ô giấu một điều bài học nói về một hướng. Hãy lật từng ô.",
+        "gain": "Lợi ích",
+        "cost": "Đánh đổi",
+        "turn": "Lật ô",
+        "gains": "Lợi ích {{n}}/{{total}}",
+        "costs": "Đánh đổi {{n}}/{{total}}"
+      },
+      "q4": {
+        "how": "Cần biết những gì để đánh giá ý kiến này? Lật từng ô để xem bài học có nói đến không.",
+        "check": "Bài học có nói không?",
+        "in": "Có trong bài",
+        "out": "Không có trong bài",
+        "countIn": "Có trong bài: {{n}}",
+        "countOut": "Không có trong bài: {{n}}"
+      },
+      "q5": {
+        "how": "Các ý ngắn trong bài học, lần lượt từng ý. Đọc hết rồi trả lời bằng lời của em.",
+        "fact": "Ý {{n}}/{{total}}",
+        "back": "Quay lại",
+        "next": "Ý tiếp theo",
+        "goTo": "Đến ý {{n}}",
+        "dots": "Các ý"
+      }
+    },
     "result": {
       "title": "Em đã hoàn thành cả 5 nhiệm vụ",
       "newRun": "Làm một lần mới",
       "task": "Nhiệm vụ",
-      "after": "Sau Thử nghĩ thêm",
-      "change": "Thay đổi",
-      "confidence": "Mức tự tin",
-      "noChange": "Không đổi",
-      "changed": "Có đổi",
-      "details": "Xem chi tiết",
-      "keep": "Giữ",
-      "revise": "Sửa",
-      "disclaimer": "Trang này ghi lại những gì em đã chọn và thay đổi. Nó không chấm điểm và không đánh giá em đã suy nghĩ thế nào.",
-      "first": "BẢN BAN ĐẦU",
-      "think": "THỬ NGHĨ THÊM",
-      "final": "BẢN CUỐI",
-      "feedback": "Nhận xét cho em",
+      "whatHappened": "Điều đã xảy ra",
+      "howSure": "Em tự tin đến đâu",
+      "seeWhy": "Xem lí do",
+      "ofTotal": "{{n}} trên {{total}}",
+      "rightAtEnd": "nhiệm vụ đúng ở bản cuối.",
+      "fixed_one": "Ở {{count}} nhiệm vụ, Thử nghĩ thêm đã giúp em từ sai thành đúng.",
+      "fixed": "Ở {{count}} nhiệm vụ, Thử nghĩ thêm đã giúp em từ sai thành đúng.",
+      "barTask": "{{slot}}: {{outcome}}",
+      "barNone": "{{slot}}: chưa trả lời",
+      "disclaimer": "Trang này cho thấy em đã trả lời thế nào trước và sau khi nghĩ thêm. Trang không cho điểm và không xếp hạng em.",
+      "first": "Bản đầu",
+      "think": "Thử nghĩ thêm",
+      "final": "Bản cuối",
+      "why": "Vì sao",
+      "firstRight": "Bản đầu của em đúng.",
+      "firstWrong": "Bản đầu của em chưa đúng.",
+      "finalRight": "Bản cuối của em đúng.",
+      "finalWrong": "Bản cuối của em chưa đúng.",
+      "bothRight": "Cả bản đầu và bản cuối của em đều đúng.",
+      "bothWrong": "Cả bản đầu và bản cuối của em đều chưa đúng.",
+      "more": "Thêm về các lựa chọn",
       "confidenceValue": "Mức tự tin {{value}}/10",
-      "disclaimerShort": "Trang này ghi lại những gì em đã chọn và thay đổi. Nó không đánh giá em đã suy nghĩ thế nào.",
+      "disclaimerShort": "Trang này cho thấy em đã trả lời thế nào trước và sau khi nghĩ thêm. Trang không cho điểm và không xếp hạng em.",
       "back": "← Tất cả nhiệm vụ"
     },
     "save": {
@@ -722,6 +816,7 @@
     }
   },
   "entry": {
+    "what": "LOGINA biến học liệu của chính giáo viên thành năm nhiệm vụ suy luận, và cho thấy câu trả lời của học sinh thay đổi thế nào khi các em thử nghĩ thêm.",
     "headline": "LOGINA giúp giáo viên biến học liệu của mình thành năm nhiệm vụ suy luận.",
     "teacher": "Dùng thử với vai trò giáo viên",
     "student": "Dùng thử với vai trò học sinh",
@@ -759,6 +854,11 @@
       "ASSIGNED": "Đã giao"
     },
     "uploaded": "Tệp của thầy/cô",
+    "resultAnswers_one": "{{right}}/{{count}} câu đúng",
+    "resultAnswers": "{{right}}/{{count}} câu đúng",
+    "resultStudents_one": "{{count}} học sinh đã làm xong",
+    "resultStudents": "{{count}} học sinh đã làm xong",
+    "resultLine": "{{answers}}, {{students}}",
     "deleteLabel": "Xóa {{title}}",
     "deleteTitle": "Xóa “{{title}}”?",
     "deleteBody": "Thao tác này xóa bộ bài, các bài và kết quả của lớp khỏi không gian làm việc này. Dữ liệu nghiên cứu đã ghi vẫn được giữ. Không thể hoàn tác.",
@@ -802,5 +902,40 @@
     "keepEditing": "Tiếp tục sửa",
     "copyText": "Sao chép nội dung",
     "screenGone": "Màn hình này thuộc bản LOGINA cũ. Tải lại để mở bản mới nhất."
+  },
+  "outcome": {
+    "RIGHT_RIGHT": "Đúng từ đầu và vẫn đúng",
+    "WRONG_RIGHT": "Ban đầu sai, sau đó đã làm đúng",
+    "RIGHT_WRONG": "Ban đầu đúng, sau đó lại sai",
+    "WRONG_WRONG": "Sai từ đầu và vẫn sai"
+  },
+  "why": {
+    "q1": {
+      "full": "Bằng chứng ủng hộ toàn bộ nhận định.",
+      "partial": "Bằng chứng chỉ ủng hộ một phần của nhận định.",
+      "contradicts": "Bằng chứng nói ngược lại với nhận định.",
+      "irrelevant": "Bằng chứng không liên quan đến nhận định.",
+      "wrongStatement": "Nhận định không khớp với tài liệu."
+    },
+    "q2": {
+      "ok": "Hai thẻ mạnh nhất đang ở trên cùng.",
+      "order": "Hai thẻ mạnh nhất chưa ở trên cùng."
+    },
+    "q3": {
+      "ok": "Lý do có tài liệu làm cơ sở.",
+      "reason": "Lý do không có tài liệu làm cơ sở."
+    },
+    "q4": {
+      "ok": "Mỗi thẻ đều nằm đúng chỗ.",
+      "misfit": "Có một thẻ không hợp với vị trí đã đặt."
+    },
+    "q5": {
+      "ok": "Câu nào cũng đã hoàn chỉnh.",
+      "open": "Có một câu còn bỏ ngỏ hoặc không dùng tài liệu."
+    }
+  },
+  "flag": {
+    "CONFIDENT_NEEDS_HELP": "Tự tin, nhưng cần được giúp",
+    "UNSURE_DOING_WELL": "Chưa tự tin, nhưng làm tốt"
   }
 }

@@ -10,6 +10,7 @@ import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { cardVariants } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { FlipFaces, FlipSteps, hasLine } from './material/FlipLine';
 
 type Draft<S extends Artifact['slot']> = Extract<DraftArtifact, { slot: S }>;
 
@@ -52,28 +53,51 @@ export function Q1Editor({ task, value, onChange, original }: { task: Q1Task; va
   );
 }
 
-function RankRow({ id, index, count, text, onMove }: { id: string; index: number; count: number; text: string; onMove: (by: number) => void }) {
+type Q2Card = Q2TaskBody['cards'][number];
+
+interface RankRowProps {
+  card: Q2Card;
+  index: number;
+  count: number;
+  onMove: (by: number) => void;
+  /** Set only for a card with a line from the lesson. */
+  flip?: { turned: boolean; read: boolean; nudge: boolean; onTurn: () => void } | undefined;
+}
+
+function RankRow({ card, index, count, onMove, flip }: RankRowProps) {
   const { t } = useTranslation();
+  const { cardId: id, text } = card;
   const { setNodeRef, listeners, transform, transition, isDragging } = useSortable({ id });
   const style = { transform: CSS.Translate.toString(transform && { ...transform, x: 0 }), transition };
+  const moves = (
+    <>
+      <button type="button" className={buttonVariants({ variant: 'secondary', size: 'icon' })} aria-label={t('student.q2.moveUp', { card: text })} disabled={index === 0} onClick={() => onMove(-1)}>
+        <ArrowUp className="ico" aria-hidden="true" />
+      </button>
+      <button type="button" className={buttonVariants({ variant: 'secondary', size: 'icon' })} aria-label={t('student.q2.moveDown', { card: text })} disabled={index === count - 1} onClick={() => onMove(1)}>
+        <ArrowDown className="ico" aria-hidden="true" />
+      </button>
+    </>
+  );
 
   return (
     <li className="rank">
       {/* The number is the rank, so it stays in place and only the card moves. */}
       <span className="k">{index + 1}</span>
-      <div ref={setNodeRef} style={style} className={`opt rank-card ${isDragging ? 'dragging' : ''}`} {...listeners}>
-        <GripVertical className="ico grip" aria-hidden="true" />
-        <span>{text}</span>
-        {/* The row starts a drag, so the buttons keep their own presses. */}
-        <span className="acts" onMouseDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()}>
-          <button type="button" className={buttonVariants({ variant: 'secondary', size: 'icon' })} aria-label={t('student.q2.moveUp', { card: text })} disabled={index === 0} onClick={() => onMove(-1)}>
-            <ArrowUp className="ico" aria-hidden="true" />
-          </button>
-          <button type="button" className={buttonVariants({ variant: 'secondary', size: 'icon' })} aria-label={t('student.q2.moveDown', { card: text })} disabled={index === count - 1} onClick={() => onMove(1)}>
-            <ArrowDown className="ico" aria-hidden="true" />
-          </button>
-        </span>
-      </div>
+      {flip && hasLine(card) ? (
+        <div ref={setNodeRef} style={style} className={cn('fl-flip', flip.turned && 'on', flip.read && 'seen', flip.nudge && 'fl-nudge', isDragging && 'dragging')} {...listeners}>
+          <FlipFaces card={card} turned={flip.turned} read={flip.read} onTurn={flip.onTurn} moves={moves} />
+        </div>
+      ) : (
+        <div ref={setNodeRef} style={style} className={`opt rank-card ${isDragging ? 'dragging' : ''}`} {...listeners}>
+          <GripVertical className="ico grip" aria-hidden="true" />
+          <span>{text}</span>
+          {/* The row starts a drag, so the buttons keep their own presses. */}
+          <span className="acts" onMouseDown={(event) => event.stopPropagation()} onTouchStart={(event) => event.stopPropagation()}>
+            {moves}
+          </span>
+        </div>
+      )}
     </li>
   );
 }
@@ -86,26 +110,71 @@ export function Q2Editor({ body, value, onChange }: EditorProps<'Q2', Q2TaskBody
     useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }),
   );
   const order = value.orderedCardIds ?? body.cards.map((c) => c.cardId);
-  const textOf = (id: string) => body.cards.find((c) => c.cardId === id)?.text ?? id;
+  const cardOf = (id: string): Q2Card => body.cards.find((c) => c.cardId === id) ?? { cardId: id, text: id };
+  const lined = body.cards.filter(hasLine);
 
-  const place = (from: number, to: number) => onChange({ ...value, orderedCardIds: arrayMove(order, from, to) });
+  /** What was turned stays on this page only: nothing about it is saved or sent. */
+  const [turned, setTurned] = useState<ReadonlySet<string>>(new Set());
+  const [read, setRead] = useState<ReadonlySet<string>>(new Set());
+  const [moved, setMoved] = useState(false);
+  /** The first card with a line tips forward once, to show that cards turn. */
+  const [nudge, setNudge] = useState(() => order.find((id) => lined.some((c) => c.cardId === id)) ?? null);
+
+  const turn = (id: string) => {
+    setTurned((now) => {
+      const next = new Set(now);
+      if (!next.delete(id)) next.add(id);
+      return next;
+    });
+    setRead((now) => new Set(now).add(id));
+    setNudge(null);
+  };
+
+  const place = (from: number, to: number) => {
+    setMoved(true);
+    onChange({ ...value, orderedCardIds: arrayMove(order, from, to) });
+  };
 
   const drop = ({ active, over }: DragEndEvent) => {
     if (over && active.id !== over.id) place(order.indexOf(String(active.id)), order.indexOf(String(over.id)));
   };
 
+  const ranking = (
+    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={drop}>
+      <SortableContext items={order} strategy={verticalListSortingStrategy}>
+        <ol className="stack">
+          {order.map((id, index) => (
+            <RankRow
+              key={id}
+              card={cardOf(id)}
+              index={index}
+              count={order.length}
+              onMove={(by) => place(index, index + by)}
+              flip={{ turned: turned.has(id), read: read.has(id), nudge: nudge === id, onTurn: () => turn(id) }}
+            />
+          ))}
+        </ol>
+      </SortableContext>
+    </DndContext>
+  );
+
+  if (!lined.length) {
+    return (
+      <>
+        <p className="s15 sec">{t('student.q2.instructions')}</p>
+        {ranking}
+      </>
+    );
+  }
   return (
     <>
-      <p className="s15 sec">{t('student.q2.instructions')}</p>
-      <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={drop}>
-        <SortableContext items={order} strategy={verticalListSortingStrategy}>
-          <ol className="stack">
-            {order.map((id, index) => (
-              <RankRow key={id} id={id} index={index} count={order.length} text={textOf(id)} onMove={(by) => place(index, index + by)} />
-            ))}
-          </ol>
-        </SortableContext>
-      </DndContext>
+      <FlipSteps allRead={lined.every((c) => read.has(c.cardId))} moved={moved} />
+      <div className="fl-ranking">
+        <p className="s13 sec">{t('student.material.q2.how')}</p>
+        <p className="fl-end">{t('student.material.q2.top')}</p>
+        {ranking}
+        <p className="fl-end low">{t('student.material.q2.bottom')}</p>
+      </div>
     </>
   );
 }

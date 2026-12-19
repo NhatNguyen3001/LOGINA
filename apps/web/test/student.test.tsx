@@ -5,15 +5,16 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { TaskRunner } from '@/features/student/TaskRunner';
 import { Q2Editor, Q3Editor, Q4Editor, Q5Editor, describeChange, isComplete, missingKey } from '@/features/student/editors';
 import { createTrace } from '@/features/student/use-task-trace';
-import { ResultSet } from '@/features/student/ResultSet';
+import { ResultDetail, ResultSet } from '@/features/student/ResultSet';
 import * as api from '@/lib/api';
 import { renderWithI18n } from './utils';
 
 const navigate = vi.fn();
+const params = { id: 'att1', slot: 'Q1' };
 vi.mock('@tanstack/react-router', async (original) => ({
   ...(await original<object>()),
   useNavigate: () => navigate,
-  useParams: () => ({ id: 'att1', slot: 'Q1' }),
+  useParams: () => params,
   Link: ({ children, to }: { children: React.ReactNode; to: string }) => <a href={to}>{children}</a>,
 }));
 vi.mock('@/lib/api', async (original) => ({
@@ -43,7 +44,7 @@ const q1 = (over: Partial<StudentTaskDTO> = {}) =>
 
 const locked = { deliveryId: 'd', message: 'Look at the figures again.', lockedSummary: { answerText: 'First statement', evidenceText: 'Card one', confidence: 7 } };
 const lockedTask = () => q1({ phase: 'CHALLENGED', initialArtifact: { slot: 'Q1', answerId: 'a1', evidenceId: 'e1' }, initialConfidence: 7 });
-const me = { uid: 'u', role: 'demo', displayName: 'x', schoolId: 's', classIds: [], uiLocale: 'en', demoMenu: true, consentRequired: false, currentConsentVersion: 'v' } as unknown as MeDTO;
+const me = { uid: 'u', role: 'demo', displayName: 'x', schoolId: 's', classIds: [], uiLocale: 'en', demoMenu: true, consentRequired: false, researchEnabled: true, currentConsentVersion: 'v' } as unknown as MeDTO;
 
 const render = (ui: React.ReactElement) =>
   renderWithI18n(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>);
@@ -57,6 +58,7 @@ const lockedAnswer = async () => {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  params.slot = 'Q1';
   vi.mocked(api.getMe).mockResolvedValue(me);
   vi.mocked(api.getChallenge).mockResolvedValue(locked);
 });
@@ -80,13 +82,34 @@ describe('Q1 flow', () => {
     await render(<TaskRunner />);
     const next = await screen.findByRole('button', { name: 'Continue →' });
     choose('Card one');
-    expect(next).toBeDisabled();
+    expect(next).toHaveAttribute('aria-disabled', 'true');
     expect(screen.getByText('Saving…')).toBeInTheDocument();
     await waitFor(() => expect(api.saveDraft).toHaveBeenCalled(), { timeout: 2000 });
-    expect(next).toBeDisabled();
+    expect(next).toHaveAttribute('aria-disabled', 'true');
     finish({ ok: true });
-    await waitFor(() => expect(next).toBeEnabled());
+    await waitFor(() => expect(next).not.toHaveAttribute('aria-disabled'));
     expect(screen.getByText('Saved')).toBeInTheDocument();
+    vi.mocked(api.saveDraft).mockImplementation(async () => ({ ok: true }));
+  });
+
+  it('while the answer saves, Continue stays in the tab order, says it is busy, and does nothing yet', async () => {
+    let finish: (value: { ok: true }) => void = () => {};
+    vi.mocked(api.saveDraft).mockImplementation(() => new Promise((resolve) => { finish = resolve; }));
+    vi.mocked(api.getStudentTask).mockResolvedValue(q1({ draftArtifact: { slot: 'Q1', answerId: 'a1' } }));
+    await render(<TaskRunner />);
+    const next = await screen.findByRole('button', { name: 'Continue →' });
+    choose('Card one');
+    expect(next).not.toBeDisabled();
+    expect(next).toHaveAttribute('aria-busy', 'true');
+    next.focus();
+    expect(next).toHaveFocus();
+    fireEvent.click(next);
+    expect(screen.queryByRole('button', { name: 'Lock in answer' })).toBeNull();
+    await waitFor(() => expect(api.saveDraft).toHaveBeenCalled(), { timeout: 2000 });
+    finish({ ok: true });
+    await waitFor(() => expect(next).not.toHaveAttribute('aria-disabled'));
+    fireEvent.click(next);
+    expect(screen.getByRole('button', { name: 'Lock in answer' })).toBeInTheDocument();
     vi.mocked(api.saveDraft).mockImplementation(async () => ({ ok: true }));
   });
 
@@ -97,9 +120,9 @@ describe('Q1 flow', () => {
     const next = await screen.findByRole('button', { name: 'Continue →' });
     choose('Card one');
     expect(await screen.findByText("Couldn't save your answer.", {}, { timeout: 2000 })).toBeInTheDocument();
-    expect(next).toBeDisabled();
+    expect(next).toHaveAttribute('aria-disabled', 'true');
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
-    await waitFor(() => expect(next).toBeEnabled());
+    await waitFor(() => expect(next).not.toHaveAttribute('aria-disabled'));
     expect(api.saveDraft).toHaveBeenCalledTimes(2);
   });
 
@@ -119,20 +142,53 @@ describe('Q1 flow', () => {
     expect(await screen.findByText('Lesson 8')).toBeInTheDocument();
   });
 
-  it('the steps sit under the current task and follow the student', async () => {
+  it('the steps sit in the current task and follow the student', async () => {
     vi.mocked(api.getStudentTask).mockResolvedValue(q1({ draftArtifact: { slot: 'Q1', answerId: 'a1', evidenceId: 'e1' } }));
     const { container } = await render(<TaskRunner />);
     fireEvent.click(await screen.findByRole('button', { name: 'Continue →' }));
-    const steps = container.querySelector('.tasks > li.on .phase')!;
-    expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent('Lock in');
-    expect(container.querySelectorAll('.phase')).toHaveLength(1);
+    const current = container.querySelector('.sb-mini > li[aria-current="step"]')!;
+    expect(current.querySelector('.stepname')).toHaveTextContent('Lock it in');
+    expect(container.querySelectorAll('.sb-dots')).toHaveLength(1);
   });
 
   it('progress marks only tasks really submitted as done', async () => {
     vi.mocked(api.getStudentTask).mockResolvedValue(q1({ submittedSlots: ['Q3'] }));
     const { container } = await render(<TaskRunner />);
     await screen.findByRole('button', { name: 'Continue →' });
-    expect([...container.querySelectorAll('.tasks > li')].map((step) => step.className)).toEqual(['on', '', 'done', '', '']);
+    expect([...container.querySelectorAll('.sb-mini > li')].map((step) => step.className)).toEqual(['on', '', 'done', '', '']);
+  });
+
+  it('there is no left panel: the lesson name and the tracker sit in the top bar', async () => {
+    vi.mocked(api.getStudentTask).mockResolvedValue(q1());
+    const { container } = await render(<TaskRunner />);
+    const bar = container.querySelector('header.sb-top') as HTMLElement;
+    expect(await within(bar).findByText('Lesson 8')).toBeInTheDocument();
+    expect(bar.querySelector('.sb-mini')).not.toBeNull();
+    expect(container.querySelector('aside')).toBeNull();
+  });
+
+  it('the More menu offers the runs, starting again and the teacher side', async () => {
+    vi.mocked(api.getStudentTask).mockResolvedValue(q1());
+    await render(<TaskRunner />);
+    await screen.findByRole('button', { name: 'Continue →' });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'More' }), { key: 'Enter' });
+    expect(await screen.findByRole('menuitem', { name: 'My runs' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Start this run again' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /Open teacher view/ })).toBeInTheDocument();
+  });
+
+  it('starting again asks first, and Cancel leaves the page usable with focus back on More', async () => {
+    vi.mocked(api.getStudentTask).mockResolvedValue(q1());
+    await render(<TaskRunner />);
+    await screen.findByRole('button', { name: 'Continue →' });
+    const more = screen.getByRole('button', { name: 'More' });
+    fireEvent.keyDown(more, { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Start this run again' }));
+    const ask = await screen.findByRole('alertdialog', { name: 'Start over?' });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(document.body.style.pointerEvents).not.toBe('none'));
+    await waitFor(() => expect(more).toHaveFocus());
   });
 
   it('the student sees when a draft is saved and when it is not', async () => {
@@ -172,6 +228,27 @@ describe('Q1 flow', () => {
     await screen.findByRole('button', { name: 'Continue →' });
     choose('First statement');
     await waitFor(() => expect(api.saveDraft).toHaveBeenCalledWith('att1', 'Q1', { draftArtifact: { slot: 'Q1', answerId: 'a1' } }), { timeout: 2000 });
+  });
+
+  it('an answer chosen just before leaving the page is still saved', async () => {
+    vi.mocked(api.getStudentTask).mockResolvedValue(q1());
+    const { unmount } = await render(<TaskRunner />);
+    await screen.findByRole('button', { name: 'Continue →' });
+    choose('First statement');
+    expect(api.saveDraft).not.toHaveBeenCalled();
+    unmount();
+    expect(api.saveDraft).toHaveBeenCalledWith('att1', 'Q1', { draftArtifact: { slot: 'Q1', answerId: 'a1' } });
+  });
+
+  it('an answer chosen just before a reload is sent as the page goes, once', async () => {
+    vi.mocked(api.getStudentTask).mockResolvedValue(q1());
+    const { unmount } = await render(<TaskRunner />);
+    await screen.findByRole('button', { name: 'Continue →' });
+    choose('First statement');
+    window.dispatchEvent(new Event('pagehide'));
+    expect(api.saveDraft).toHaveBeenCalledWith('att1', 'Q1', { draftArtifact: { slot: 'Q1', answerId: 'a1' } });
+    unmount();
+    expect(api.saveDraft).toHaveBeenCalledTimes(1);
   });
 
   it('Lock starts ready at 5 and sends one request on double click', async () => {
@@ -254,6 +331,54 @@ describe('Q1 flow', () => {
     expect(vi.mocked(api.submitTask).mock.calls[0]?.[2]).toMatchObject({ choice: 'KEEP', secondsToFirstChange: expect.any(Number) });
   });
 
+  it('Continue and Back move focus to the heading of the step that comes up', async () => {
+    vi.mocked(api.getStudentTask).mockResolvedValue(q1({ draftArtifact: { slot: 'Q1', answerId: 'a1', evidenceId: 'e1' } }));
+    await render(<TaskRunner />);
+    const next = await screen.findByRole('button', { name: 'Continue →' });
+    next.focus();
+    fireEvent.click(next);
+    expect(screen.getByRole('heading', { level: 1, name: 'How sure are you about your answer?' })).toHaveFocus();
+    const back = screen.getByRole('button', { name: '← Back' });
+    back.focus();
+    fireEvent.click(back);
+    expect(screen.getByRole('heading', { level: 1, name: 'Which statement?' })).toHaveFocus();
+  });
+
+  it('Lock in and Submit stay focusable while their request is on its way', async () => {
+    vi.mocked(api.getStudentTask).mockResolvedValue(q1({ draftArtifact: { slot: 'Q1', answerId: 'a1', evidenceId: 'e1' } }));
+    vi.mocked(api.lockTask).mockImplementation(() => new Promise(() => {}));
+    const { unmount } = await render(<TaskRunner />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue →' }));
+    const lock = screen.getByRole('button', { name: 'Lock in answer' });
+    fireEvent.click(lock);
+    await waitFor(() => expect(lock).toHaveAttribute('aria-disabled', 'true'));
+    expect(lock).not.toBeDisabled();
+    unmount();
+
+    vi.mocked(api.getStudentTask).mockResolvedValue(lockedTask());
+    vi.mocked(api.submitTask).mockImplementation(() => new Promise(() => {}));
+    await render(<TaskRunner />);
+    const submit = await screen.findByRole('button', { name: 'Submit Q1' });
+    fireEvent.click(submit);
+    fireEvent.click(submit);
+    await waitFor(() => expect(submit).toHaveAttribute('aria-disabled', 'true'));
+    expect(submit).not.toBeDisabled();
+    expect(api.submitTask).toHaveBeenCalledTimes(1);
+  });
+
+  it('after Submit the next task opens with its heading focused', async () => {
+    vi.mocked(api.getStudentTask).mockImplementation(async (_, slot) => (slot === 'Q1' ? lockedTask() : ({ slot: 'Q2', phase: 'REASON', submittedSlots: ['Q1'], stem: 'Rank the cards', draftArtifact: null, taskBody: { cards: [{ cardId: 'K1', text: 'One' }, { cardId: 'K2', text: 'Two' }], basis: 'b' } } as StudentTaskDTO)));
+    vi.mocked(api.submitTask).mockResolvedValue({ slot: 'Q1', recordedChoice: 'KEEP', nextSlot: 'Q2', attemptStatus: 'IN_PROGRESS' });
+    const { rerender } = await render(<TaskRunner />);
+    const submit = await screen.findByRole('button', { name: 'Submit Q1' });
+    submit.focus();
+    fireEvent.click(submit);
+    await waitFor(() => expect(navigate).toHaveBeenCalled());
+    params.slot = 'Q2';
+    rerender(<QueryClientProvider client={new QueryClient()}><TaskRunner /></QueryClientProvider>);
+    await waitFor(() => expect(screen.getByRole('heading', { level: 1, name: 'Rank the cards' })).toHaveFocus());
+  });
+
   it('the last task goes to results', async () => {
     vi.mocked(api.getStudentTask).mockResolvedValue(lockedTask());
     vi.mocked(api.submitTask).mockResolvedValue({ slot: 'Q1', recordedChoice: 'KEEP', attemptStatus: 'COMPLETE' });
@@ -262,10 +387,12 @@ describe('Q1 flow', () => {
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/s/attempts/$id/results', params: { id: 'att1' } }));
   });
 
-  it('after a reset the attempt offers the new set', async () => {
+  it('a link that is gone says so and leads back to the lesson sets', async () => {
     vi.mocked(api.getStudentTask).mockRejectedValue(new api.ApiError(404, 'NOT_FOUND'));
     await render(<TaskRunner />);
-    expect(await screen.findByText('Open the new set')).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { level: 1, name: 'This link is no longer available.' })).toBeInTheDocument();
+    expect(screen.queryByText('This set was reset.')).toBeNull();
+    expect(screen.getByRole('link', { name: 'Go to your lesson sets' })).toHaveAttribute('href', '/s/assignments');
   });
 });
 
@@ -467,7 +594,7 @@ describe('smooth steps', () => {
     vi.mocked(api.getStudentTask).mockRejectedValue(new api.ApiError(500, 'INTERNAL'));
     await render(<TaskRunner />);
     expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
-    expect(screen.queryByText('This set was reset.')).toBeNull();
+    expect(screen.queryByText('This link is no longer available.')).toBeNull();
   });
 });
 
@@ -485,7 +612,7 @@ describe('answer trace', () => {
     choose('Second statement');
     fireEvent.click(screen.getAllByRole('radio')[2]!);
     const next = screen.getByRole('button', { name: 'Continue →' });
-    await waitFor(() => expect(next).toBeEnabled(), { timeout: 2000 });
+    await waitFor(() => expect(next).not.toHaveAttribute('aria-disabled'), { timeout: 2000 });
     fireEvent.click(next);
     fireEvent.click(screen.getByRole('button', { name: 'Lock in answer' }));
     await waitFor(() => expect(api.lockTask).toHaveBeenCalled());
@@ -544,39 +671,92 @@ describe('answer trace', () => {
 });
 
 describe('results', () => {
-  const row = (slot: string, changed: boolean) => ({
+  const verdict = (right: boolean, reasonKey: string) => ({ right, reasonKey });
+  const rows = {
+    RIGHT_RIGHT: [verdict(true, 'q1.full'), verdict(true, 'q1.full')],
+    WRONG_RIGHT: [verdict(false, 'q1.partial'), verdict(true, 'q1.full')],
+    RIGHT_WRONG: [verdict(true, 'q1.full'), verdict(false, 'q1.partial')],
+    WRONG_WRONG: [verdict(false, 'q1.partial'), verdict(false, 'q1.partial')],
+  } as const;
+  const row = (slot: string, outcome: keyof typeof rows) => ({
     slot,
-    choice: changed ? 'REVISE' : 'KEEP',
-    initial: { label: 'B', text: 'x' },
-    challengeMessage: 'm',
-    final: { label: changed ? 'A' : 'B', text: 'y' },
-    confidenceBefore: 7,
+    choice: 'KEEP',
+    outcome,
+    initialVerdict: rows[outcome][0],
+    finalVerdict: rows[outcome][1],
+    initial: { label: 'B', text: 'first text' },
+    challengeMessage: 'Does your evidence show both parts?',
+    final: { label: 'A', text: 'final text' },
+    confidenceBefore: 6,
     confidenceAfter: 8,
-    explanations: [],
+    explanations: [{ optionId: 'o1', relationLabel: 'Partly', text: 'It backs one part.' }],
+  });
+  const five = [row('Q1', 'WRONG_RIGHT'), row('Q2', 'RIGHT_RIGHT'), row('Q3', 'RIGHT_WRONG'), row('Q4', 'WRONG_WRONG'), row('Q5', 'RIGHT_RIGHT')];
+
+  it('says how many were right at the end and how many thinking again fixed', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue(five as never);
+    await render(<ResultSet />);
+    expect(await screen.findByText('3 of 5')).toBeInTheDocument();
+    expect(screen.getByText('right at the end.')).toBeInTheDocument();
+    expect(screen.getByText('On 1 task, thinking again took you from wrong to right.')).toBeInTheDocument();
   });
 
-  it('S8 shows Keep and Revise in the same neutral style with no score and no participant code', async () => {
-    vi.mocked(api.getFeedback).mockResolvedValue([row('Q1', true), row('Q2', false)] as never);
+  it('hides the wrong-to-right sentence when no task went that way, and counts plurals', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue([row('Q1', 'RIGHT_RIGHT'), row('Q2', 'RIGHT_RIGHT'), row('Q3', 'RIGHT_RIGHT')] as never);
     await render(<ResultSet />);
-    const keep = await screen.findByText('Keep');
-    expect(keep.className).toBe(screen.getByText('Revise').className);
-    expect(screen.queryByText('P-7K2M')).toBeNull();
-    expect(screen.getByText(/does not grade you/)).toBeInTheDocument();
+    expect(await screen.findByText('3 of 5')).toBeInTheDocument();
+    expect(screen.queryByText(/thinking again took you/)).toBeNull();
   });
 
-  it('the results table has no count line, centres each row and puts View details at the end', async () => {
-    vi.mocked(api.getFeedback).mockResolvedValue([row('Q1', true), row('Q2', false)] as never);
+  it('pluralises the wrong-to-right sentence', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue([row('Q1', 'WRONG_RIGHT'), row('Q2', 'WRONG_RIGHT')] as never);
     await render(<ResultSet />);
-    await screen.findByText('Keep');
-    expect(screen.queryByText(/you kept/)).toBeNull();
+    expect(await screen.findByText('On 2 tasks, thinking again took you from wrong to right.')).toBeInTheDocument();
+  });
+
+  it('names each outcome in plain words in its own row, with no Keep or Revise', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue(five as never);
+    await render(<ResultSet />);
+    await screen.findByText('3 of 5');
+    const table = within(screen.getByRole('table'));
+    expect(table.getAllByText('Was right and stayed right')).toHaveLength(2);
+    for (const words of ['Was wrong, then got it right', 'Was right, then got it wrong', 'Was wrong and stayed wrong']) expect(table.getByText(words)).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'What happened' })).toBeInTheDocument();
+    expect(screen.getByRole('columnheader', { name: 'How sure you were' })).toBeInTheDocument();
+    expect(table.getAllByText('6 → 8')).toHaveLength(5);
+    expect(screen.queryByText(/\bKeep\b/)).toBeNull();
+    expect(screen.queryByText(/\bRevise\b/)).toBeNull();
     expect(document.querySelector('table')).toHaveClass('results-table');
-    expect(screen.getAllByRole('link', { name: 'View details' })[0]!.closest('td')).toHaveClass('text-right');
   });
 
-  it('S8 shows no code line after declining', async () => {
-    vi.mocked(api.getFeedback).mockResolvedValue([row('Q1', false)] as never);
+  it('gives each See why link a name with the task and the outcome', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue(five as never);
     await render(<ResultSet />);
-    await screen.findByText('Keep');
+    expect(await screen.findByRole('link', { name: 'See why Q1, Was wrong, then got it right' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'See why Q3, Was right, then got it wrong' })).toBeInTheDocument();
+    expect(screen.getAllByRole('link', { name: /^See why/ })[0]!.closest('td')).toHaveClass('text-right');
+  });
+
+  it('gives the five-segment bar a text alternative naming each task and outcome', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue(five as never);
+    await render(<ResultSet />);
+    const bar = await screen.findByRole('img', { name: /Q1/ });
+    expect(bar).toHaveAccessibleName('Q1: Was wrong, then got it right; Q2: Was right and stayed right; Q3: Was right, then got it wrong; Q4: Was wrong and stayed wrong; Q5: Was right and stayed right');
+    expect(bar.children).toHaveLength(5);
+  });
+
+  it('copes with a task that has no answer yet', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue([row('Q1', 'RIGHT_RIGHT')] as never);
+    await render(<ResultSet />);
+    expect(await screen.findByText('1 of 5')).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /Q2: not answered/ })).toBeInTheDocument();
+  });
+
+  it('shows the new disclaimer and no confidence flag or code', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue(five as never);
+    await render(<ResultSet />);
+    expect(await screen.findByText('This page shows what you answered before and after thinking again. It gives no marks and does not rank you.')).toBeInTheDocument();
+    expect(screen.queryByText(/needs help/)).toBeNull();
     expect(screen.queryByText('PARTICIPANT CODE')).toBeNull();
   });
 
@@ -584,5 +764,77 @@ describe('results', () => {
     vi.mocked(api.getFeedback).mockRejectedValue(new api.ApiError(409, 'ATTEMPT_INCOMPLETE'));
     await render(<ResultSet />);
     expect(await screen.findByText('Finish every task first.')).toBeInTheDocument();
+  });
+
+  it('the detail page names the outcome beside the title and gives a Why with two lines', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue(five as never);
+    await render(<ResultDetail />);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Q1 Statement' })).toBeInTheDocument();
+    expect(screen.getByText('Was wrong, then got it right')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Why' })).toBeInTheDocument();
+    expect(screen.getByText('Your first answer was not right yet.')).toBeInTheDocument();
+    expect(screen.getByText('The evidence only backs up part of the statement.')).toBeInTheDocument();
+    expect(screen.getByText('Your final answer is right.')).toBeInTheDocument();
+    expect(screen.getByText('The evidence backs up the whole statement.')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'More about the choices' })).toBeInTheDocument();
+    expect(screen.getByText('It backs one part.')).toBeInTheDocument();
+    expect(screen.queryByText('Feedback for you')).toBeNull();
+    expect(screen.getByText('Does your evidence show both parts?')).toBeInTheDocument();
+  });
+
+  it('the detail page shows one line when both answers have the same reason', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue([row('Q1', 'RIGHT_RIGHT')] as never);
+    await render(<ResultDetail />);
+    expect(await screen.findByText('Your first and final answers were both right.')).toBeInTheDocument();
+    expect(screen.getAllByText('The evidence backs up the whole statement.')).toHaveLength(1);
+    expect(screen.queryByText('Your first answer was right.')).toBeNull();
+  });
+
+  it('the detail page says plainly when both answers are still wrong for the same reason', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue([row('Q1', 'WRONG_WRONG')] as never);
+    await render(<ResultDetail />);
+    expect(await screen.findByText('Neither your first nor your final answer was right yet.')).toBeInTheDocument();
+    expect(screen.getAllByText('The evidence only backs up part of the statement.')).toHaveLength(1);
+  });
+
+  it('the detail page says plainly when the task is not found or fails', async () => {
+    vi.mocked(api.getFeedback).mockRejectedValue(new api.ApiError(409, 'ATTEMPT_INCOMPLETE'));
+    await render(<ResultDetail />);
+    expect(await screen.findByText('Finish every task first.')).toBeInTheDocument();
+  });
+
+  const table = { caption: 'Employed workers by sector (%)', columns: ['2010', '2021'], rows: [{ label: 'Agriculture', values: [49.5, 29.1] }, { label: 'Services', values: [29.5, 37.8] }], sourceRef: 'Table 8.1' };
+
+  it('See why shows the lesson material under the Why when the row carries it', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue([{ ...row('Q1', 'WRONG_WRONG'), taskBody: { material: { table } } }] as never);
+    await render(<ResultDetail />);
+    const box = await screen.findByRole('region', { name: 'From the lesson' });
+    expect(within(box).getByRole('list', { name: 'Employed workers by sector (%)' })).toBeInTheDocument();
+    fireEvent.click(within(box).getByRole('button', { name: '2021' }));
+    expect(within(box).getByRole('button', { name: /^Agriculture/ })).toHaveTextContent('29.1%');
+    const why = screen.getByRole('heading', { name: 'Why' });
+    expect(why.compareDocumentPosition(box) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
+  it('See why on Q2 lists the lesson lines as turned cards, with nothing to rank', async () => {
+    params.slot = 'Q2';
+    const taskBody = { basis: 'b', cards: [{ cardId: 'k1', text: 'One', sourceLine: 'Cities grow and draw workers.', keyPhrase: 'draw workers' }, { cardId: 'k2', text: 'Two' }] };
+    vi.mocked(api.getFeedback).mockResolvedValue([{ ...row('Q2', 'RIGHT_RIGHT'), taskBody }] as never);
+    await render(<ResultDetail />);
+    const box = await screen.findByRole('region', { name: 'From the lesson' });
+    expect(box.querySelector('mark')).toHaveTextContent('draw workers');
+    expect(within(box).queryAllByRole('button')).toHaveLength(0);
+  });
+
+  it('See why shows no box when the row has no material', async () => {
+    vi.mocked(api.getFeedback).mockResolvedValue([row('Q1', 'WRONG_WRONG'), { ...row('Q2', 'RIGHT_RIGHT'), taskBody: { basis: 'b', cards: [{ cardId: 'k1', text: 'One' }] } }] as never);
+    const { unmount } = await render(<ResultDetail />);
+    await screen.findByRole('heading', { name: 'Why' });
+    expect(screen.queryByText('From the lesson')).toBeNull();
+    unmount();
+    params.slot = 'Q2';
+    await render(<ResultDetail />);
+    await screen.findByRole('heading', { name: 'Why' });
+    expect(screen.queryByText('From the lesson')).toBeNull();
   });
 });

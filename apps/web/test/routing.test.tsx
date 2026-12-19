@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Consent } from '@/features/student/Consent';
+import { ConsentRoute } from '@/features/student/ConsentRoute';
 import { DemoMenu } from '@/components/logina/DemoMenu';
 import { ResetRun } from '@/components/logina/ResetRun';
 import { TeacherShell } from '@/components/logina/TeacherShell';
@@ -27,7 +28,7 @@ vi.mock('@/lib/auth', () => ({ ensureSession: vi.fn(async () => {}), idToken: vi
 
 const withQuery = (ui: React.ReactElement) => <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>;
 
-const me = { uid: 'u', role: 'demo', displayName: 'x', schoolId: 's', classIds: ['c'], uiLocale: 'en', demoMenu: true, consentRequired: true, currentConsentVersion: '2026-11-v1' } as MeDTO;
+const me = { uid: 'u', role: 'demo', displayName: 'x', schoolId: 's', classIds: ['c'], uiLocale: 'en', demoMenu: true, consentRequired: true, researchEnabled: true, currentConsentVersion: '2026-11-v1' } as MeDTO;
 
 beforeEach(() => {
   navigate.mockReset();
@@ -56,6 +57,12 @@ describe('entry', () => {
   it('works in Vietnamese', async () => {
     await renderWithI18n(withQuery(<EntryPage />), { lang: 'vi' });
     expect(screen.getByRole('button', { name: 'Dùng thử với vai trò giáo viên' })).toBeInTheDocument();
+  });
+
+  it('says in one line under the logo what LOGINA is', async () => {
+    await renderWithI18n(withQuery(<EntryPage />));
+    const line = screen.getByText("LOGINA turns a teacher's own lesson material into five reasoning tasks, and shows how students' answers change when they think again.");
+    expect(line.closest('header')).toBeInTheDocument();
   });
 });
 
@@ -149,11 +156,11 @@ describe('teacher shell', () => {
 
 describe('reset run', () => {
   it('Reset asks before clearing and Cancel changes nothing', async () => {
-    await renderWithI18n(withQuery(<ResetRun attemptId="att1" />));
-    fireEvent.click(screen.getByRole('button', { name: 'Reset run' }));
+    const onOpenChange = vi.fn();
+    await renderWithI18n(withQuery(<ResetRun attemptId="att1" open onOpenChange={onOpenChange} />));
     const ask = await screen.findByRole('alertdialog', { name: 'Start over?' });
     fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(api.resetAttempt).not.toHaveBeenCalled();
   });
 });
@@ -170,6 +177,52 @@ describe('opening an assignment', () => {
     expect(api.startAttempt).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button', { name: 'Continue to the tasks' }));
     await waitFor(() => expect(api.startAttempt).toHaveBeenCalled());
+  });
+});
+
+describe('a student link that is gone', () => {
+  it('says the link is no longer available and leads back to the lesson sets', async () => {
+    vi.mocked(api.getMe).mockResolvedValue({ ...me, consentRequired: false });
+    vi.mocked(api.startAttempt).mockRejectedValueOnce(new api.ApiError(404, 'NOT_FOUND'));
+    await renderWithI18n(withQuery(<OpenAssignment />));
+    expect(await screen.findByRole('heading', { level: 1, name: 'This link is no longer available.' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Go to your lesson sets' })).toBeInTheDocument();
+  });
+});
+
+describe('research off', () => {
+  const off = { ...me, consentRequired: true, researchEnabled: false };
+
+  it('opening an assignment goes straight to the first task, with no consent step and nothing sent', async () => {
+    vi.mocked(api.getMe).mockResolvedValue(off);
+    await renderWithI18n(withQuery(<OpenAssignment />));
+    await waitFor(() => expect(api.startAttempt).toHaveBeenCalled());
+    expect(screen.queryByRole('button', { name: 'I agree' })).toBeNull();
+    expect(api.sendConsent).not.toHaveBeenCalled();
+    expect(await screen.findByText('redirect /s/attempts/$id/$slot')).toBeInTheDocument();
+  });
+
+  it('the consent address sends the student on to the assignments', async () => {
+    vi.mocked(api.getMe).mockResolvedValue(off);
+    await renderWithI18n(withQuery(<ConsentRoute />));
+    expect(await screen.findByText('redirect /s/assignments')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'I agree' })).toBeNull();
+    expect(api.sendConsent).not.toHaveBeenCalled();
+  });
+
+  it('the consent address shows an error with a retry when the profile cannot load', async () => {
+    vi.mocked(api.getMe).mockRejectedValueOnce(new Error('down')).mockResolvedValue(off);
+    await renderWithI18n(withQuery(<ConsentRoute />));
+    const retry = await screen.findByRole('button', { name: 'Try again' });
+    expect(screen.queryByRole('button', { name: 'I agree' })).toBeNull();
+    fireEvent.click(retry);
+    expect(await screen.findByText('redirect /s/assignments')).toBeInTheDocument();
+    expect(api.getMe).toHaveBeenCalledTimes(2);
+  });
+
+  it('with research on the consent address still shows the consent step', async () => {
+    await renderWithI18n(withQuery(<ConsentRoute />));
+    expect(await screen.findByRole('button', { name: 'I agree' })).toBeInTheDocument();
   });
 });
 

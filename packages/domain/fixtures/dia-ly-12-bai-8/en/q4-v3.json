@@ -55,7 +55,45 @@
       "needed": [
         "C5"
       ]
-    }
+    },
+    "checks": [
+      {
+        "checkId": "H1",
+        "text": "Share of workers in farming",
+        "inLesson": true,
+        "note": "49.5% in 2010, 29.1% in 2021. Table 8.1."
+      },
+      {
+        "checkId": "H2",
+        "text": "How much farms produce",
+        "inLesson": false,
+        "note": "There are no figures on farm output."
+      },
+      {
+        "checkId": "H3",
+        "text": "Total number of workers",
+        "inLesson": false,
+        "note": "The table gives shares, not head counts."
+      },
+      {
+        "checkId": "H4",
+        "text": "Why workers left farming",
+        "inLesson": true,
+        "note": "Machines mean fewer workers are needed for each harvest. P. 8."
+      },
+      {
+        "checkId": "H5",
+        "text": "Output per farm worker",
+        "inLesson": false,
+        "note": "There are no productivity figures."
+      },
+      {
+        "checkId": "H6",
+        "text": "How large farming still is",
+        "inLesson": true,
+        "note": "Nearly one in three workers in 2021. P. 8."
+      }
+    ]
   },
   "neutralFallbackId": "FB",
   "dependencyManifest": {

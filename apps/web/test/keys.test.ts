@@ -40,7 +40,8 @@ describe('translation keys', () => {
       'titles': ['teacher', 'student', 'trace', 'results'],
       'demo.tour': ['buttonTitle', 'buttonBody', 'jumpTitle', 'jumpBody', 'tryTitle', 'tryBody', 'resetTitle', 'resetBody'],
       'demo.step': ['S1', 'T7', 'T12', 'T14'],
-      'teacher.t14.tab': ['dashboard', 'students', 'prompts'],
+      'teacher.t14.tab': ['overview', 'mistakes', 'prompts'],
+      'teacher.t14.tipLine': ['RIGHT_RIGHT', 'WRONG_RIGHT', 'RIGHT_WRONG', 'WRONG_WRONG'],
     };
     const missing = Object.entries(families).flatMap(([family, values]) => values.map((value) => `${family}.${value}`)).filter((key) => !has(en, key) || !has(vi, key));
     expect(missing).toEqual([]);

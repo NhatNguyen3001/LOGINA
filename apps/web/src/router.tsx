@@ -1,9 +1,9 @@
 import { Toast } from '@/components/logina/Toast';
-import { Outlet, createRootRoute, createRoute, createRouter, useNavigate, useParams } from '@tanstack/react-router';
+import { Outlet, createRootRoute, createRoute, createRouter, useParams } from '@tanstack/react-router';
 import { Suspense, useEffect, type ComponentType } from 'react';
 import { lazyScreen } from '@/lib/lazy-screen';
 import { UpdateBar } from '@/components/logina/UpdateBar';
-import { CrashScreen } from '@/components/logina/CrashScreen';
+import { CrashScreen, NotFoundScreen } from '@/components/logina/CrashScreen';
 import { startUpdateChecks } from '@/lib/app-version';
 import { LoadingSkeleton } from '@/components/logina/LoadingSkeleton';
 import { useSessionLocale } from '@/lib/use-session-locale';
@@ -27,7 +27,7 @@ const TasksPage = screen(() => import('@/features/tasks/TasksPage'), 'TasksPage'
 const SourceEditPage = screen(() => import('@/features/source/SourceEditPage'), 'SourceEditPage');
 const ClarifyPage = screen(() => import('@/features/source/ClarifyPage'), 'ClarifyPage');
 const SourcePage = screen(() => import('@/features/source/SourcePage'), 'SourcePage');
-const Consent = screen(() => import('@/features/student/Consent'), 'Consent');
+const Consent = screen(() => import('@/features/student/ConsentRoute'), 'ConsentRoute');
 const OpenAssignment = screen(() => import('@/features/student/OpenAssignment'), 'OpenAssignment');
 const ResultDetail = screen(() => import('@/features/student/ResultSet'), 'ResultDetail');
 const ResultSet = screen(() => import('@/features/student/ResultSet'), 'ResultSet');
@@ -45,7 +45,7 @@ function Root() {
   );
 }
 
-const rootRoute = createRootRoute({ component: Root, errorComponent: CrashScreen });
+const rootRoute = createRootRoute({ component: Root, errorComponent: CrashScreen, notFoundComponent: NotFoundScreen });
 
 type Screen = ComponentType;
 
@@ -74,11 +74,6 @@ const teacher = (path: string, Screen: Screen) =>
 function PreviewWithSession() {
   useSessionLocale();
   return <PreviewPage />;
-}
-
-function ConsentPage() {
-  const navigate = useNavigate();
-  return <Consent onDone={() => void navigate({ to: '/s/assignments' })} />;
 }
 
 const routeTree = rootRoute.addChildren([
@@ -110,7 +105,7 @@ const routeTree = rootRoute.addChildren([
     );
   }),
   teacher('/t/attempts/$id/trace/$slot', TracePage),
-  page('/s/thong-bao', ConsentPage),
+  page('/s/thong-bao', Consent),
   page('/s/assignments', StudentHome),
   page('/s/assignments/$id', OpenAssignment),
   page('/s/attempts/$id/results', ResultSet),
@@ -118,4 +113,4 @@ const routeTree = rootRoute.addChildren([
   page('/s/attempts/$id/$slot', TaskRunner),
 ]);
 
-export const router = createRouter({ routeTree, scrollRestoration: true, defaultErrorComponent: CrashScreen });
+export const router = createRouter({ routeTree, scrollRestoration: true, defaultErrorComponent: CrashScreen, defaultNotFoundComponent: NotFoundScreen });

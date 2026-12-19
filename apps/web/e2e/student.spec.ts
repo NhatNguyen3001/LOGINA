@@ -1,10 +1,10 @@
 import { findRestrictedKeys } from '@logina/contracts';
 import { expect, test } from '@playwright/test';
-import { completeTask, expectAccessible, expectNoSideScroll } from './helpers';
+import { completeTask, consentShown, expectAccessible, expectNoSideScroll, passConsent } from './helpers';
 
 const SLOTS = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'];
 
-test('a judge goes from the entry page through consent, five tasks and results', async ({ page }) => {
+test('a judge goes from the entry page through consent (when research is on), five tasks and results', async ({ page }) => {
   const leaks: string[] = [];
   page.on('response', async (response) => {
     if (!response.url().includes('/api/v1/') || !response.ok()) return;
@@ -17,10 +17,13 @@ test('a judge goes from the entry page through consent, five tasks and results',
   await expectAccessible(page, 'P0');
   await page.getByRole('button', { name: 'Try as student' }).click();
 
-  await expect(page.getByRole('heading', { name: 'Taking part in research' })).toBeVisible();
-  await expectAccessible(page, 'consent');
-  await page.getByRole('button', { name: 'I agree' }).click();
-  await page.getByRole('button', { name: 'Continue to the tasks' }).click();
+  // The consent screen only appears while research is on.
+  if (await consentShown(page)) {
+    await expect(page.getByRole('heading', { name: 'Taking part in research' })).toBeVisible();
+    await expectAccessible(page, 'consent');
+    await page.getByRole('button', { name: 'I agree' }).click();
+    await page.getByRole('button', { name: 'Continue to the tasks' }).click();
+  }
 
   await expect(page).toHaveURL(/\/s\/attempts\/.+\/Q1/);
   await expectAccessible(page, 'S1');
@@ -28,16 +31,23 @@ test('a judge goes from the entry page through consent, five tasks and results',
 
   await expect(page).toHaveURL(/results/);
   await expect(page.getByRole('cell', { name: 'Q5', exact: true })).toBeVisible();
+  await expect(page.getByText(/\d of 5/)).toBeVisible();
+  await expect(page.getByRole('columnheader', { name: 'What happened' })).toBeVisible();
+  await expect(page.getByText(/^Keep$|^Revise$/)).toHaveCount(0);
   await expect(page.getByText('PARTICIPANT CODE')).toHaveCount(0);
   await expectAccessible(page, 'S8');
+  await expectNoSideScroll(page);
+  await page.getByRole('link', { name: /^See why Q1/ }).click();
+  await expect(page).toHaveURL(/results\/Q1/);
+  await expect(page.getByRole('heading', { name: 'Why' })).toBeVisible();
+  await expectAccessible(page, 'S9');
   expect(leaks).toEqual([]);
 });
 
 test('a reload after locking shows the same answer and prompt', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Try as student' }).click();
-  await page.getByRole('button', { name: 'I agree' }).click();
-  await page.getByRole('button', { name: 'Continue to the tasks' }).click();
+  await passConsent(page);
   await page.getByRole('radiogroup').nth(0).getByRole('radio').first().check({ force: true });
   await page.getByRole('radiogroup').nth(1).getByRole('radio').first().check({ force: true });
   await page.getByRole('button', { name: 'Continue →' }).click();
@@ -54,8 +64,7 @@ test('the student screens fit a phone with no sideways scrolling', async ({ page
   await page.goto('/');
   await expectNoSideScroll(page);
   await page.getByRole('button', { name: 'Try as student' }).click();
-  await page.getByRole('button', { name: 'I agree' }).click();
-  await page.getByRole('button', { name: 'Continue to the tasks' }).click();
+  await passConsent(page);
   await expect(page).toHaveURL(/\/Q1/);
   await page.getByRole('radiogroup').nth(0).waitFor();
   await expectNoSideScroll(page);
@@ -64,10 +73,9 @@ test('the student screens fit a phone with no sideways scrolling', async ({ page
 test('a Vietnamese judge stays in Vietnamese and sees no raw keys', async ({ page }) => {
   await page.goto('/?lang=vi');
   await page.getByRole('button', { name: 'Dùng thử với vai trò học sinh' }).click();
-  await expect(page.getByRole('heading', { name: 'Tham gia nghiên cứu' })).toBeVisible();
+  if (await consentShown(page)) await expect(page.getByRole('heading', { name: 'Tham gia nghiên cứu' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'vi');
-  await page.getByRole('button', { name: 'Em đồng ý' }).click();
-  await page.getByRole('button', { name: 'Tiếp tục làm bài' }).click();
+  await passConsent(page);
   await expect(page.getByRole('button', { name: 'Tiếp tục →' })).toBeVisible();
   await expect(page.locator('body')).not.toContainText(/student\.|teacher\.|common\./);
 });
@@ -75,8 +83,7 @@ test('a Vietnamese judge stays in Vietnamese and sees no raw keys', async ({ pag
 test('switching language changes the questions and keeps the chosen answer', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Try as student' }).click();
-  await page.getByRole('button', { name: 'I agree' }).click();
-  await page.getByRole('button', { name: 'Continue to the tasks' }).click();
+  await passConsent(page);
   await expect(page).toHaveURL(/\/Q1$/);
   const stem = page.getByRole('heading', { level: 1 });
   const before = await stem.innerText();
@@ -91,6 +98,7 @@ test('switching language changes the questions and keeps the chosen answer', asy
 test('agreeing shows the participant code before the tasks and on the results', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Try as student' }).click();
+  test.skip(!(await consentShown(page)), 'Research is off, so there is no consent and no participant code.');
   await page.getByRole('button', { name: 'I agree' }).click();
   await expect(page.getByText('PARTICIPANT CODE')).toBeVisible();
   await page.waitForTimeout(1500);

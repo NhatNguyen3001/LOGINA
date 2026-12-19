@@ -25,3 +25,19 @@ export function CrashScreen({ error }: { error: unknown }) {
     </main>
   );
 }
+
+/** Shown for an address the app does not know, in the chosen language, with a way back instead of a bare "Not Found". */
+export function NotFoundScreen() {
+  const { t } = useTranslation();
+  return (
+    <main className="crash">
+      <div className="crash-in stack">
+        <h1 className="h1">{t('notFound.title')}</h1>
+        <p className="lede">{t('notFound.body')}</p>
+        <div className="row">
+          <a href="/" className={buttonVariants()}>{t('crash.home')}</a>
+        </div>
+      </div>
+    </main>
+  );
+}

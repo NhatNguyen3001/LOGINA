@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { PDFDocument } from 'pdf-lib';
-import { LessonDTO, MaterialRefusalDTO } from '@logina/contracts';
+import { AttemptDTO, ClassTrackingDTO, LessonDTO, LessonListDTO, MaterialRefusalDTO, StudentTaskDTO } from '@logina/contracts';
 import { findRestrictedKeys } from '@logina/contracts';
-import { harness, minimalLesson, type Client, type Harness } from './helpers.js';
+import { harness, minimalLesson, seedAssigned, type Client, type Harness } from './helpers.js';
 
 let h: Harness;
 let a: Client;
@@ -299,5 +299,122 @@ describe('deleting a lesson', () => {
     expect(response.status).toBe(409);
     expect(((await response.json()) as { code: string }).code).toBe('JOB_RUNNING');
     expect((await a.get(`/lessons/${lesson.id}`)).status).toBe(200);
+  });
+});
+
+describe('result line on the lesson list', () => {
+  let h2: Harness;
+  let t: Client;
+  let other: Client;
+  let lessonId: string;
+  let assignmentId: string;
+  let attemptId: string;
+  const extra: string[] = [];
+  const rest: [string, object][] = [
+    ['Q2', { slot: 'Q2', orderedCardIds: ['K1', 'K2', 'K3', 'K4'] }],
+    ['Q3', { slot: 'Q3', judgmentOptionId: 'O1', tradeOffId: 'D1', reasonId: 'R1' }],
+    ['Q4', { slot: 'Q4', placements: [{ slotId: 'shown', cardId: 'C1' }, { slotId: 'missing', cardId: 'C3' }, { slotId: 'needed', cardId: 'C5' }] }],
+    ['Q5', { slot: 'Q5', answers: [{ starterId: 's1', text: 'they need skills' }, { starterId: 's2', text: 'steady income' }, { starterId: 's3', text: 'better living conditions' }] }],
+  ];
+  const listed = async (client: Client) => LessonListDTO.parse(await (await client.get('/lessons')).json()).lessons;
+
+  beforeAll(async () => {
+    h2 = await harness({}, {}, { runJobs: ['GENERATE', 'RERUN'] });
+    [t, other] = await Promise.all([h2.client(), h2.client()]);
+    ({ lessonId, assignmentId } = await seedAssigned(h2, t));
+    attemptId = AttemptDTO.parse(await (await t.post(`/assignments/${assignmentId}/attempts`)).json()).attemptId;
+  }, 240_000);
+
+  afterAll(async () => {
+    await Promise.all(extra.map((path) => h2.live.db.recursiveDelete(h2.live.db.doc(path))));
+    await h2.live.db.doc(`participants/${t.session.uid}`).delete();
+    await h2.close();
+  });
+
+  it('a lesson with an assignment but no submitted task has no result', async () => {
+    const lesson = (await listed(t)).find((l) => l.id === lessonId)!;
+    expect(lesson.latestAssignmentId).toBe(assignmentId);
+    expect(lesson).not.toHaveProperty('result');
+  });
+
+  it('a lesson with no assignment has no result key', async () => {
+    const bare = LessonDTO.parse(await (await t.post('/lessons', minimalLesson(t.workspace.classId))).json());
+    const lesson = (await listed(t)).find((l) => l.id === bare.id)!;
+    expect(lesson).not.toHaveProperty('result');
+  });
+
+  it('counts a finished attempt as five answers and matches the class results page', async () => {
+    const task = StudentTaskDTO.parse(await (await t.get(`/attempts/${attemptId}/tasks/Q1`)).json()) as Extract<StudentTaskDTO, { slot: 'Q1' }>;
+    const artifact = { slot: 'Q1', answerId: task.answers[1]!.id, evidenceId: task.evidence[2]!.id };
+    const final = { slot: 'Q1', answerId: task.answers[0]!.id, evidenceId: task.evidence[0]!.id };
+    await t.post(`/attempts/${attemptId}/tasks/Q1/lock`, { artifact, initialConfidence: 7, secondsOnTask: 40, answerChanges: [] });
+    await t.post(`/attempts/${attemptId}/tasks/Q1/submit`, { choice: 'REVISE', finalArtifact: final, finalConfidence: 8, secondsToFirstChange: 9, answerChanges: [] });
+
+    const one = (await listed(t)).find((l) => l.id === lessonId)!;
+    expect(one.result).toEqual({ studentsDone: 0, answersRight: 1, answersTotal: 1 });
+
+    for (const [slot, art] of rest) {
+      await t.post(`/attempts/${attemptId}/tasks/${slot}/lock`, { artifact: art, initialConfidence: 6 });
+      await t.post(`/attempts/${attemptId}/tasks/${slot}/submit`, { choice: 'KEEP', finalArtifact: art, finalConfidence: 6 });
+    }
+    const tracking = ClassTrackingDTO.parse(await (await t.get(`/assignments/${assignmentId}/tracking`)).json());
+    const right = Object.values(tracking.rightAtEndBySlot).reduce((sum, n) => sum + n, 0);
+    const done = (await listed(t)).find((l) => l.id === lessonId)!;
+    expect(done.result).toEqual({ studentsDone: 1, answersRight: right, answersTotal: 5 });
+    expect(tracking.counts.complete).toBe(1);
+  });
+
+  it('another workspace sees neither the lesson nor its figures', async () => {
+    expect((await listed(other)).map((l) => l.id)).not.toContain(lessonId);
+    const stolen = LessonDTO.parse(await (await other.post('/lessons', minimalLesson(other.workspace.classId))).json());
+    await h2.live.db.doc(`lessons/${stolen.id}`).update({ latestAssignmentId: assignmentId });
+    expect((await listed(other)).find((l) => l.id === stolen.id)).not.toHaveProperty('result');
+  });
+
+  it('counts several students, only complete ones as done', async () => {
+    const db = h2.live.db;
+    const copy = `${assignmentId}_two`;
+    extra.push(`assignments/${copy}`);
+    await db.doc(`assignments/${copy}`).set((await db.doc(`assignments/${assignmentId}`).get()).data()!);
+    for (const [name, status, count] of [['fakeP', 'COMPLETE', 5], ['fakeQ', 'IN_PROGRESS', 2]] as const) {
+      const id = `att_${name}_${copy}`;
+      extra.push(`attempts/${id}`);
+      const src = `attempts/${attemptId}`;
+      await db.doc(`attempts/${id}`).set({ ...(await db.doc(src).get()).data()!, assignmentId: copy, studentId: name, status, submittedCount: count });
+      for (const slot of ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'].slice(0, count)) await db.doc(`attempts/${id}/tasks/${slot}`).set((await db.doc(`${src}/tasks/${slot}`).get()).data()!);
+    }
+    await db.doc(`lessons/${lessonId}`).update({ latestAssignmentId: copy });
+    const lesson = (await listed(t)).find((l) => l.id === lessonId)!;
+    expect(lesson.result?.studentsDone).toBe(1);
+    expect(lesson.result?.answersTotal).toBe(7);
+  });
+
+  it('a lesson whose result cannot load loses only its own line', async () => {
+    const db = h2.live.db;
+    const broken = `${assignmentId}_broken`;
+    const bad = LessonDTO.parse(await (await t.post('/lessons', minimalLesson(t.workspace.classId))).json());
+    extra.push(`assignments/${broken}`);
+    const data = (await db.doc(`assignments/${assignmentId}`).get()).data()!;
+    await db.doc(`assignments/${broken}`).set({ ...data, lessonId: bad.id, releaseIds: { ...data.releaseIds, Q1: 'rel_missing' } });
+    const src = `attempts/${attemptId}`;
+    const copyId = `att_fakeB_${broken}`;
+    extra.push(`attempts/${copyId}`);
+    await db.doc(`attempts/${copyId}`).set({ ...(await db.doc(src).get()).data()!, assignmentId: broken, studentId: 'fakeB' });
+    await db.doc(`attempts/${copyId}/tasks/Q1`).set((await db.doc(`${src}/tasks/Q1`).get()).data()!);
+    await db.doc(`lessons/${bad.id}`).update({ latestAssignmentId: broken });
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const response = await t.get('/lessons');
+    expect(response.status).toBe(200);
+    const lessons = LessonListDTO.parse(await response.json()).lessons;
+    expect(lessons.find((l) => l.id === bad.id)).not.toHaveProperty('result');
+    expect(lessons.find((l) => l.id === lessonId)?.result).toBeDefined();
+    expect(warn).toHaveBeenCalled();
+    warn.mockRestore();
+  });
+
+  it('an assignment that belongs to another lesson gives no result', async () => {
+    const other2 = LessonDTO.parse(await (await t.post('/lessons', minimalLesson(t.workspace.classId))).json());
+    await h2.live.db.doc(`lessons/${other2.id}`).update({ latestAssignmentId: assignmentId });
+    expect((await listed(t)).find((l) => l.id === other2.id)).not.toHaveProperty('result');
   });
 });

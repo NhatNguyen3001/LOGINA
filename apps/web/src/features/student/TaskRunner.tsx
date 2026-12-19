@@ -8,10 +8,9 @@ import { ConfidenceSlider, DEFAULT_CONFIDENCE, onTenPointScale } from '@/compone
 import { LoadFailed } from '@/components/logina/LoadFailed';
 import { LoadingSkeleton } from '@/components/logina/LoadingSkeleton';
 import { Note } from '@/components/logina/Note';
-import { ResetRun } from '@/components/logina/ResetRun';
 import { SaveStatus } from '@/components/logina/SaveStatus';
 import { StickyActionBar } from '@/components/logina/StickyActionBar';
-import { StudentProgress } from '@/components/logina/StudentProgress';
+import { StudentTracker } from '@/components/logina/StudentTracker';
 import { StudentShell } from '@/components/logina/StudentShell';
 import { useSessionLocale } from '@/lib/use-session-locale';
 import { ApiError, getChallenge, getStudentTask, lockTask, newKey, saveDraft, submitTask } from '@/lib/api';
@@ -20,6 +19,7 @@ import { ArtifactEditor, FilledFrame, describeChange, emptyDraft, isComplete, mi
 import { createTrace, type TaskTrace } from './use-task-trace';
 import { useAutosave } from './use-autosave';
 import { useLessonTitle } from './use-lesson-title';
+import { LessonBox, showsLessonBox } from './material/LessonBox';
 import { buttonVariants } from '@/components/ui/button';
 import { cardVariants } from '@/components/ui/card';
 import { errorText } from '@/lib/errors';
@@ -106,6 +106,25 @@ function LockedQ5({ body, answer }: { body: Q5TaskBody; answer: Q5Artifact }) {
   );
 }
 
+/** With lesson material, the question, the "From the lesson" box and the work sit in a grid; without it, as before. */
+function WithLesson({ task, stem, children }: { task: StudentTaskDTO; stem: ReactNode; children: ReactNode }) {
+  if (!showsLessonBox(task.slot, task.taskBody)) {
+    return (
+      <>
+        {stem}
+        {children}
+      </>
+    );
+  }
+  return (
+    <div className="fl-grid">
+      {stem}
+      <LessonBox slot={task.slot} body={task.taskBody} />
+      <div className="fl-work">{children}</div>
+    </div>
+  );
+}
+
 function Answering({ attemptId, task, trace, onLocked, onPhase }: { attemptId: string; task: StudentTaskDTO; trace: TaskTrace; onLocked: (challenge: StudentChallengeDTO, answer: Artifact, confidence: number) => void; onPhase: (phase: Phase) => void }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState<DraftArtifact>(() => emptyDraft(task));
@@ -135,6 +154,14 @@ function Answering({ attemptId, task, trace, onLocked, onPhase }: { attemptId: s
 
   useEffect(() => onPhase(locking ? 'CONFIDENCE_1' : 'REASON'), [locking, onPhase]);
 
+  /** Continue and Back swap the whole step in place, so focus goes to the heading of the one that comes up. */
+  const shownStep = useRef(locking);
+  useEffect(() => {
+    if (shownStep.current === locking) return;
+    shownStep.current = locking;
+    document.querySelector<HTMLElement>('.stem')?.focus({ preventScroll: true });
+  }, [locking]);
+
   const change = (next: DraftArtifact) => {
     describeChange(task, draft, next).forEach(trace.record);
     setDraft(next);
@@ -142,32 +169,34 @@ function Answering({ attemptId, task, trace, onLocked, onPhase }: { attemptId: s
 
   const complete = isComplete(task, draft);
   const missing = missingKey(task, draft);
+  /** While the answer saves, Continue stays in the tab order and says it is busy, but waits for the save. */
+  const waiting = complete && !autosave.done;
   const saveStatus = <SaveStatus save={autosave} />;
 
   if (locking) {
     return (
-      <>
-        <h1 className="stem" tabIndex={-1}>{t('student.lock.question')}</h1>
+      <WithLesson task={task} stem={<h1 className="stem" tabIndex={-1}>{t('student.lock.question')}</h1>}>
         <ConfidenceSlider value={confidence} onChange={setConfidence} />
         <p className="s13 sec">{t('student.lock.hint')}</p>
         <p className="s13 sec">{t('student.lock.note')}</p>
         {lock.isError ? <Note kind="err">{t(errorText(lock.error))}</Note> : null}
         <TaskActions note={saveStatus}>
           <button type="button" className={buttonVariants({ variant: 'secondary' })} onClick={() => setLocking(false)}>{t('student.lock.back')}</button>
-          <button type="button" className={buttonVariants()} aria-busy={lock.isPending} disabled={lock.isPending} onClick={sendLock}>{t('student.lock.button')}</button>
+          <button type="button" className={buttonVariants()} aria-busy={lock.isPending} aria-disabled={lock.isPending || undefined} onClick={sendLock}>{t('student.lock.button')}</button>
         </TaskActions>
-      </>
+      </WithLesson>
     );
   }
 
   return (
-    <>
-      <h1 className="stem" tabIndex={-1}>{task.stem}</h1>
+    <WithLesson task={task} stem={<h1 className="stem" tabIndex={-1}>{task.stem}</h1>}>
       <ArtifactEditor task={task} value={draft} onChange={change} />
       <TaskActions note={<>{missing ? <span className="s13 sec">{t(missing)}</span> : null}{saveStatus}</>}>
-        <button type="button" className={buttonVariants()} disabled={!complete || !autosave.done} aria-busy={complete && autosave.state === 'saving'} onClick={() => setLocking(true)}>{t('student.continue')}</button>
+        <button type="button" className={buttonVariants()} disabled={!complete} aria-disabled={waiting || undefined} aria-busy={complete && autosave.state === 'saving'} onClick={() => {
+          if (!waiting) setLocking(true);
+        }}>{t('student.continue')}</button>
       </TaskActions>
-    </>
+    </WithLesson>
   );
 }
 
@@ -178,6 +207,7 @@ function Reconsidering({ attemptId, task, trace, onSubmitted, onPhase }: { attem
   const [finalConfidence, setFinalConfidence] = useState(task.initialConfidence === undefined ? DEFAULT_CONFIDENCE : onTenPointScale(task.initialConfidence));
   const [showLocked, setShowLocked] = useState(false);
   const submitKey = useRef(newKey());
+  const submitSent = useRef(false);
   const promptShownAt = useRef<number | null>(null);
   const firstChange = useRef<number | null>(null);
 
@@ -204,7 +234,17 @@ function Reconsidering({ attemptId, task, trace, onSubmitted, onPhase }: { attem
       trace.finish();
       onSubmitted(nextSlot);
     },
+    onError: () => {
+      submitSent.current = false;
+    },
   });
+
+  /** Submit stays focusable while it sends, so two clicks must not send twice. */
+  const sendSubmit = () => {
+    if (submitSent.current) return;
+    submitSent.current = true;
+    submit.mutate();
+  };
 
   const log = (next: DraftArtifact) => describeChange(task, answer, next).forEach(trace.record);
 
@@ -240,15 +280,16 @@ function Reconsidering({ attemptId, task, trace, onSubmitted, onPhase }: { attem
         }}>{t('student.think.restore')}</button>
       </div>
       {showLocked ? lockedAnswer : null}
-      <h1 className="stem" tabIndex={-1}>{task.stem}</h1>
-      <ArtifactEditor task={task} value={answer} onChange={change} original={original} />
-      <div className={cardVariants({ tone: 'tight' })}>
-        <ConfidenceSlider value={finalConfidence} onChange={setFinalConfidence} />
-      </div>
-      {submit.isError ? <Note kind="err">{t(errorText(submit.error))}</Note> : null}
-      <TaskActions note={<span className="s13 sec">{t(missing ?? (unchanged ? 'student.final.willKeep' : 'student.final.willRevise'))}</span>}>
-        <button type="button" className={buttonVariants()} aria-busy={submit.isPending} disabled={!isComplete(task, answer) || submit.isPending} onClick={() => submit.mutate()}>{t('student.submit', { slot: task.slot })}</button>
-      </TaskActions>
+      <WithLesson task={task} stem={<h1 className="stem" tabIndex={-1}>{task.stem}</h1>}>
+        <ArtifactEditor task={task} value={answer} onChange={change} original={original} />
+        <div className={cardVariants({ tone: 'tight' })}>
+          <ConfidenceSlider value={finalConfidence} onChange={setFinalConfidence} />
+        </div>
+        {submit.isError ? <Note kind="err">{t(errorText(submit.error))}</Note> : null}
+        <TaskActions note={<span className="s13 sec">{t(missing ?? (unchanged ? 'student.final.willKeep' : 'student.final.willRevise'))}</span>}>
+          <button type="button" className={buttonVariants()} aria-busy={submit.isPending} aria-disabled={submit.isPending || undefined} disabled={!isComplete(task, answer)} onClick={sendSubmit}>{t('student.submit', { slot: task.slot })}</button>
+        </TaskActions>
+      </WithLesson>
     </>
   );
 }
@@ -293,8 +334,9 @@ export function TaskRunner() {
   if (task.isError && !task.data) {
     if (task.error instanceof ApiError && task.error.status === 404) {
       return (
-        <StudentShell title={t('student.goneAfterReset')}>
-          <Link to="/s/assignments" className={buttonVariants()}>{t('student.openNewSet')}</Link>
+        <StudentShell title={t('student.linkGone')}>
+          <p className="s13 sec">{t('student.linkGoneWhy')}</p>
+          <Link to="/s/assignments" className={buttonVariants()}>{t('student.backToSets')}</Link>
         </StudentShell>
       );
     }
@@ -306,9 +348,10 @@ export function TaskRunner() {
   }
 
   const nextAfter = SLOTS[SLOTS.indexOf(slot) + 1];
+  const wide = Boolean(task.data && task.data.phase !== 'SUBMITTED' && showsLessonBox(task.data.slot, task.data.taskBody));
 
   return (
-    <StudentShell lesson={lesson} current={t(`student.progress.${slot}`)} progress={<StudentProgress slots={progressFor(slot, task.data?.submittedSlots ?? [])} phase={task.data?.phase === 'SUBMITTED' ? 'SUBMITTED' : stepPhase} />} reset={<ResetRun attemptId={attemptId} />}>
+    <StudentShell wide={wide} lesson={lesson} progress={<StudentTracker slots={progressFor(slot, task.data?.submittedSlots ?? [])} phase={task.data?.phase === 'SUBMITTED' ? 'SUBMITTED' : stepPhase} />} resetAttemptId={attemptId}>
       <BusyNote side="student" />
       {!task.data ? <LoadingSkeleton /> : null}
       {task.data?.phase === 'SUBMITTED' ? (

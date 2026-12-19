@@ -1,4 +1,5 @@
 import { loadFixture, type DraftFixture, type FixtureName } from './fixtures.js';
+import { phraseInLine } from './material.js';
 
 type Locale = 'en' | 'vi';
 
@@ -70,4 +71,25 @@ export function sampleTexts(from: Locale, to: Locale): TextPair[] {
   ];
   cached.set(key, pairs);
   return pairs;
+}
+
+/**
+ * A Q2 key phrase marks words inside its lesson line. When the translated phrase is not inside the translated
+ * line it would mark nothing, so its pair is dropped from that language's texts and the line shows unmarked.
+ */
+export function dropLostPhrases(body: unknown, pairs: TextPair[]): TextPair[] {
+  const cards = (body as { cards?: unknown } | undefined)?.cards;
+  if (!Array.isArray(cards)) return pairs;
+  const lookup = new Map(pairs.map(({ from, to }) => [from, to]));
+  const lost = new Set<string>();
+  for (const card of cards as { sourceLine?: unknown; keyPhrase?: unknown }[]) {
+    if (typeof card?.sourceLine !== 'string' || typeof card.keyPhrase !== 'string' || !lookup.has(card.keyPhrase)) continue;
+    if (!phraseInLine(lookup.get(card.sourceLine) ?? card.sourceLine, lookup.get(card.keyPhrase)!)) lost.add(card.keyPhrase);
+  }
+  return pairs.filter((pair) => !lost.has(pair.from));
+}
+
+/** The sample lesson's Q5 word lists in one language, so a student reading that language is graded in it. */
+export function sampleKeywords(locale: Locale): Record<string, string[]> {
+  return ((loadFixture('q5', locale) as DraftFixture).taskBody?.keywordPartitions ?? {}) as Record<string, string[]>;
 }

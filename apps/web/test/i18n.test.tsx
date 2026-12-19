@@ -1,12 +1,24 @@
-import { act, screen } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useTranslation } from 'react-i18next';
 import { afterEach, describe, expect, it, vi as vitest } from 'vitest';
 import { LangSwitch } from '@/components/logina/LangSwitch';
-import { applySessionLocale, errorKey, initialLanguage, setUserLocaleSaver } from '@/i18n';
+import i18n, { applySessionLocale, errorKey, initialLanguage, setUserLocaleSaver, takePendingChoice } from '@/i18n';
+import * as api from '@/lib/api';
+import { queryClient } from '@/lib/query';
+import { useSessionLocale } from '@/lib/use-session-locale';
 import en from '@/locales/en.json';
 import vi from '@/locales/vi.json';
 import { renderWithI18n } from './utils';
+
+vitest.mock('@/lib/api', async (original) => ({ ...(await original<object>()), getMe: vitest.fn(), updateMe: vitest.fn() }));
+vitest.mock('@/lib/auth', () => ({ ensureSession: vitest.fn(async () => {}), idToken: vitest.fn(async () => 't'), renewSession: vitest.fn(async () => {}) }));
+
+function SessionPage() {
+  useSessionLocale();
+  return <LangSwitch />;
+}
 
 const REFUSALS = ['FILE_TYPE', 'FILE_TOO_LARGE', 'TOO_MANY_PAGES', 'DAILY_LIMIT', 'UNREADABLE', 'UNSUPPORTED_LANGUAGE', 'TOO_LITTLE_CONTENT'];
 
@@ -18,7 +30,10 @@ function Label() {
   return <p>{t('teacher.t05.readByAi')}</p>;
 }
 
-afterEach(() => setUserLocaleSaver(null));
+afterEach(() => {
+  setUserLocaleSaver(null);
+  takePendingChoice();
+});
 
 describe('language', () => {
   it('renderWithI18n renders English by default and Vietnamese with lang vi', async () => {
@@ -97,9 +112,47 @@ describe('language', () => {
   });
 });
 
+describe('a language chosen while the page loads', () => {
+  it('wins over the stored one once the session is ready, and is saved', async () => {
+    let session: (value: unknown) => void = () => {};
+    vitest.mocked(api.getMe).mockReturnValue(new Promise((resolve) => { session = resolve; }) as never);
+    vitest.mocked(api.updateMe).mockResolvedValue({ uiLocale: 'vi' } as never);
+    queryClient.clear();
+    await renderWithI18n(<QueryClientProvider client={queryClient}><SessionPage /></QueryClientProvider>);
+    await userEvent.click(screen.getByRole('button', { name: 'Tiếng Việt' }));
+    expect(i18n.language).toBe('vi');
+    await act(async () => session({ uiLocale: 'en' }));
+    await waitFor(() => expect(api.updateMe).toHaveBeenCalledWith({ uiLocale: 'vi' }));
+    await waitFor(() => expect(document.documentElement.dataset.switching).toBeUndefined());
+    expect(i18n.language).toBe('vi');
+    window.history.replaceState(null, '', '/');
+  });
+
+  it('with no choice made, the stored language still applies', async () => {
+    vitest.mocked(api.getMe).mockResolvedValue({ uiLocale: 'vi' } as never);
+    vitest.mocked(api.updateMe).mockClear();
+    queryClient.clear();
+    await renderWithI18n(<QueryClientProvider client={queryClient}><SessionPage /></QueryClientProvider>);
+    await waitFor(() => expect(i18n.language).toBe('vi'));
+    expect(api.updateMe).not.toHaveBeenCalled();
+  });
+});
+
 describe('locale files', () => {
   it('en.json and vi.json have the same keys', () => {
     expect(keysOf(vi).sort()).toEqual(keysOf(en).sort());
+  });
+
+  it('counts read right for one and for many', () => {
+    const t = i18n.getFixedT('en');
+    expect(t('teacher.t03.blockers', { count: 1 })).toBe('1 unresolved blocker');
+    expect(t('teacher.t03.blockers', { count: 2 })).toBe('2 unresolved blockers');
+    expect(t('teacher.t03.review', { count: 1 })).toBe('1 needs review');
+    expect(t('teacher.t03.review', { count: 2 })).toBe('2 need review');
+    expect(t('teacher.t03.lede', { count: 1 })).toMatch(/^LOGINA found 1 point that/);
+    expect(t('teacher.t05.blockers', { count: 1 })).toBe('1 blocker in review scope');
+    expect(t('teacher.t05.blockers', { count: 3 })).toBe('3 blockers in review scope');
+    expect(i18n.getFixedT('vi')('teacher.t03.blockers', { count: 1 })).toBe('1 điểm chặn chưa xử lý');
   });
 
   it('no string in either locale contains an em-dash', () => {

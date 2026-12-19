@@ -1,13 +1,13 @@
-import { type DocumentData, type Firestore, type Timestamp } from 'firebase-admin/firestore';
+import { type DocumentData, type Timestamp } from 'firebase-admin/firestore';
 import { Hono } from 'hono';
 import { Artifact, ClassTrackingDTO, TraceDTO } from '@logina/contracts';
-import { AppError, decodeNested, scopedGet } from '@logina/db';
-import { relationBucket, tenPointConfidence } from '@logina/domain';
+import { AppError, scopedGet } from '@logina/db';
+import { FOLLOW_UP_MIN_WRONG, confidenceFlag, endedWrong, relationBucket, tenPointConfidence, type Outcome } from '@logina/domain';
 import type { AppDeps, AppEnv } from '../context.js';
 import { respond } from '../middleware/respond.js';
+import { SLOTS, displayNumbers, judgeTask, loadRelease, mistakeGroups, type WrongAnswer } from '../services/outcomes.js';
 import { artifactSummary } from '../services/runtime.js';
 
-const SLOTS = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'] as const;
 const LETTERS = 'ABCD';
 
 const average = (values: number[]): number | null =>
@@ -15,10 +15,6 @@ const average = (values: number[]): number | null =>
 const iso = (value: unknown): string => (value as Timestamp).toDate().toISOString();
 
 const emptyCounts = () => ({ full: 0, partial: 0, contradicts: 0, irrelevant: 0 });
-
-async function loadRelease(db: Firestore, lessonId: string, releaseId: string): Promise<DocumentData> {
-  return decodeNested((await db.doc(`lessons/${lessonId}/taskReleases/${releaseId}`).get()).data()!);
-}
 
 const pairOf = (release: DocumentData, artifact: DocumentData): DocumentData | undefined =>
   (release.teacherContent.pairs as DocumentData[]).find(
@@ -52,11 +48,31 @@ export function trackingRoutes({ db }: AppDeps): Hono<AppEnv> {
       }),
     );
 
-    const participants = loaded.map(({ id, attempt, tasks }) => {
+    const judgedTasks = loaded.map(({ id, tasks }) =>
+      tasks.filter((t) => t.data.submittedAt).map((t) => ({ attemptId: id, slot: t.slot as (typeof SLOTS)[number], data: t.data, judged: judgeTask(t.slot, t.data, releases[t.slot]!) })),
+    );
+    const numbers = displayNumbers(loaded.map(({ id, attempt }) => ({ id, startedAt: attempt.startedAt as Timestamp | undefined })));
+
+    const participants = loaded.map(({ id, attempt, tasks }, index) => {
       const submitted = tasks.filter((t) => t.data.submittedAt);
       const q1 = tasks.find((t) => t.slot === 'Q1')?.data;
+      const mine = judgedTasks[index]!;
+      const outcomes: Partial<Record<(typeof SLOTS)[number], Outcome>> = {};
+      const confidences: Partial<Record<(typeof SLOTS)[number], number>> = {};
+      for (const { slot, data, judged } of mine) {
+        outcomes[slot] = judged.outcome;
+        confidences[slot] = tenPointConfidence(data.finalConfidence);
+      }
+      const endedWrongCount = mine.filter((m) => endedWrong(m.judged.outcome)).length;
+      const flag = mine.length === SLOTS.length ? confidenceFlag(mine.map((m) => m.judged.outcome), Object.values(confidences) as number[]) : undefined;
       return {
         attemptId: id,
+        displayNumber: numbers.get(id)!,
+        outcomes,
+        confidences,
+        endedWrongCount,
+        needsFollowUp: endedWrongCount >= FOLLOW_UP_MIN_WRONG,
+        ...(flag ? { flag } : {}),
         ...(attempt.participantCode ? { participantCode: attempt.participantCode } : {}),
         isSimulated: attempt.isSimulated === true,
         status: attempt.status,
@@ -67,6 +83,17 @@ export function trackingRoutes({ db }: AppDeps): Hono<AppEnv> {
         ...(q1?.finalConfidence !== undefined ? { confidenceAfter: tenPointConfidence(q1.finalConfidence) } : {}),
       };
     });
+
+    const allJudged = judgedTasks.flat();
+    const outcomeTotals = { RIGHT_RIGHT: 0, WRONG_RIGHT: 0, RIGHT_WRONG: 0, WRONG_WRONG: 0 };
+    const rightAtEndBySlot = { Q1: 0, Q2: 0, Q3: 0, Q4: 0, Q5: 0 };
+    const wrongAtEnd: WrongAnswer[] = [];
+    for (const { attemptId, slot, judged } of allJudged) {
+      outcomeTotals[judged.outcome] += 1;
+      if (judged.finalVerdict.right) rightAtEndBySlot[slot] += 1;
+      else wrongAtEnd.push({ attemptId, slot, verdict: judged.finalVerdict });
+    }
+    const mistakes = mistakeGroups(wrongAtEnd);
 
     const perTask = SLOTS.map((slot) => {
       const rows = loaded.flatMap((l) => l.tasks.filter((t) => t.slot === slot && t.data.submittedAt));
@@ -102,6 +129,9 @@ export function trackingRoutes({ db }: AppDeps): Hono<AppEnv> {
       revision: assignment.revision,
       releaseLabels: Object.fromEntries(SLOTS.map((slot) => [slot, releases[slot]!.releaseLabel])),
       counts: { started: participants.length, complete: participants.filter((p) => p.status === 'COMPLETE').length },
+      outcomeTotals,
+      rightAtEndBySlot,
+      mistakes,
       participants,
       perTask,
       q1Relations: { releaseLabel: releases.Q1!.releaseLabel, denominator: q1Rows.length, before, after },
@@ -140,6 +170,14 @@ export function trackingRoutes({ db }: AppDeps): Hono<AppEnv> {
     const relation = (artifact: DocumentData) => (isQ1 ? (pairOf(release, artifact)?.relationLabel as string | undefined) : undefined) ?? '';
     const candidate = (release.teacherContent.candidates as DocumentData[] | undefined)?.find((x) => x.challengeId === delivery.challengeId);
     const changed = task.changedElements as string[];
+    const judgedHere = judgeTask(slot, task, release);
+    const slotOutcomes = new Map<string, Outcome>(
+      await Promise.all(
+        taskDocs.docs
+          .filter((d) => d.id !== slot && d.data().submittedAt)
+          .map(async (d) => [d.id, judgeTask(d.id, d.data(), await loadRelease(db, lessonId, attempt.releaseIds[d.id] as string)).outcome] as const),
+      ),
+    );
 
     return respond(c, TraceDTO, {
       assignmentId: attempt.assignmentId,
@@ -147,7 +185,11 @@ export function trackingRoutes({ db }: AppDeps): Hono<AppEnv> {
       isSimulated: attempt.isSimulated === true,
       ...(attempt.completedAt ? { completedAt: iso(attempt.completedAt) } : {}),
       releaseLabel: release.releaseLabel,
-      slotChips: SLOTS.map((s) => ({ slot: s, choice: taskDocs.docs.find((d) => d.id === s)?.data().choice ?? null })),
+      ...judgedHere,
+      slotChips: SLOTS.map((s) => {
+        const stored = taskDocs.docs.find((d) => d.id === s)?.data();
+        return { slot: s, choice: stored?.choice ?? null, outcome: stored?.submittedAt ? (s === slot ? judgedHere.outcome : slotOutcomes.get(s) ?? null) : null };
+      }),
       slot,
       questionStem: content.questionStem,
       before: { ...before, confidence: tenPointConfidence(task.initialConfidence), lockedAt: iso(task.lockedAt), relationLabel: relation(task.initialArtifact as DocumentData) },

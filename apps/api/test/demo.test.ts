@@ -62,19 +62,22 @@ describe('ready assignment', () => {
 });
 
 describe('demo menu', () => {
-  it('simulate class on a seeded lesson submits 7 attempts marked simulated', async () => {
+  it('simulate class on a seeded lesson submits 30 attempts marked simulated', { timeout: 240_000 }, async () => {
     const [assignment] = await assignmentsOf(b);
     expect((await b.post('/demo/simulate-class', { assignmentId: assignment!.assignmentId })).status).toBe(200);
     const tracking = ClassTrackingDTO.parse(await (await b.get(`/assignments/${assignment!.assignmentId}/tracking`)).json());
-    expect(tracking.counts).toEqual({ started: 7, complete: 7 });
+    expect(tracking.counts).toEqual({ started: 30, complete: 30 });
     expect(tracking.participants.every((p) => p.isSimulated && p.participantCode?.startsWith('P-SIM'))).toBe(true);
+    expect(tracking.participants.filter((p) => p.needsFollowUp)).toHaveLength(8);
+    expect(tracking.participants.filter((p) => p.flag === 'CONFIDENT_NEEDS_HELP')).toHaveLength(3);
+    expect(tracking.participants.filter((p) => p.flag === 'UNSURE_DOING_WELL')).toHaveLength(3);
   });
 
-  it('a repeat Simulate class press adds nothing', async () => {
+  it('a repeat Simulate class press adds nothing', { timeout: 240_000 }, async () => {
     const [assignment] = await assignmentsOf(b);
     await b.post('/demo/simulate-class', { assignmentId: assignment!.assignmentId });
     const tracking = ClassTrackingDTO.parse(await (await b.get(`/assignments/${assignment!.assignmentId}/tracking`)).json());
-    expect(tracking.counts.started).toBe(7);
+    expect(tracking.counts.started).toBe(30);
   });
 
   const simulateLive = async (client: Client) => {
@@ -87,14 +90,14 @@ describe('demo menu', () => {
     return tasks.flatMap((t) => t.docs.map((d) => ({ slot: d.id, ...d.data() }))) as unknown as { slot: string; initialConfidence: number; initialArtifact: { answers: { text: string }[] } }[];
   };
 
-  it('simulate class on a LIVE lesson submits 7 attempts built from its own content', async () => {
+  it('simulate class on a LIVE lesson submits 30 attempts built from its own content', { timeout: 240_000 }, async () => {
     const live = await h.client();
     const tasks = await simulateLive(live);
-    expect(tasks).toHaveLength(35);
+    expect(tasks).toHaveLength(150);
     expect(tasks.filter((t) => t.slot === 'Q5').every((t) => t.initialArtifact.answers.every((a) => a.text.length <= 120))).toBe(true);
     const [assignment] = await assignmentsOf(live);
     const tracking = ClassTrackingDTO.parse(await (await live.get(`/assignments/${assignment!.assignmentId}/tracking`)).json());
-    expect(tracking.counts).toEqual({ started: 7, complete: 7 });
+    expect(tracking.counts).toEqual({ started: 30, complete: 30 });
   });
 
   it('simulate class on a LIVE lesson repeats for the same lesson and differs for another', async () => {
@@ -104,7 +107,7 @@ describe('demo menu', () => {
     expect((await one.post('/demo/reset')).status).toBe(200);
     expect(confidences(await simulateLive(one))).toEqual(first);
     expect(confidences(await simulateLive(two))).not.toEqual(first);
-  }, 120_000);
+  }, 240_000);
 
   it('fail-next-rerun does not affect another workspace', async () => {
     expect((await a.post('/demo/fail-next-rerun')).status).toBe(200);

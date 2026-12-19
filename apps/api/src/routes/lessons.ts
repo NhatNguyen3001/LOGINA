@@ -7,6 +7,7 @@ import { withIdempotency } from '../middleware/idempotency.js';
 import { respond } from '../middleware/respond.js';
 import { createJob, toJobDTO } from '../services/jobs.js';
 import { deleteLesson } from '../services/lessons.js';
+import { classResultLine } from '../services/outcomes.js';
 
 const iso = (value: { toDate: () => Date } | undefined): string => value?.toDate().toISOString() ?? new Date(0).toISOString();
 
@@ -38,8 +39,15 @@ export function lessonRoutes(deps: AppDeps): Hono<AppEnv> {
       [...new Set(lessons.map((l) => l.primaryClassId as string))].map((id) => classesRepo.get(db, schoolId, id)),
     );
     const className = (id: string) => classes.find((k) => k?.id === id)?.name ?? '';
+    const results = await Promise.all(lessons.map((l) => (l.latestAssignmentId
+          ? classResultLine(db, schoolId, l.id as string, l.latestAssignmentId as string).catch((error: unknown) => {
+              // The line is optional: a summary that cannot load must not take the lesson list down with it.
+              console.warn('Lesson list result line skipped', { lessonId: l.id, error: error instanceof Error ? error.message : String(error) });
+              return undefined;
+            })
+          : undefined)));
     return respond(c, LessonListDTO, {
-      lessons: lessons.map((l) => ({
+      lessons: lessons.map((l, i) => ({
         id: l.id,
         title: l.title,
         stage: l.stage,
@@ -47,6 +55,7 @@ export function lessonRoutes(deps: AppDeps): Hono<AppEnv> {
         updatedAt: iso(l.updatedAt),
         primaryClassName: className(l.primaryClassId),
         ...(l.latestAssignmentId ? { latestAssignmentId: l.latestAssignmentId } : {}),
+        ...(results[i] ? { result: results[i] } : {}),
       })),
     });
   });

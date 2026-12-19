@@ -37,7 +37,7 @@ export function Consent({ onDone }: { onDone: () => void }) {
   });
 
   return (
-    <StudentShell current={t('consent.title')}>
+    <StudentShell>
       {code ? (
         <>
           <div className={cardVariants({ tone: 'tight' })}>

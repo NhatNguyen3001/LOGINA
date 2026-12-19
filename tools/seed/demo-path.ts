@@ -83,7 +83,7 @@ export async function finishApproval(api: DemoApi, lessonId: string, locale: Loc
   return expectOk(api.post(`${base}/assignments`, { classId: api.workspace.classId, baseVersion: await lessonVersion(api, lessonId) }), 'Assign');
 }
 
-/** The eighth student: no research consent, so no research row. */
+/** The 31st student, after the simulated class of 30: no research consent, so no research row. */
 async function takeAssignment(api: DemoApi, assignmentId: string, locale: Locale): Promise<void> {
   const { attemptId } = await expectOk(api.post(`/assignments/${assignmentId}/attempts`), 'Start attempt');
   const [script] = loadFixture('simulate-class', locale) as { tasks: { slot: string; initial: object }[] }[];

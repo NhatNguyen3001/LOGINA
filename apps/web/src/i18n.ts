@@ -31,6 +31,16 @@ i18n.on('languageChanged', (lang) => {
 
 export const applySessionLocale = (lang: Lang): Promise<TFunction> => i18n.changeLanguage(lang);
 
+/** A language picked before the session was ready. The person's choice wins over the stored one, and is saved then. */
+let pendingChoice: Lang | null = null;
+
+/** Hands over that choice once, or null when none was made. */
+export function takePendingChoice(): Lang | null {
+  const lang = pendingChoice;
+  pendingChoice = null;
+  return lang;
+}
+
 export interface SwitchState {
   /** The language being switched to, while the server prepares the content in it. */
   to: Lang | null;
@@ -75,6 +85,7 @@ export async function switchLanguage(lang: Lang): Promise<void> {
     setSwitchState({ to: null, failed: false });
     return;
   }
+  pendingChoice = lang;
   await i18n.changeLanguage(lang);
   const url = new URL(window.location.href);
   url.searchParams.set('lang', lang);

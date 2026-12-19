@@ -55,7 +55,45 @@
       "needed": [
         "C5"
       ]
-    }
+    },
+    "checks": [
+      {
+        "checkId": "H1",
+        "text": "Tỉ trọng lao động làm nông nghiệp",
+        "inLesson": true,
+        "note": "49,5% năm 2010, 29,1% năm 2021. Bảng 8.1."
+      },
+      {
+        "checkId": "H2",
+        "text": "Sản lượng nông nghiệp",
+        "inLesson": false,
+        "note": "Nguồn không có số liệu về sản lượng nông nghiệp."
+      },
+      {
+        "checkId": "H3",
+        "text": "Tổng số người lao động",
+        "inLesson": false,
+        "note": "Bảng chỉ cho tỉ lệ phần trăm, không cho số người."
+      },
+      {
+        "checkId": "H4",
+        "text": "Vì sao lao động rời khỏi nông nghiệp",
+        "inLesson": true,
+        "note": "Có máy móc thì mỗi vụ mùa cần ít lao động hơn. Tr. 8."
+      },
+      {
+        "checkId": "H5",
+        "text": "Sản lượng tính trên mỗi lao động nông nghiệp",
+        "inLesson": false,
+        "note": "Nguồn không có số liệu về năng suất."
+      },
+      {
+        "checkId": "H6",
+        "text": "Nông nghiệp hiện còn lớn đến đâu",
+        "inLesson": true,
+        "note": "Năm 2021, cứ khoảng ba người lao động thì có gần một người làm nông. Tr. 8."
+      }
+    ]
   },
   "neutralFallbackId": "FB",
   "dependencyManifest": {

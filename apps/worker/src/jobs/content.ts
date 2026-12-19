@@ -1,11 +1,14 @@
 import type { DocumentData, Firestore } from 'firebase-admin/firestore';
 import { FieldValue } from 'firebase-admin/firestore';
-import { encodeNested } from '@logina/db';
+import { decodeNested, encodeNested } from '@logina/db';
 import {
   aggregateGates,
   canonicalHash,
   checkCoverage,
+  cleanMaterial,
   detectNewFacts,
+  tableMaterial,
+  type ContentLocale,
   type DraftFixture,
   type LockFacts,
   type QualityGate,
@@ -121,8 +124,64 @@ interface Q5Body {
 const q5Structured = ({ starters = [], keywordPartitions = {} }: Q5Body): boolean =>
   starters.length > 0 && starters.every(({ starterId }) => (keywordPartitions[starterId]?.length ?? 0) > 0);
 
+export interface UnitDoc {
+  id: string;
+  text?: string;
+  span?: { table?: string };
+  figure?: { altText?: string; dataTable?: string[][] };
+}
+
+/**
+ * Q1's chart table is written by code, never by the model: the first unit the draft depends on whose data
+ * table gives a numeric table. A draft with no such unit carries no body at all.
+ */
+const TABLE_WORD: Record<ContentLocale, string> = { en: 'Table', vi: 'Bảng' };
+
+export function withQ1Table(draft: DraftFixture, units: UnitDoc[], locale: ContentLocale): DraftFixture {
+  let table = null;
+  for (const id of draft.dependencyManifest.sourceUnitIds) {
+    const unit = units.find((u) => u.id === id);
+    const dataTable = unit?.figure?.dataTable;
+    if (!unit || !dataTable) continue;
+    /** In the lesson's own language, as the caption and the student read it. */
+    const label = unit.span?.table ? `${TABLE_WORD[locale]} ${unit.span.table}` : unit.id;
+    /** A table unit's text is its caption, then its rows; a first line that is not a row is the caption. */
+    const [first = '', ...more] = (unit.text ?? '').split('\n');
+    const caption = more.length > 0 && first.trim() !== '' && !first.includes(' | ') ? first.trim() : unit.figure?.altText?.trim() || label;
+    table = tableMaterial(decodeNested(dataTable), caption, label, locale);
+    if (table) break;
+  }
+  /** Q1's body is only its chart: any other key the model wrote would fail the strict student schema. */
+  const { taskBody: _old, ...others } = draft;
+  return table ? { ...others, taskBody: { material: { table } } } : others;
+}
+
 /** The checks code can settle. They run for real in every mode. */
-export function deterministicChecks(draft: DraftFixture, bundle: Bundle, evidenceTexts: string[]) {
+const hasAny = (items: unknown, keys: string[]): boolean =>
+  Array.isArray(items) && items.some((item) => typeof item === 'object' && item !== null && keys.some((key) => (item as Record<string, unknown>)[key] !== undefined));
+
+/** Only the known material fields of each task count; a body with none gets no material check. */
+function carriesMaterial(draft: DraftFixture): boolean {
+  const body = (draft.taskBody ?? {}) as Record<string, unknown>;
+  if (draft.slot === 'Q2') return hasAny(body.cards, ['sourceLine', 'keyPhrase', 'ask']);
+  if (draft.slot === 'Q3') return hasAny(body.options, ['gains']);
+  if (draft.slot === 'Q4') return body.checks !== undefined;
+  if (draft.slot === 'Q5') return body.facts !== undefined;
+  return false;
+}
+
+/**
+ * Takes out optional lesson material that does not match the approved unit texts, before the draft is saved.
+ * Material is optional, so it is removed, never a reason to block: `removed` goes to `deterministicChecks`.
+ */
+export function withCleanMaterial(draft: DraftFixture, unitTexts: string[]): { draft: DraftFixture; removed: string[] } {
+  if (draft.taskBody === undefined) return { draft, removed: [] };
+  const { body, removed } = cleanMaterial(draft.slot, draft.taskBody, unitTexts);
+  return { draft: { ...draft, taskBody: body as DraftFixture['taskBody'] }, removed };
+}
+
+/** `removed` names the material `withCleanMaterial` took out; the new-facts check runs only with `evidenceTexts`. */
+export function deterministicChecks(draft: DraftFixture, bundle: Bundle, evidenceTexts: string[], removed: string[] = []) {
   const candidates = draft.challengeCandidates;
   const fallbacks = candidates.filter((c) => c.isNeutralFallback);
   const known = new Set(candidates.map((c) => c.challengeId));
@@ -143,6 +202,10 @@ export function deterministicChecks(draft: DraftFixture, bundle: Bundle, evidenc
   if (draft.slot === 'Q3') results.push(check('STRUCT', 'Each option has a drawback, each with exactly 1 supported reason', q3Structured(draft.taskBody as Q3Body)));
   if (draft.slot === 'Q4') results.push(check('STRUCT', 'Every blank is in the sentence and has a card that fits, with spare cards', q4Structured(draft.taskBody as Q4Body)));
   if (draft.slot === 'Q5') results.push(check('STRUCT', 'Every sentence has a word list', q5Structured(draft.taskBody as Q5Body)));
+  if (carriesMaterial(draft) || removed.length > 0) {
+    /** Bad material was already taken out, so this never fails: it records what went. */
+    results.push(check('LESSON_MATERIAL', 'Lesson material matches the approved source', true, removed));
+  }
   if (evidenceTexts.length > 0) {
     const options = [...(draft.answerOptions ?? []).map((a) => a.text), ...(draft.generatedE ?? []).map((e) => e.text)];
     const added = options.flatMap((text) => detectNewFacts(text, evidenceTexts));

@@ -8,7 +8,8 @@ import type { ResearchSettings } from './research.js';
 import { removeLessonTree } from './lessons.js';
 
 const SLOTS = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'] as const;
-const SIMULATED_PARTICIPANTS = 7;
+const SIMULATED_PARTICIPANTS = 30;
+const BATCH_SIZE = 6;
 const REVISE_SHARE = 0.4;
 const MAX_TEXT = 120;
 const TENANT_COLLECTIONS = ['assignments', 'attempts', 'jobs', 'previewViews'];
@@ -86,7 +87,7 @@ function randomTasks(lessonId: string, n: number, releases: Record<string, Docum
   });
 }
 
-/** Seven synthetic participants through the real runtime. Pressing it twice adds nobody. */
+/** Thirty synthetic participants, six at a time, through the real runtime. Pressing it twice adds nobody. */
 export async function simulateClass(
   db: Firestore,
   schoolId: string,
@@ -106,7 +107,10 @@ export async function simulateClass(
     if ((await db.doc(`attempts/att_${uid}_${assignment.id as string}`).get()).exists) return;
 
     const participantCode = `P-SIM${n}`;
-    await db.doc(`participants/${uid}`).set({ consent: 'AGREED', consentVersion: 'simulated', consentAt: FieldValue.serverTimestamp(), participantCode, isSimulated: true });
+    /** A consent-shaped record only while research is on; the attempt carries the code and the Simulated mark either way. */
+    if (research.enabled) {
+      await db.doc(`participants/${uid}`).set({ consent: 'AGREED', consentVersion: 'simulated', consentAt: FieldValue.serverTimestamp(), participantCode, isSimulated: true });
+    }
     const { attemptId } = await startAttempt(db, actor, assignment.id as string, { participantCode, isSimulated: true });
     const attempt = await db.doc(`attempts/${attemptId}`).get();
     const loaded = { id: attemptId, ...attempt.data() };
@@ -121,5 +125,8 @@ export async function simulateClass(
     }
   };
 
-  await Promise.all(Array.from({ length: SIMULATED_PARTICIPANTS }, (_, i) => simulateParticipant(i + 1)));
+  for (let start = 0; start < SIMULATED_PARTICIPANTS; start += BATCH_SIZE) {
+    const batch = Array.from({ length: Math.min(BATCH_SIZE, SIMULATED_PARTICIPANTS - start) }, (_, i) => start + i + 1);
+    await Promise.all(batch.map(simulateParticipant));
+  }
 }
