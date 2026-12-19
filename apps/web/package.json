@@ -8,7 +8,8 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "e2e:study": "playwright test -c playwright.study.config.ts"
   },
   "dependencies": {
     "@dnd-kit/core": "^6.3.1",
