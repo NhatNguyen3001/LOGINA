@@ -8,12 +8,12 @@ import { ExitDialogScreen } from './system';
 
 export type Choice = { id: string; label: string };
 
-type Evidence =
+export type DisplayEvidence =
   | { type: 'TEXT'; text: string }
   | { type: 'TABLE'; caption: string; columns: readonly string[]; rows: ReadonlyArray<readonly string[]> }
   | { type: 'IMAGE' | 'CHART'; src: string; alt: string; caption?: string };
 
-function EvidenceView({ evidence }: { evidence: Evidence }) {
+export function EvidenceView({ evidence }: { evidence: DisplayEvidence }) {
   const studyText = useStudyText();
   const [failedImage, setFailedImage] = useState<string>();
   if (evidence.type === 'TEXT') return <blockquote className="study-quote">{evidence.text}</blockquote>;
@@ -42,7 +42,7 @@ function EvidenceView({ evidence }: { evidence: Evidence }) {
   );
 }
 
-function Choices({ prompt, options, initialChoice, onChange }: {
+export function Choices({ prompt, options, initialChoice, onChange }: {
   prompt: string;
   options: readonly Choice[];
   initialChoice?: string;
@@ -94,18 +94,21 @@ function ConfidenceScale({ levels, initialValue, final, onChange }: {
   );
 }
 
-type TaskProps = {
+export type TaskProps = {
   prompt: string;
-  evidence?: Evidence;
+  evidence?: DisplayEvidence;
+  additionalEvidence?: readonly DisplayEvidence[];
   levels?: readonly number[];
   initialConfidence?: number;
   save?: SaveStatus;
   feedback?: string;
   onCommit?: () => void;
   onSkip?: () => void;
+  onConfidence?: (value: number) => void;
+  disabled?: boolean;
 };
 
-function TaskFrame({ kind, prompt, evidence, levels = [1, 2, 3, 4], initialConfidence, save, feedback, onCommit, onSkip, answerComplete, children }: TaskProps & {
+export function TaskFrame({ kind, prompt, evidence, additionalEvidence, levels = [1, 2, 3, 4], initialConfidence, save, feedback, onCommit, onSkip, onConfidence, disabled, answerComplete, children }: TaskProps & {
   kind: 'Q1' | 'Q4' | 'Q5';
   answerComplete: boolean;
   children: ReactNode;
@@ -118,23 +121,26 @@ function TaskFrame({ kind, prompt, evidence, levels = [1, 2, 3, 4], initialConfi
     <>
       <div className="study-question"><p>{studyText(`study.task.${kind}`)}</p><h1>{prompt}</h1></div>
       {evidence && <EvidenceView evidence={evidence} />}
+      {additionalEvidence?.map((item, index) => <EvidenceView key={index} evidence={item} />)}
       {final && <><FeedbackPanel>{feedback}</FeedbackPanel><p>{studyText('study.task.reconsider')}</p></>}
-      {children}
-      <ConfidenceScale levels={levels} initialValue={initialConfidence} final={final} onChange={setConfidence} />
+      <fieldset className="study-stack" disabled={disabled}>
+        {children}
+        <ConfidenceScale levels={levels} initialValue={initialConfidence} final={final} onChange={(value) => { setConfidence(value); onConfidence?.(value); }} />
+      </fieldset>
       <ActionDock state={save} hint={!ready && !final ? studyText(kind === 'Q4' ? 'study.task.slotHint' : 'study.task.hint') : undefined}>
         {final && <Button variant="secondary" onClick={onSkip}>{studyText('study.task.skip')}</Button>}
-        <Button disabled={!ready} onClick={onCommit}>{studyText(final ? 'study.task.final' : 'study.task.lock')}</Button>
+        <Button disabled={disabled || !ready} onClick={onCommit}>{studyText(final ? 'study.task.final' : 'study.task.lock')}</Button>
       </ActionDock>
     </>
   );
 }
 
-export function Q1Screen({ options, initialChoice, ...props }: TaskProps & { options: readonly Choice[]; initialChoice?: string }) {
+export function Q1Screen({ options, initialChoice, onChoice, ...props }: TaskProps & { options: readonly Choice[]; initialChoice?: string; onChoice?: (choice: string) => void }) {
   const studyText = useStudyText();
   const [answered, setAnswered] = useState(Boolean(initialChoice));
   return (
     <TaskFrame {...props} kind="Q1" answerComplete={answered}>
-      <Choices prompt={studyText('study.task.answer')} options={options} initialChoice={initialChoice} onChange={() => setAnswered(true)} />
+      <Choices prompt={studyText('study.task.answer')} options={options} initialChoice={initialChoice} onChange={(choice) => { setAnswered(true); onChoice?.(choice); }} />
     </TaskFrame>
   );
 }

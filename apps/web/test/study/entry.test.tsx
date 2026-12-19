@@ -17,7 +17,7 @@ it('F-03.7 shows the closed state when collection closes between landing and For
   render(<QueryClientProvider client={new QueryClient()}><StudyApiProvider api={api}><StudyEntryProvider>
     <RouterProvider router={router} />
   </StudyEntryProvider></StudyApiProvider></QueryClientProvider>);
-  for (const answer of await screen.findAllByRole('radio', { name: 'Có', exact: true })) fireEvent.click(answer);
+  for (const answer of await screen.findAllByRole('radio', { name: /^Có$/ })) fireEvent.click(answer);
   fireEvent.click(screen.getByRole('button', { name: 'Tiếp tục' }));
   for (const checkbox of await screen.findAllByRole('checkbox')) fireEvent.click(checkbox);
   fireEvent.click(screen.getByRole('button', { name: 'Tôi đồng ý tham gia' }));
