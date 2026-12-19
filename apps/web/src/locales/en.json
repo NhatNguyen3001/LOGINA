@@ -821,6 +821,11 @@
     "teacher": "Try as teacher",
     "student": "Try as student",
     "demoLine": "This is a demo without accounts. Real classes would have accounts.",
+    "freshAsk": "Used this demo before?",
+    "fresh": "Start fresh",
+    "freshTitle": "Start fresh?",
+    "freshConfirm": "Yes, start fresh",
+    "freshDone": "Done. This browser has a new copy of the demo.",
     "setup": "Setting up your workspace. The first visit takes a moment.",
     "how": {
       "add": "A teacher adds their own material.",

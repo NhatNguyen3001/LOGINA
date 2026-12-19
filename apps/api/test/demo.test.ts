@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { AssignmentListDTO, ClassTrackingDTO, LessonListDTO } from '@logina/contracts';
-import { remapIds, snapshotId, captureSnapshot, deleteSnapshot } from '@logina/db';
+import { remapIds, snapshotId, snapshotVersion, captureSnapshot, deleteSnapshot } from '@logina/db';
 import { harness, seedAssigned, type Client, type Harness } from './helpers.js';
 
 const STEP = `s01test${Date.now()}`;
@@ -26,7 +26,7 @@ beforeAll(async () => {
 afterAll(async () => {
   await deleteSnapshot(h.live.db, SNAPSHOT);
   await h.close();
-});
+}, 120_000);
 
 describe('remapIds', () => {
   it('rewrites every reference and leaves hashes unchanged', () => {
@@ -141,4 +141,50 @@ describe('demo menu', () => {
     expect((await client.post('/demo/reset')).status).toBe(404);
     await off.close();
   });
+});
+
+describe('a newer demo copy', () => {
+  const school = (client: Client) => h.live.db.doc(`schools/${client.workspace.schoolId}`);
+  const runs = async (client: Client) => (await h.live.db.collection('attempts').where('schoolId', '==', client.workspace.schoolId).count().get()).data().count;
+  const start = async (client: Client) => {
+    const [assignment] = await assignmentsOf(client);
+    expect((await client.post(`/assignments/${assignment!.assignmentId}/attempts`)).status).toBe(200);
+  };
+
+  it('rebuilds a workspace copied from an older one on its next request', async () => {
+    const client = await h.client();
+    await start(client);
+    expect(await runs(client)).toBe(1);
+    await school(client).update({ snapshotVersion: 'older' });
+    const [first, second] = await Promise.all([assignmentsOf(client), assignmentsOf(client)]);
+    expect(first).toHaveLength(1);
+    expect(second).toHaveLength(1);
+    expect(await runs(client)).toBe(0);
+    expect((await school(client).get()).data()).toMatchObject({ snapshotVersion: await snapshotVersion(h.live.db, SNAPSHOT) });
+    expect((await school(client).get()).data()?.readyAt).toBeTruthy();
+  }, 120_000);
+
+  it('keeps a workspace that holds its own lesson, and does not check it again', async () => {
+    const client = await h.client();
+    await client.post('/lessons', { title: 'Mine', subject: 'S', topic: 'T', level: 'basic', primaryClassId: client.workspace.classId, objective: 'O' });
+    await start(client);
+    await school(client).update({ snapshotVersion: 'older' });
+    expect((await lessonsOf(client)).map((l) => l.title)).toContain('Mine');
+    expect(await runs(client)).toBe(1);
+    expect((await school(client).get()).data()?.snapshotVersion).toBe(await snapshotVersion(h.live.db, SNAPSHOT));
+  }, 120_000);
+
+  it('leaves a workspace with no version on it alone', async () => {
+    const client = await h.client();
+    await start(client);
+    expect((await school(client).get()).data()?.snapshotVersion).toBeUndefined();
+    expect(await assignmentsOf(client)).toHaveLength(1);
+    expect(await runs(client)).toBe(1);
+  }, 120_000);
+
+  it('reset stamps the workspace with the current version', async () => {
+    const client = await h.client();
+    expect((await client.post('/demo/reset')).status).toBe(200);
+    expect((await school(client).get()).data()?.snapshotVersion).toBe(await snapshotVersion(h.live.db, SNAPSHOT));
+  }, 120_000);
 });

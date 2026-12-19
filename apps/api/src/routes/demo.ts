@@ -1,7 +1,7 @@
 import { FieldValue } from 'firebase-admin/firestore';
 import { Hono } from 'hono';
 import { DemoSnapshotsDTO } from '@logina/contracts';
-import { AppError, lessonsRepo, scopedGet, snapshotId } from '@logina/db';
+import { AppError, lessonsRepo, scopedGet, snapshotId, snapshotVersion } from '@logina/db';
 import type { AppDeps, AppEnv } from '../context.js';
 import { withIdempotency } from '../middleware/idempotency.js';
 import { respond } from '../middleware/respond.js';
@@ -18,7 +18,7 @@ export function demoRoutes(deps: AppDeps): Hono<AppEnv> {
   routes.post(
     '/reset',
     withIdempotency(db, async (c) => {
-      await restoreWorkspace(db, files, workspaceOf(c.var.user), config.readySnapshot);
+      await restoreWorkspace(db, files, workspaceOf(c.var.user), config.readySnapshot, config.readySnapshot ? await snapshotVersion(db, config.readySnapshot) : null);
       return c.json(ok);
     }),
   );
@@ -62,7 +62,7 @@ export function demoRoutes(deps: AppDeps): Hono<AppEnv> {
     withIdempotency(db, async (c) => {
       const id = snapshotId(config.snapshotLocale, c.req.param('stepId') as string);
       if (!(await db.doc(`demoSnapshots/${id}`).get()).exists) throw new AppError('NOT_FOUND', 404, 'Not found.');
-      await restoreWorkspace(db, files, workspaceOf(c.var.user), id);
+      await restoreWorkspace(db, files, workspaceOf(c.var.user), id, config.readySnapshot ? await snapshotVersion(db, config.readySnapshot) : null);
       return c.json(ok);
     }),
   );

@@ -460,6 +460,7 @@ a.task:hover{background:var(--subtle)}
 .mini-track{position:relative;height:6px;border-radius:4px;background:var(--gray)}
 .mini-track i{position:absolute;inset:0 30% 0 0;border-radius:4px;background:var(--accent)}
 .mini-track i::after{content:"";position:absolute;right:-7px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;background:var(--surface);border:3px solid var(--accent)}
+.entry-fresh{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}
 .entry-how{display:flex;flex-direction:column;gap:14px;padding-top:22px;border-top:1px solid var(--line)}
 .entry-how-h{font-size:16px;font-weight:600}
 .how-strip{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;align-items:start}

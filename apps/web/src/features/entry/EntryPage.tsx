@@ -1,13 +1,15 @@
 import { useNavigate } from '@tanstack/react-router';
-import { Check, ClipboardCheck, PencilLine, type LucideIcon } from 'lucide-react';
+import { Check, ClipboardCheck, PencilLine, RotateCcw, type LucideIcon } from 'lucide-react';
 import { useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { buttonVariants } from '@/components/ui/button';
 import { LangSwitch } from '@/components/logina/LangSwitch';
 import { ModeToggle } from '@/components/logina/ModeToggle';
 import { LegalFooter } from '@/components/logina/LegalFooter';
 import { Logo } from '@/components/logina/Logo';
 import { Note } from '@/components/logina/Note';
-import { getMyAssignments, newKey, restartAttempt, updateMe } from '@/lib/api';
+import { demoReset, getMyAssignments, newKey, restartAttempt, updateMe } from '@/lib/api';
 import { queryClient } from '@/lib/query';
 
 /** Who does each step: the hand-off from teacher to students is the point of the strip. */
@@ -74,6 +76,21 @@ export function EntryPage() {
   const navigate = useNavigate();
   const [pending, setPending] = useState<'teacher' | 'student' | null>(null);
   const [failed, setFailed] = useState(false);
+  const [fresh, setFresh] = useState<'idle' | 'asking' | 'working' | 'done'>('idle');
+
+  /** The same reset the teacher side offers, put where a returning visitor lands first. */
+  const startFresh = async () => {
+    setFresh('working');
+    setFailed(false);
+    try {
+      await demoReset(newKey());
+      queryClient.clear();
+      setFresh('done');
+    } catch {
+      setFresh('idle');
+      setFailed(true);
+    }
+  };
 
   /** A choice made here has no session yet, so it is saved on the way in. */
   const keepLanguage = async () => {
@@ -128,7 +145,14 @@ export function EntryPage() {
             <StudentPreview />
           </RoleCard>
         </div>
-        <p role="status" className="s13 sec min-h-5">{pending ? t('entry.setup') : null}</p>
+        <div className="entry-fresh">
+          <p className="s13 sec">{t('entry.freshAsk')}</p>
+          <button type="button" className={buttonVariants({ variant: 'secondary', size: 'sm' })} disabled={pending !== null} onClick={() => setFresh('asking')}>
+            <RotateCcw className="size-4" aria-hidden="true" />
+            {t('entry.fresh')}
+          </button>
+        </div>
+        <p role="status" className="s13 sec min-h-5">{pending ? t('entry.setup') : fresh === 'done' ? t('entry.freshDone') : null}</p>
         {failed ? <Note kind="err">{t('errors.generic')}</Note> : null}
         <section className="entry-how" aria-labelledby="how-title">
           <h2 id="how-title" className="entry-how-h">{t('entry.howTitle')}</h2>
@@ -144,6 +168,16 @@ export function EntryPage() {
         </section>
         <p className="s13 muted">{t('entry.demoLine')}</p>
       </main>
+      <AlertDialog open={fresh === 'asking' || fresh === 'working'} onOpenChange={(open) => fresh !== 'working' && setFresh(open ? 'asking' : 'idle')}>
+        <AlertDialogContent>
+          <AlertDialogTitle>{t('entry.freshTitle')}</AlertDialogTitle>
+          <AlertDialogDescription>{t('demo.resetConfirm')}</AlertDialogDescription>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={fresh === 'working'}>{t('common.cancel')}</AlertDialogCancel>
+            <button type="button" className={buttonVariants({ variant: 'danger' })} aria-busy={fresh === 'working'} disabled={fresh === 'working'} onClick={() => void startFresh()}>{t('entry.freshConfirm')}</button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <LegalFooter />
     </div>
   );
