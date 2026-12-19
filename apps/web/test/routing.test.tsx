@@ -23,7 +23,7 @@ vi.mock('@tanstack/react-router', async (original) => ({
   Link: ({ to, children, className, 'aria-label': label }: { to: string; children: React.ReactNode; className?: string; 'aria-label'?: string }) => <a href={to} className={className} aria-label={label}>{children}</a>,
   Navigate: ({ to }: { to: string }) => <p>{`redirect ${to}`}</p>,
 }));
-vi.mock('@/lib/api', async (original) => ({ ...(await original<object>()), resetAttempt: vi.fn(), getLessons: vi.fn(), getLesson: vi.fn(), getMyAssignments: vi.fn(), getMe: vi.fn(), sendConsent: vi.fn(), getDemoSnapshots: vi.fn(), startAttempt: vi.fn(async () => ({ attemptId: 'att', status: 'NOT_STARTED', slots: [{ slot: 'Q1', phase: 'REASON' }] })) }));
+vi.mock('@/lib/api', async (original) => ({ ...(await original<object>()), resetAttempt: vi.fn(), demoReset: vi.fn(), getLessons: vi.fn(), getLesson: vi.fn(), getMyAssignments: vi.fn(), getMe: vi.fn(), sendConsent: vi.fn(), getDemoSnapshots: vi.fn(), startAttempt: vi.fn(async () => ({ attemptId: 'att', status: 'NOT_STARTED', slots: [{ slot: 'Q1', phase: 'REASON' }] })) }));
 vi.mock('@/lib/auth', () => ({ ensureSession: vi.fn(async () => {}), idToken: vi.fn(async () => 't'), renewSession: vi.fn(async () => {}) }));
 
 const withQuery = (ui: React.ReactElement) => <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{ui}</QueryClientProvider>;
@@ -57,6 +57,26 @@ describe('entry', () => {
   it('works in Vietnamese', async () => {
     await renderWithI18n(withQuery(<EntryPage />), { lang: 'vi' });
     expect(screen.getByRole('button', { name: 'Dùng thử với vai trò giáo viên' })).toBeInTheDocument();
+  });
+
+  it('Start fresh asks first, then resets this browser and says so', async () => {
+    vi.mocked(api.demoReset).mockResolvedValue({ ok: true });
+    await renderWithI18n(withQuery(<EntryPage />));
+    fireEvent.click(screen.getByRole('button', { name: 'Start fresh' }));
+    expect(api.demoReset).not.toHaveBeenCalled();
+    fireEvent.click(await screen.findByRole('button', { name: 'Yes, start fresh' }));
+    expect(await screen.findByText('Done. This browser has a new copy of the demo.')).toBeInTheDocument();
+    expect(api.demoReset).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('alertdialog')).toBeNull();
+  });
+
+  it('Start fresh can be cancelled, and nothing is reset', async () => {
+    vi.mocked(api.demoReset).mockClear();
+    await renderWithI18n(withQuery(<EntryPage />));
+    fireEvent.click(screen.getByRole('button', { name: 'Start fresh' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    expect(api.demoReset).not.toHaveBeenCalled();
   });
 
   it('says in one line under the logo what LOGINA is', async () => {

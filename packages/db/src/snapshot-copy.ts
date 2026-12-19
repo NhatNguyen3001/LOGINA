@@ -83,6 +83,12 @@ export async function captureSnapshot(db: Firestore, id: string, source: { schoo
   }
 }
 
+/** Changes every time the snapshot is captured again, so a workspace can tell it was copied from an older one. */
+export async function snapshotVersion(db: Firestore, id: string): Promise<string | null> {
+  const doc = await db.doc(`demoSnapshots/${id}`).get();
+  return doc.exists && doc.updateTime ? String(doc.updateTime.toMillis()) : null;
+}
+
 export const deleteSnapshot = (db: Firestore, id: string): Promise<void> => db.recursiveDelete(db.doc(`demoSnapshots/${id}`));
 
 /** Copies a demo snapshot into a workspace. The IDs depend only on the workspace, so a rerun overwrites. */

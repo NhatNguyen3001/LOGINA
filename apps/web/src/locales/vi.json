@@ -821,6 +821,11 @@
     "teacher": "Dùng thử với vai trò giáo viên",
     "student": "Dùng thử với vai trò học sinh",
     "demoLine": "Đây là bản dùng thử, không cần tài khoản. Lớp học thật sẽ có tài khoản.",
+    "freshAsk": "Đã dùng bản dùng thử này trước đây?",
+    "fresh": "Bắt đầu lại từ đầu",
+    "freshTitle": "Bắt đầu lại từ đầu?",
+    "freshConfirm": "Có, bắt đầu lại",
+    "freshDone": "Xong. Trình duyệt này đã có bản dùng thử mới.",
     "setup": "Đang chuẩn bị không gian làm việc. Lần đầu có thể mất một lúc.",
     "how": {
       "add": "Giáo viên đưa học liệu của mình lên.",

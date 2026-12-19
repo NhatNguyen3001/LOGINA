@@ -25,10 +25,20 @@ export async function clearWorkspace(db: Firestore, files: FileStore, schoolId: 
   }
 }
 
-export async function restoreWorkspace(db: Firestore, files: FileStore, target: WorkspaceIds, snapshotId?: string): Promise<void> {
+export async function restoreWorkspace(db: Firestore, files: FileStore, target: WorkspaceIds, snapshotId?: string, version?: string | null): Promise<void> {
   await clearWorkspace(db, files, target.schoolId);
   if (snapshotId) await copySnapshotIntoWorkspace(db, snapshotId, target);
-  await db.doc(`schools/${target.schoolId}`).update({ readyAt: FieldValue.serverTimestamp() });
+  await db.doc(`schools/${target.schoolId}`).update({ readyAt: FieldValue.serverTimestamp(), ...(version ? { snapshotVersion: version } : {}) });
+}
+
+/** Brings a workspace up to a newer demo copy. One that holds a teacher's own upload keeps everything it has. */
+export async function refreshWorkspace(db: Firestore, files: FileStore, target: WorkspaceIds, snapshotId: string, version: string): Promise<void> {
+  const lessons = await db.collection('lessons').where('schoolId', '==', target.schoolId).select('aiMode').get();
+  if (lessons.docs.some((lesson) => lesson.get('aiMode') !== 'SEEDED')) {
+    await db.doc(`schools/${target.schoolId}`).update({ readyAt: FieldValue.serverTimestamp(), snapshotVersion: version });
+    return;
+  }
+  await restoreWorkspace(db, files, target, snapshotId, version);
 }
 
 interface SimulatedTask {
