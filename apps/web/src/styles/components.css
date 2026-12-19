@@ -431,7 +431,7 @@ a.task:hover{background:var(--subtle)}
 .role-title{font-family:var(--font-heading);font-size-adjust:none;font-size:19px;font-weight:600;color:var(--ink)}
 .role-note{font-size:15px;color:var(--ink-2);max-width:42ch}
 .role-preview{margin-top:auto;padding:14px;border-radius:10px;background:var(--subtle);border:1px solid var(--line);display:flex;flex-direction:column;gap:10px;pointer-events:none}
-.mini-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.mini-steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .mini-steps li{display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;position:relative}
 .mini-steps li:not(:last-child)::after{content:"";position:absolute;top:10px;left:calc(50% + 13px);right:calc(-50% + 13px);height:2px;background:var(--line-strong)}
 .mini-steps li.done:not(:last-child)::after{background:var(--green)}
