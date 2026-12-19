@@ -583,7 +583,7 @@ a.task:hover{background:var(--subtle)}
 
 /* AI thoughts scroll inside a 280px box; the edge with more to read fades, and a pill jumps back to the newest. */
 .thoughts-box{position:relative}
-.scroll-thumb{background:var(--line-strong)}
+.scroll-thumb{background:var(--ink-3)}
 .thoughts-viewport{max-height:280px;padding-right:12px}
 .thoughts-viewport:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .thoughts-fade-b{-webkit-mask-image:linear-gradient(to bottom,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(to bottom,#000 calc(100% - 36px),transparent)}

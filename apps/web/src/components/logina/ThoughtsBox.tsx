@@ -7,6 +7,7 @@ const atBottom = (el: HTMLElement): boolean => el.scrollHeight - el.scrollTop - 
 
 /**
  * The model's thoughts in a fixed-height box, so the page stays short.
+ * The scrollbar shows whenever there is more to read, without waiting for the mouse.
  * While a step runs it follows the newest thought; once the teacher scrolls up it stops and offers a jump back.
  */
 export function ThoughtsBox({ label, follow, count, children }: { label: string; follow: boolean; count: number; children: ReactNode }) {
@@ -55,6 +56,7 @@ export function ThoughtsBox({ label, follow, count, children }: { label: string;
   return (
     <div className="thoughts-box">
       <ScrollArea
+        type="auto"
         viewportRef={ref}
         viewportClassName={cn('thoughts-viewport', fade.top && 'thoughts-fade-t', fade.bottom && 'thoughts-fade-b')}
         viewportProps={{ role: 'region', 'aria-label': label, tabIndex: 0, onScroll }}

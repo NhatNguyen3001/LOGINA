@@ -1,4 +1,4 @@
-import { act, fireEvent, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, screen, waitFor } from '@testing-library/react';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
@@ -34,6 +34,26 @@ async function box(follow: boolean, count = 2) {
 }
 
 describe('ThoughtsBox', () => {
+  it('shows the scrollbar without a hover, only when there is more to read', async () => {
+    vi.stubGlobal('ResizeObserver', class { constructor(private readonly run: () => void) {} observe() { this.run(); } unobserve() {} disconnect() {} });
+    const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(280);
+    const full = vi.spyOn(Element.prototype, 'scrollHeight', 'get').mockReturnValue(790);
+    const bar = () => document.querySelector('[data-slot="scroll-area-scrollbar"]');
+    try {
+      await box(false);
+      await waitFor(() => expect(bar()).not.toBeNull());
+      full.mockReturnValue(280);
+      cleanup();
+      await box(false);
+      await act(() => new Promise((done) => setTimeout(done, 50)));
+      expect(bar()).toBeNull();
+    } finally {
+      height.mockRestore();
+      full.mockRestore();
+      vi.unstubAllGlobals();
+    }
+  });
+
   it('puts the thoughts in a labelled scroll region', async () => {
     const { region } = await box(true);
     expect(region).toHaveAttribute('tabindex', '0');
