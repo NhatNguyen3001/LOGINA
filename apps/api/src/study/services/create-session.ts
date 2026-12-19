@@ -18,6 +18,7 @@ import { canonicalHash } from '@logina/domain';
 import { codeHmac, generateCode } from '../codes.js';
 import { StudyError } from '../errors.js';
 import { consumeRate } from '../middleware/rate-limit.js';
+import { expireIfDue } from '../run-transition.js';
 import { readCollectionOpen } from './collection.js';
 import { revealCode, viewOf, type SessionDeps } from './session.js';
 
@@ -177,7 +178,7 @@ export async function createSession(deps: SessionDeps, input: CreateSessionInput
     operation: await operations.get(db, [identity.sessionId, idempotencyKey]),
   });
   const answer = async (identity: StoredSessionIdentity, session: StoredSession, replay: boolean): Promise<CreatedSession> => ({
-    session: await viewOf(deps, session),
+    session: await viewOf(deps, await expireIfDue(db, session, deps.now())),
     participantCode: await revealCode(deps, identity, session),
     replay,
   });

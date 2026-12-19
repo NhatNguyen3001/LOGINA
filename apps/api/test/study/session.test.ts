@@ -1,169 +1,20 @@
 import { randomUUID } from 'node:crypto';
-import { readFileSync } from 'node:fs';
 import { CodeRes, CreateSessionRes, ParticipantCode, SessionRes } from '@logina/contracts/study';
-import { StudyBundle } from '@logina/contracts/study/internal';
-import {
-  challenges,
-  consentRecords,
-  participantCodes,
-  paths,
-  questions,
-  runStudyTx,
-  sessionIdentities,
-  sessions,
-  studies,
-  versions,
-} from '@logina/db/study';
-import { studyFirestore, studyLiveConfig, uniqueStudyId } from '@logina/test-utils';
-import type { DecodedIdToken } from 'firebase-admin/auth';
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import { createStudyApp, type StudyAppDeps } from '../../src/study/app.js';
-import { kmsCodeCipher, type CodeCipher } from '../../src/study/code-cipher.js';
+import { consentRecords, participantCodes, paths, runStudyTx, sessions } from '@logina/db/study';
+import { studyFirestore, studyLiveConfig } from '@logina/test-utils';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { kmsCodeCipher } from '../../src/study/code-cipher.js';
 import { codeHmac, generateCode, normaliseCode } from '../../src/study/codes.js';
-import { collectionIsOpen } from '../../src/study/services/collection.js';
-import { loadStudyEnv } from '../../src/study/config.js';
-import { contentHashOf } from '../../src/study/content-cache.js';
-import { rateLimitScopes } from '../../src/study/middleware/rate-limit.js';
 import { cryptoRng } from '../../src/study/rng.js';
+import { collectionIsOpen } from '../../src/study/services/collection.js';
+import { FORM_A, fixture, HMAC_KEY, memoryCipher, NOW, studyHarness, VERSION } from './helpers.js';
 
-const NOW = new Date('2026-12-14T08:00:00.000Z');
-const HMAC_KEY = Buffer.alloc(32, 3);
-const fixture = StudyBundle.parse(
-  JSON.parse(readFileSync(new URL('../../../../tools/study/fixtures/study.synthetic.json', import.meta.url), 'utf8')),
-);
-const VERSION = fixture.config.version;
-const FORM_A = fixture.texts.formA;
-
-/** Reversible and recognisably not the plain code; the real cipher has its own test. */
-const memoryCipher: CodeCipher = {
-  encrypt: async (plain) => ({ ciphertext: Buffer.from(plain).reverse().toString('base64'), keyVersion: 'memory/1' }),
-  decrypt: async (ciphertext) => Buffer.from(ciphertext, 'base64').reverse().toString(),
-};
-
-const studyIds: string[] = [];
-const uids: string[] = [];
-const limitKeys: { studyId: string; uid: string; address?: string }[] = [];
+const harness = studyHarness();
+const { makeApp, newUid, request, create, get, identityOf, sessionsOf, limitKeys } = harness;
 let studyId: string;
-
-async function seedStudy(): Promise<string> {
-  const { db } = studyFirestore();
-  const id = uniqueStudyId();
-  studyIds.push(id);
-  const bundle = { ...fixture, config: { ...fixture.config, studyId: id } };
-  await runStudyTx(db, async (tx) => {
-    versions.create(tx, db, [id, VERSION], {
-      config: bundle.config,
-      texts: bundle.texts,
-      questionIds: bundle.questions.map((q) => q.questionId),
-      challengeIds: bundle.challenges.map((c) => c.challengeId),
-      contentHash: contentHashOf(bundle),
-      isSynthetic: true,
-      status: 'DRAFT',
-      importedAt: NOW.toISOString(),
-      importedBy: 'test',
-    });
-    for (const q of bundle.questions) questions.create(tx, db, [id, VERSION, q.questionId], q);
-    for (const c of bundle.challenges) challenges.create(tx, db, [id, VERSION, c.challengeId], c);
-  });
-  return id;
-}
-
-function makeApp(overrides: Partial<StudyAppDeps> = {}, envOverrides: Record<string, string> = {}) {
-  const { db, identityDb } = studyFirestore();
-  const study = envOverrides.STUDY_ID ?? studyId;
-  const logs: unknown[] = [];
-  const app = createStudyApp({
-    env: loadStudyEnv({
-      STUDY_PROJECT_ID: 'logina-research',
-      STUDY_DATABASE_ID: 'study-test',
-      STUDY_IDENTITY_DATABASE_ID: 'study-identity-test',
-      STUDY_ID: study,
-      STUDY_ACTIVE_VERSION: VERSION,
-      STUDY_CONTENT_BUCKET: 'logina-research-test',
-      STUDY_CODE_KMS_KEY: 'test-key',
-      STUDY_CODE_HMAC_SECRET: HMAC_KEY.toString('base64'),
-      STUDY_ALLOW_SYNTHETIC: 'true',
-      ...envOverrides,
-    }),
-    db,
-    identityDb,
-    // The token of these tests is the UID itself.
-    verifyToken: async (uid) => ({ uid, firebase: { sign_in_provider: 'anonymous' } }) as unknown as DecodedIdToken,
-    signUrl: async (object) => `fake-signed://${object}`,
-    cipher: memoryCipher,
-    rng: cryptoRng,
-    now: () => NOW,
-    log: (entry) => logs.push(entry),
-    ...overrides,
-  });
-  return { app, logs, study };
-}
-
-type App = ReturnType<typeof makeApp>;
-
-const newUid = (studyIdOfUid = studyId): string => {
-  const uid = `uid-${randomUUID()}`;
-  uids.push(uid);
-  limitKeys.push({ studyId: studyIdOfUid, uid });
-  return uid;
-};
-
-const request = (study: string, changes: Record<string, unknown> = {}) => ({
-  studyId: study,
-  studyVersion: VERSION,
-  informationVersion: fixture.config.versions.information,
-  eligibility: { isAdult: true, isUniversityStudent: true },
-  consent: {
-    consentVersion: FORM_A.version,
-    decision: 'ACCEPTED',
-    acknowledgements: Object.fromEntries(FORM_A.statements.map((s) => [s.id, true])),
-  },
-  ...changes,
+beforeAll(() => {
+  studyId = harness.studyId;
 });
-
-const create = ({ app, study }: App, uid: string, body: unknown = request(study), key: string = randomUUID(), headers: Record<string, string> = {}) =>
-  app.request('/api/v1/study/sessions', {
-    method: 'POST',
-    headers: { Authorization: `Bearer ${uid}`, 'Content-Type': 'application/json', 'Idempotency-Key': key, ...headers },
-    body: JSON.stringify(body),
-  });
-
-const get = ({ app }: App, path: string, uid?: string) =>
-  app.request(`/api/v1/study${path}`, uid ? { headers: { Authorization: `Bearer ${uid}` } } : {});
-
-const identityOf = async (uid: string, study = studyId) => {
-  const { identityDb } = studyFirestore();
-  return sessionIdentities.get(identityDb, [uid, study]);
-};
-
-const sessionsOf = async (study = studyId) => {
-  const { db } = studyFirestore();
-  return (await db.collection('studySessions').where('studyId', '==', study).get()).docs;
-};
-
-beforeAll(async () => {
-  studyId = await seedStudy();
-}, 60_000);
-
-afterAll(async () => {
-  const { db, identityDb } = studyFirestore();
-  for (const study of studyIds) {
-    for (const doc of await sessionsOf(study)) await db.recursiveDelete(doc.ref);
-    for (const uid of uids) {
-      const identity = await identityOf(uid, study);
-      if (!identity) continue;
-      await participantCodes.ref(identityDb, identity.codeHmac).delete();
-      await consentRecords.ref(identityDb, identity.sessionId, 'A').delete();
-      await sessionIdentities.ref(identityDb, uid, study).delete();
-    }
-    await db.recursiveDelete(studies.ref(db, study));
-  }
-  for (const { studyId: study, uid, address } of limitKeys) {
-    for (const scope of rateLimitScopes('STUDY_SESSION_CREATE', { studyId: study, uid, address, now: NOW })) {
-      await db.doc(paths.rateLimit(scope)).delete();
-    }
-  }
-}, 120_000);
 
 describe('POST /sessions', () => {
   it('B-04.1 ineligible answers 403 and writes nothing in either database', async () => {
