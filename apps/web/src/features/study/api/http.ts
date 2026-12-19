@@ -33,8 +33,10 @@ function responseError(response: Response, payload: unknown) {
   const { status } = response;
   if (status === 429) {
     const limit = RateLimitDTO.safeParse(payload);
-    if (!limit.success) return new InvalidStudyResponse();
-    return new StudyApiError(status, { code: 'RATE_LIMITED', message: '', retryable: true }, limit.data.retryAfterSeconds * 1000);
+    const header = response.headers.get('Retry-After');
+    const retryAfterMs = header && /^\d+$/.test(header) ? Number(header) * 1000 : 0;
+    return new StudyApiError(status, { code: 'RATE_LIMITED', message: '', retryable: true },
+      Math.max(limit.success ? limit.data.retryAfterSeconds * 1000 : 0, retryAfterMs));
   }
   const parsed = StudyErrorBody.safeParse(payload);
   if (parsed.success) {

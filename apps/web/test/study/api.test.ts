@@ -32,6 +32,10 @@ describe('Study API', () => {
     await runAction(call, options);
     expect(call.mock.calls).toEqual([['first'], ['first'], ['second']]);
   });
+  it('F-02.3 respects Retry-After when the 429 body is unavailable', async () => {
+    const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { status: 429, headers: { 'Retry-After': '5' } }));
+    await expect(createHttpStudyApi(async () => '', fetch).getInformation()).rejects.toMatchObject({ retryAfterMs: 5000, body: { code: 'RATE_LIMITED', retryable: true } });
+  });
   it('F-02.7 replays a start key but refuses a second Start action', async () => {
     const api = createFakeStudyApi();
     const { studyId, studyVersion, informationVersion } = await api.getInformation();
