@@ -57,6 +57,8 @@
       "start": "Bắt đầu"
     },
     "task": {
+      "cardPlaced": "Đã đặt thẻ {{card}} vào {{slot}}.",
+      "cardRemoved": "Đã bỏ thẻ {{card}} khỏi ô.",
       "Q1": "Chọn một đáp án",
       "Q4": "Xếp 4 thẻ vào 4 ô",
       "Q5": "Điền vào chỗ trống",

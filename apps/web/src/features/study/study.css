@@ -160,6 +160,10 @@
 .study-drop[data-filled="true"] { border-style: solid; color: var(--ink); }
 .study-drop svg:last-child { margin-inline-start: auto; }
 .study-bank { background: var(--subtle); }
+.study-drag-card { touch-action: none; text-align: start; }
+.study-slot-target { min-height: 44px; flex: 1; text-align: start; }
+.study-remove { min-width: 32px; min-height: 44px; display: grid; place-items: center; }
+.study-drop[data-over="true"], .study-bank[data-over="true"] { border-color: var(--accent); }
 .study-q4[data-empty="true"] { grid-template-columns: minmax(0, 1fr); }
 .study-bank > p { font-size: 15px; font-weight: 600; }
 .study-blanks { line-height: 2.65; }
