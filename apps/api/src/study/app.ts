@@ -11,6 +11,7 @@ import type { StudyAppEnv } from './context.js';
 import { StudyError } from './errors.js';
 import { studyAuth } from './middleware/auth.js';
 import { handleStudyError } from './middleware/errors.js';
+import { debriefRoutes } from './routes/debrief.js';
 import { evaluationRoutes } from './routes/evaluation.js';
 import { eventRoutes } from './routes/events.js';
 import { lifecycleRoutes } from './routes/lifecycle.js';
@@ -71,6 +72,7 @@ export function createStudyApp(deps: StudyAppDeps): Hono<StudyAppEnv> {
   eventRoutes(app, services);
   evaluationRoutes(app, services);
   lifecycleRoutes(app, services);
+  debriefRoutes(app, services);
 
   return app;
 }

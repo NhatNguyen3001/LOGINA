@@ -163,6 +163,7 @@ export function studyHarness() {
         if (!identity) continue;
         await participantCodes.ref(identityDb, identity.codeHmac).delete();
         await consentRecords.ref(identityDb, identity.sessionId, 'A').delete();
+        await consentRecords.ref(identityDb, identity.sessionId, 'B').delete();
         await sessionIdentities.ref(identityDb, uid, study).delete();
       }
       await db.recursiveDelete(studies.ref(db, study));
