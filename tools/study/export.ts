@@ -41,7 +41,7 @@ export interface ExportResult {
 
 export interface ExportHooks {
   /** Test seam: runs after the files are computed and before the fence. */
-  beforeFence?: (attempt: number) => Promise<void>;
+  beforeFence?: (attempt: number, exportId: string) => Promise<void>;
 }
 
 const EXCLUSIONS = {
@@ -195,13 +195,7 @@ export async function exportStudy(
     }
 
     await saveJob(db, { ...manifest, status: 'RUNNING' });
-    await hooks.beforeFence?.(attempt);
-    if (await changed(db, studyId, maxWithdrawalSeq, included)) {
-      log('A withdrawal happened during the export: starting again.');
-      continue;
-    }
-
-    // Listed before the upload, so a withdrawal that follows can find this export.
+    // Listed before the fence, so a withdrawal that the fence does not see can find this export.
     for (let start = 0; start < built.length; start += WRITES) {
       await runStudyTx(db, async (tx) => {
         for (const { analysisSessionId } of built.slice(start, start + WRITES)) {
@@ -209,6 +203,13 @@ export async function exportStudy(
         }
       });
     }
+    await hooks.beforeFence?.(attempt, exportId);
+    if (await changed(db, studyId, maxWithdrawalSeq, included)) {
+      log('A withdrawal happened during the export: starting again.');
+      await db.recursiveDelete(exportJobs.ref(db, exportId).collection('included'));
+      continue;
+    }
+
     const published = { ...manifest, publishedAt: new Date().toISOString() };
     const prefix = `exports/${studyId}/${exportId}`;
     for (const [file, { body }] of [...files, ['manifest.json', json(published)] as const]) {

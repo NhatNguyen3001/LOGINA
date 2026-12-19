@@ -2,20 +2,19 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { ChallengeRes, SessionRes, TaskRes } from '@logina/contracts/study';
 import { exportJobs, runStudyTx, sessions, studyCounters } from '@logina/db/study';
 import { studyFirestore } from '@logina/test-utils';
 import { getApp } from 'firebase-admin/app';
 import { getStorage } from 'firebase-admin/storage';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { fixture, NOW, studyHarness, VERSION } from '../../../apps/api/test/study/helpers.js';
+import { NOW, studyHarness, VERSION } from '../../../apps/api/test/study/helpers.js';
 import { analysisId } from '../../study/analysis-id.js';
 import { TABLES } from '../../study/export/columns.js';
 import { exportStudy, type ExportHooks } from '../../study/export.js';
+import { participant, type Participant } from './participant.js';
 
 const harness = studyHarness();
-const { makeApp, newSession, send, get } = harness;
-type App = ReturnType<typeof makeApp>;
+const { makeApp } = harness;
 
 const BUCKET = 'logina-research-test';
 const KEY = randomBytes(32);
@@ -59,90 +58,13 @@ async function download(exportId: string) {
 }
 const jsonl = (text: string) => text.split('\n').filter(Boolean).map((line) => JSON.parse(line) as Record<string, unknown>);
 
-const EPOCH = randomUUID();
-const SEGMENT = randomUUID();
-const actionTime = (lastAllocatedSequence: number) => ({
-  clockSegmentId: SEGMENT,
-  elapsedMs: 9000,
-  clientTimestamp: new Date(NOW.getTime() + 9000).toISOString(),
-  sequenceEpochId: EPOCH,
-  lastAllocatedSequence,
-});
-const post = async (api: App, uid: string, path: string, body: unknown) => {
-  const res = await send(api, 'POST', path, uid, body, { 'Idempotency-Key': randomUUID() });
-  expect(res.status, `${path} ${await res.clone().text()}`).toBe(200);
-  return res.json();
-};
-const viewOf = async (api: App, uid: string) => SessionRes.parse(await (await get(api, '/session', uid)).json()).session;
-const taskOf = async (api: App, uid: string) => TaskRes.parse(await (await get(api, '/tasks/current', uid)).json());
-
-/** Starts, locks the first challenged Q1, sees the challenge, exits and decides (or not) on Form B. */
-async function participant(api: App, decision: 'ACCEPTED' | 'DECLINED' | 'PENDING') {
-  const created = await newSession(api);
-  const { uid } = created;
-  await post(api, uid, '/session/start', { baseVersion: 1, codeSavedConfirmed: true });
-  for (;;) {
-    const { session, question } = await taskOf(api, uid);
-    const { attemptId } = question;
-    const stored = await studyFirestore().db.doc(`studySessions/${session.sessionId}/attempts/${attemptId}`).get();
-    if (stored.get('conditionReservation') !== 'NONE' && question.interaction.type === 'Q1') break;
-    await post(api, uid, '/tasks/current/skip', { baseVersion: session.stateVersion, attemptId, actionTime: actionTime(0), pendingEvents: [] });
-  }
-  const { session, question } = await taskOf(api, uid);
-  const { attemptId } = question;
-  if (question.interaction.type !== 'Q1') throw new Error('expected Q1');
-  const optionId = question.interaction.options[0]!.id;
-  const event = (sequenceNumber: number, phase: string, eventType: string, payload: unknown) => ({
-    eventId: randomUUID(),
-    schemaVersion: '0.2',
-    attemptId,
-    phase,
-    sequenceEpochId: EPOCH,
-    sequenceNumber,
-    clockSegmentId: SEGMENT,
-    clientTimestamp: new Date(NOW.getTime() + sequenceNumber * 1000).toISOString(),
-    elapsedMs: sequenceNumber * 1000,
-    eventType,
-    payload,
-  });
-  await post(api, uid, '/tasks/current/lock', {
-    baseVersion: session.stateVersion,
-    attemptId,
-    answer: { type: 'Q1', optionId },
-    confidence: 2,
-    actionTime: actionTime(2),
-    pendingEvents: [
-      event(1, 'INITIAL', 'TASK_DISPLAYED', { displayOrdinal: 1, evidenceLoadMs: 1, assetsFailed: 0 }),
-      event(2, 'INITIAL', 'ANSWER_SELECTED', { previousOptionId: null, optionId }),
-    ],
-  });
-  const { challenge } = ChallengeRes.parse(await post(api, uid, '/tasks/current/challenge', { attemptId }));
-  const res = await send(api, 'POST', '/events/batch', uid, {
-    batchId: randomUUID(),
-    sequenceEpochId: EPOCH,
-    lastAllocatedSequence: 3,
-    events: [event(3, 'RECONSIDERATION', 'CHALLENGE_DISPLAYED', { assignmentId: challenge.assignmentId, displayOrdinal: 1 })],
-  });
-  expect(res.status).toBe(200);
-  const view = await viewOf(api, uid);
-  await post(api, uid, '/session/exit', { baseVersion: view.stateVersion, actionTime: actionTime(3), pendingEvents: [] });
-  if (decision !== 'PENDING') {
-    const { stateVersion } = await viewOf(api, uid);
-    await post(api, uid, '/debrief/acknowledge', { baseVersion: stateVersion, debriefVersion: fixture.config.versions.debrief });
-    const form = await viewOf(api, uid);
-    const acknowledgements = decision === 'ACCEPTED' ? Object.fromEntries(fixture.texts.formB.statements.map((s) => [s.id, true])) : {};
-    await post(api, uid, '/consent/final', { baseVersion: form.stateVersion, consentVersion: fixture.texts.formB.version, decision, acknowledgements });
-  }
-  return { uid, sessionId: created.session.sessionId, attemptId, code: created.participantCode, assignmentId: challenge.assignmentId };
-}
-
-let people: Awaited<ReturnType<typeof participant>>[] = [];
+let people: Participant[] = [];
 let files: Map<string, string>;
 
 beforeAll(async () => {
   const api = makeApp();
   people = [];
-  for (const decision of ['ACCEPTED', 'DECLINED', 'PENDING'] as const) people.push(await participant(api, decision));
+  for (const decision of ['ACCEPTED', 'DECLINED', 'PENDING'] as const) people.push(await participant(harness, api, decision));
   const first = await runExport();
   files = await download(first.exportId!);
 }, 180_000);
@@ -217,8 +139,11 @@ describe('study export', () => {
     const result = await runExport(
       {},
       {
-        beforeFence: async (attempt) => {
+        beforeFence: async (attempt, exportId) => {
           seen.push(attempt);
+          const listed = await exportJobs.ref(db, exportId).collection('included').get();
+          // Listed before the fence: a withdrawal from here on finds this export.
+          expect(listed.size).toBe(attempt === 1 ? 1 : 0);
           if (attempt > 1) return;
           await sessions.ref(db, accepted!.sessionId).update({ dataUseGate: 'BLOCKED' });
           await runStudyTx(db, async (tx) => studyCounters.set(tx, db, [harness.studyId], { withdrawalSeq: 1 }));
