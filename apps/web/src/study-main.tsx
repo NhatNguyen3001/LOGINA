@@ -16,7 +16,7 @@ await studyI18nReady;
 const auth = createStudyAuth();
 const useFake = import.meta.env.DEV && import.meta.env.VITE_STUDY_FAKE_API === 'true';
 const api = import.meta.env.DEV && useFake
-  ? (await import('./features/study/api/fake')).createFakeStudyApi(new URLSearchParams(location.search).get('scenario') ?? 'happy', localStorage)
+  ? (await import('./features/study/api/fake')).createBrowserFakeStudyApi()
   : createHttpStudyApi(auth.getToken);
 
 createRoot(document.getElementById('root')!).render(

@@ -21,6 +21,13 @@ const initialState: FakeState = {
   challengeFailures: 0, mutations: 0, conflict: false,
 };
 
+export function createBrowserFakeStudyApi() {
+  const selected = new URLSearchParams(location.search).get('scenario');
+  const key = 'logina.study.fake.scenario';
+  if (selected) sessionStorage.setItem(key, selected);
+  return createFakeStudyApi(selected ?? sessionStorage.getItem(key) ?? 'happy', localStorage);
+}
+
 export function createFakeStudyApi(scenarioName = 'happy', storage?: Storage): StudyApi {
   const scenario: Scenario = scenarios.find((value) => value === scenarioName) ?? 'happy';
   const storageKey = 'logina.study.fake.' + scenario;

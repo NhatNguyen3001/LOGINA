@@ -57,6 +57,7 @@
       "start": "Bắt đầu"
     },
     "task": {
+      "skipConfirm": "Bạn có muốn bỏ qua câu hỏi này và tiếp tục không?",
       "cardPlaced": "Đã đặt thẻ {{card}} vào {{slot}}.",
       "cardRemoved": "Đã bỏ thẻ {{card}} khỏi ô.",
       "Q1": "Chọn một đáp án",
@@ -92,6 +93,7 @@
       }
     },
     "evaluation": {
+      "skipConfirm": "Bỏ qua khác với chọn Tôi không chắc. Bạn có muốn bỏ qua phần này không?",
       "more": "Xem thêm",
       "explanation": "Giải thích thêm (không bắt buộc)",
       "count": "{{length}} / {{max}}",

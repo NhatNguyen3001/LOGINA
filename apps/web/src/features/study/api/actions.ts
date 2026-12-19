@@ -13,6 +13,7 @@ type RetryOptions = {
   sleep?: (ms: number, signal?: AbortSignal) => Promise<void>;
   renewToken?: () => Promise<void>;
   onRetry?: (error: unknown) => void;
+  maxRetries?: number;
 };
 
 function delay(ms: number, signal?: AbortSignal) {
@@ -47,6 +48,7 @@ export async function runAction<T>(call: (key: string) => Promise<T>, options: R
         continue;
       }
       if (error instanceof StudyApiError ? !error.body.retryable : !(error instanceof TypeError)) throw error;
+      if (options.maxRetries !== undefined && attempt >= options.maxRetries) throw error;
       options.onRetry?.(error);
       const base = options.backoffMs[Math.min(attempt++, options.backoffMs.length - 1)] ?? 1000;
       const floor = error instanceof StudyApiError ? error.retryAfterMs ?? 0 : 0;
@@ -64,7 +66,7 @@ export function useStudyAction<N extends StudyRouteName>(route: N) {
   const [busy, setBusy] = useState(false);
   useEffect(() => () => ongoing.current?.controller.abort(), []);
 
-  function run(request: RequestFor<N>) {
+  function run(request: RequestFor<N>, options: { key?: string; maxRetries?: number } = {}) {
     if (ongoing.current) return ongoing.current.promise;
     const controller = new AbortController();
     setBusy(true);
@@ -72,6 +74,8 @@ export function useStudyAction<N extends StudyRouteName>(route: N) {
       backoffMs: studyConfig.retryBackoffMs,
       signal: controller.signal,
       renewToken,
+      maxRetries: options.maxRetries,
+      newKey: options.key ? () => options.key! : undefined,
       onRetry: () => setRetrying(true),
     }).then(async (result) => {
       if (result && typeof result === 'object' && 'session' in result) {

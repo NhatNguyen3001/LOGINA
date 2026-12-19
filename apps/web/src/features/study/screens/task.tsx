@@ -104,11 +104,12 @@ export type TaskProps = {
   feedback?: string;
   onCommit?: () => void;
   onSkip?: () => void;
+  skipControl?: ReactNode;
   onConfidence?: (value: number) => void;
   disabled?: boolean;
 };
 
-export function TaskFrame({ kind, prompt, evidence, additionalEvidence, levels = [1, 2, 3, 4], initialConfidence, save, feedback, onCommit, onSkip, onConfidence, disabled, answerComplete, children }: TaskProps & {
+export function TaskFrame({ kind, prompt, evidence, additionalEvidence, levels = [1, 2, 3, 4], initialConfidence, save, feedback, onCommit, onSkip, skipControl, onConfidence, disabled, answerComplete, children }: TaskProps & {
   kind: 'Q1' | 'Q4' | 'Q5';
   answerComplete: boolean;
   children: ReactNode;
@@ -128,7 +129,7 @@ export function TaskFrame({ kind, prompt, evidence, additionalEvidence, levels =
         <ConfidenceScale levels={levels} initialValue={initialConfidence} final={final} onChange={(value) => { setConfidence(value); onConfidence?.(value); }} />
       </fieldset>
       <ActionDock state={save} hint={!ready && !final ? studyText(kind === 'Q4' ? 'study.task.slotHint' : 'study.task.hint') : undefined}>
-        {final && <Button variant="secondary" onClick={onSkip}>{studyText('study.task.skip')}</Button>}
+        {skipControl ?? (final && <Button variant="secondary" onClick={onSkip}>{studyText('study.task.skip')}</Button>)}
         <Button disabled={disabled || !ready} onClick={onCommit}>{studyText(final ? 'study.task.final' : 'study.task.lock')}</Button>
       </ActionDock>
     </>
@@ -189,13 +190,14 @@ export function Q5Screen({ segments, ...props }: TaskProps & { segments: readonl
   );
 }
 
-export function PendingScreen({ prompt, answer, failed, canSkip, onRetry, onSkip }: {
+export function PendingScreen({ prompt, answer, failed, canSkip, onRetry, onSkip, skipControl }: {
   prompt: string;
   answer: ReactNode;
   failed?: boolean;
   canSkip?: boolean;
   onRetry?: () => void;
   onSkip?: () => void;
+  skipControl?: ReactNode;
 }) {
   const studyText = useStudyText();
   return (
@@ -208,7 +210,7 @@ export function PendingScreen({ prompt, answer, failed, canSkip, onRetry, onSkip
           <p>{studyText('study.task.answerKept')}</p>
           <div className="study-actions">
             <Button variant="secondary" onClick={onRetry}>{studyText('study.common.retry')}</Button>
-            {canSkip && <Button variant="secondary" onClick={onSkip}>{studyText('study.task.skip')}</Button>}
+            {canSkip && (skipControl ?? <Button variant="secondary" onClick={onSkip}>{studyText('study.task.skip')}</Button>)}
           </div>
         </StatusNote>
       ) : <p className="study-pending study-inline" role="status"><LoaderCircle aria-hidden />{studyText('study.task.pending')}</p>}

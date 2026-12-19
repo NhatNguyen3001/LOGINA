@@ -28,6 +28,24 @@ export function ExitDialogScreen({ instructions = false, initialOpen = false, on
 
 type State = 'offline' | 'otherTab' | 'conflict' | 'identity' | 'closed' | 'notFound' | 'error' | 'loading';
 
+export function SkipDialog({ evaluation = false, disabled, onSkip }: { evaluation?: boolean; disabled?: boolean; onSkip: () => void }) {
+  const studyText = useStudyText();
+  const label = studyText(evaluation ? 'study.evaluation.skip' : 'study.task.skip');
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild><Button variant="secondary" disabled={disabled}>{label}</Button></AlertDialogTrigger>
+      <AlertDialogContent className="study-dialog">
+        <AlertDialogTitle>{label}</AlertDialogTitle>
+        <AlertDialogDescription>{studyText(evaluation ? 'study.evaluation.skipConfirm' : 'study.task.skipConfirm')}</AlertDialogDescription>
+        <AlertDialogFooter>
+          <Action asChild><Button variant="secondary" onClick={onSkip}>{label}</Button></Action>
+          <AlertDialogCancel>{studyText('study.exit.stay')}</AlertDialogCancel>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
+
 export function SystemScreen({ state, savedTime, onRetry, standalone = false }: { state: State; savedTime?: string; onRetry?: () => void; standalone?: boolean }) {
   const studyText = useStudyText();
   if (state === 'loading') {
