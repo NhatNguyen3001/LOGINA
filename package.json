@@ -22,6 +22,7 @@
     "dev:stack": "tsx tools/dev-stack.ts",
     "dev:study": "tsx tools/study/dev-api.ts",
     "study:import": "tsx tools/study/import.ts",
+    "study:export": "tsx tools/study/export.ts",
     "e2e": "pnpm --filter @logina/web e2e"
   },
   "devDependencies": {
