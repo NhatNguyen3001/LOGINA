@@ -41,10 +41,11 @@ describe('crash screen', () => {
     log.mockRestore();
   });
 
+  /** Loading the router loads every screen, which takes longer than the usual limit when the whole suite runs at once. */
   it('every screen uses it when something crashes', async () => {
     const { router } = await import('@/router');
     expect(router.options.defaultErrorComponent).toBe(CrashScreen);
-  });
+  }, 30_000);
 });
 
 describe('an address that does not exist', () => {
