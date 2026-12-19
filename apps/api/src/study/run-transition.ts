@@ -39,7 +39,7 @@ export interface Change {
 }
 
 /** Writes a transition. `stateVersion` rises once; `serverSequence` once per event. */
-function applyChange(tx: StudyTx, db: Firestore, session: StoredSession, change: Change, now: Date): StoredSession {
+export function applyChange(tx: StudyTx, db: Firestore, session: StoredSession, change: Change, now: Date): StoredSession {
   const sid = session.sessionId;
   const stateVersion = session.stateVersion + 1;
   const serverSequence = session.serverSequence + change.events.length;

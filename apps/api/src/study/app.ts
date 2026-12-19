@@ -11,6 +11,7 @@ import type { StudyAppEnv } from './context.js';
 import { StudyError } from './errors.js';
 import { studyAuth } from './middleware/auth.js';
 import { handleStudyError } from './middleware/errors.js';
+import { eventRoutes } from './routes/events.js';
 import { publicRoutes } from './routes/public.js';
 import { sessionRoutes } from './routes/session.js';
 import { taskRoutes } from './routes/task.js';
@@ -65,6 +66,7 @@ export function createStudyApp(deps: StudyAppDeps): Hono<StudyAppEnv> {
   app.use('/api/v1/study/*', studyAuth(deps));
   sessionRoutes(app, services);
   taskRoutes(app, services);
+  eventRoutes(app, services);
 
   return app;
 }

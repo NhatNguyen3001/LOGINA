@@ -2,9 +2,9 @@ import { rateLimits, runStudyTx } from '@logina/db/study';
 import type { Firestore } from 'firebase-admin/firestore';
 import { hashAddress } from '../../services/limits.js';
 
-export type StudyRateAction = 'STUDY_SESSION_CREATE';
+export type StudyRateAction = 'STUDY_SESSION_CREATE' | 'STUDY_EVENTS';
 
-const WINDOW_SECONDS: Record<StudyRateAction, number> = { STUDY_SESSION_CREATE: 3600 };
+const WINDOW_SECONDS: Record<StudyRateAction, number> = { STUDY_SESSION_CREATE: 3600, STUDY_EVENTS: 60 };
 
 /** Keeps the hackathon's 429 body, with the study's action name. */
 export class StudyRateLimited extends Error {
@@ -38,8 +38,8 @@ export function rateLimitScopes(action: StudyRateAction, { studyId, uid, address
   return [scope('u', uid), ...(address ? [scope('a', hashAddress(address))] : [])];
 }
 
-/** Both counters have room or neither is spent. */
-export async function consumeRate(db: Firestore, action: StudyRateAction, max: { perUid: number; perAddress: number }, keys: RateKeys): Promise<void> {
+/** Both counters have room or neither is spent. Without an address only the UID's is counted. */
+export async function consumeRate(db: Firestore, action: StudyRateAction, max: { perUid: number; perAddress?: number }, keys: RateKeys): Promise<void> {
   const limits = [max.perUid, max.perAddress];
   const resetsAt = windowEnd(action, keys.now);
   const scopes = rateLimitScopes(action, keys);

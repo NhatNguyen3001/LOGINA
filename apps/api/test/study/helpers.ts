@@ -45,6 +45,8 @@ export function studyHarness() {
   const studyIds: string[] = [];
   const uids: string[] = [];
   const limitKeys: { studyId: string; uid: string; address?: string }[] = [];
+  /** Instants at which a test's requests were counted, so their counters can be removed. */
+  const limitTimes = new Set([NOW.getTime()]);
   let studyId = '';
 
   async function seedStudy(): Promise<string> {
@@ -165,9 +167,12 @@ export function studyHarness() {
       await db.recursiveDelete(studies.ref(db, study));
     }
     for (const { studyId: study, uid, address } of limitKeys) {
-      for (const scope of rateLimitScopes('STUDY_SESSION_CREATE', { studyId: study, uid, address, now: NOW })) {
-        await db.doc(paths.rateLimit(scope)).delete();
-      }
+      const scopes = [...limitTimes].flatMap((time) =>
+        (['STUDY_SESSION_CREATE', 'STUDY_EVENTS'] as const).flatMap((action) =>
+          rateLimitScopes(action, { studyId: study, uid, address, now: new Date(time) }),
+        ),
+      );
+      for (const scope of new Set(scopes)) await db.doc(paths.rateLimit(scope)).delete();
     }
   }, 120_000);
 
@@ -176,6 +181,7 @@ export function studyHarness() {
       return studyId;
     },
     limitKeys,
+    limitTimes,
     makeApp,
     newUid,
     newSession,
