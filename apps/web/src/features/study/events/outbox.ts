@@ -7,13 +7,17 @@ import { readStudyClock, type ClockTime } from './clock';
 type Input<E = ClientEvent> = E extends ClientEvent ? Pick<E, 'eventType' | 'phase' | 'attemptId' | 'payload'> : never;
 export type EventInput = Input;
 type DisplayEvent = Extract<EventInput, { eventType: 'TASK_DISPLAYED' | 'CHALLENGE_DISPLAYED' | 'EVALUATION_DISPLAYED' }>;
-type Meta = { sessionId: string; sequenceEpochId: string; nextSeq: number; ordinals: Record<string, number> };
-type Row = { eventId: string; sessionId: string; event: ClientEvent };
+type Meta = { sessionId: string; sequenceEpochId: string; nextSeq: number; ordinals: Record<string, number>; queueOrder?: number };
+type Row = { eventId: string; sessionId: string; event: ClientEvent; queueOrder?: number };
 
 function bySequence(a: Row, b: Row) {
   return a.event.sequenceEpochId === b.event.sequenceEpochId
     ? a.event.sequenceNumber - b.event.sequenceNumber
-    : a.event.clientTimestamp.localeCompare(b.event.clientTimestamp);
+    : (a.queueOrder ?? a.event.sequenceNumber) - (b.queueOrder ?? b.event.sequenceNumber);
+}
+
+function restoreQueueOrder(meta: Meta, rows: readonly Row[]) {
+  meta.queueOrder = rows.reduce((highest, row) => Math.max(highest, row.queueOrder ?? row.event.sequenceNumber), meta.queueOrder ?? 0);
 }
 
 interface StudyDb extends DBSchema {
@@ -67,7 +71,9 @@ export class StudyOutbox {
       sequenceEpochId: meta.sequenceEpochId, sequenceNumber: meta.nextSeq,
     });
     meta.nextSeq++;
-    return { eventId: event.eventId, sessionId: this.sessionId, event };
+    const queueOrder = (meta.queueOrder ?? 0) + 1;
+    meta.queueOrder = queueOrder;
+    return { eventId: event.eventId, sessionId: this.sessionId, event, queueOrder };
   }
 
   private build(meta: Meta, rows: Row[], input: EventInput, time: ClockTime, display: boolean): { added: Row[]; removed: Row[]; event?: ClientEvent } {
@@ -120,6 +126,7 @@ export class StudyOutbox {
         const meta = stored ?? fresh(this.sessionId);
         const outbox = tx.objectStore('outbox');
         const rows = await outbox.index('bySession').getAll(this.sessionId);
+        restoreQueueOrder(meta, rows);
         if (!stored && this.known && this.known.nextSeq > 1) {
           const missing = this.make(meta, gap('STORAGE_UNAVAILABLE', this.known.sequenceEpochId, 1, this.known.nextSeq - 1, this.known.nextSeq - 1), time);
           await outbox.put(missing);
@@ -152,11 +159,22 @@ export class StudyOutbox {
     if (!this.memory) {
       try {
         const db = await this.database();
-        const tx = db.transaction('meta', 'readwrite');
-        const stored = await tx.store.get(this.sessionId);
-        this.known = stored ?? this.known ?? fresh(this.sessionId);
-        if (!stored && this.known.nextSeq === 1) await tx.store.put(this.known);
+        const tx = db.transaction(['meta', 'outbox'], 'readwrite');
+        const store = tx.objectStore('meta');
+        const stored = await store.get(this.sessionId);
+        const meta = stored ?? fresh(this.sessionId);
+        if (!stored) {
+          const outbox = tx.objectStore('outbox');
+          restoreQueueOrder(meta, await outbox.index('bySession').getAll(this.sessionId));
+          if (this.known && this.known.nextSeq > 1) {
+            const last = this.known.nextSeq - 1;
+            meta.ordinals = { ...this.known.ordinals };
+            await outbox.put(this.make(meta, gap('STORAGE_UNAVAILABLE', this.known.sequenceEpochId, 1, last, last), time));
+          }
+          await store.put(meta);
+        }
         await tx.done;
+        this.known = meta;
       } catch {
         if (!this.known) this.known = fresh(this.sessionId);
       }

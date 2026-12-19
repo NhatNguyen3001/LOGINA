@@ -61,7 +61,8 @@ it.each(['q1-main', 'q1-reload-before-challenge', 'q1-pause-in-reconsideration']
   }
   await select([['thang-6', 4000], ['thang-7', 6000], ['thang-8', 9000], ['thang-6', 10000], ['thang-8', 13000]], 'INITIAL', null);
   await outbox.emit({ eventType: 'CONFIDENCE_SELECTED', phase: 'INITIAL', attemptId: attempt, payload: { previousValue: null, value: 4 } }, clock(14000));
-  expect(await outbox.highWater(clock(16000))).toMatchObject({ lastAllocatedSequence: expected.actions.lock.lastAllocatedSequence });
+  const lock = await outbox.highWater(clock(16000));
+  expect(lock).toMatchObject({ lastAllocatedSequence: expected.actions.lock.lastAllocatedSequence });
   const reload = trace === 'q1-reload-before-challenge';
   const pause = trace === 'q1-pause-in-reconsideration';
   if (reload) outbox = make();
@@ -81,11 +82,45 @@ it.each(['q1-main', 'q1-reload-before-challenge', 'q1-pause-in-reconsideration']
   const result = await outbox.prepare(attempt, clock(reload ? 12000 : 30000, clockId));
   compare(result.pendingEvents, expected.events);
   expect(result.actionTime).toMatchObject({ clockSegmentId: expected.actions.submit!.clockSegmentId, elapsedMs: expected.actions.submit!.elapsedMs, lastAllocatedSequence: expected.actions.submit!.lastAllocatedSequence });
-  const measured = result.actionTime.elapsedMs - first!.elapsedMs;
-  const paused = expected.actions.pauses.reduce((duration, item) => duration + item.resume.elapsedMs - item.pause.elapsedMs, 0);
-  expect({ value: measured, status: 'MEASURED', active: measured - paused }).toEqual(expected.expected.metrics.reconsideration_ms);
-  const wait = reload ? { value: null, status: 'CROSS_SEGMENT', active: null } : { value: seenAt - 16000, status: 'MEASURED', active: seenAt - 16000 };
-  expect(wait).toEqual(expected.expected.metrics.challenge_wait_ms);
+  function elapsed(from: ClockTime, to: ClockTime) {
+    if (from.clockSegmentId !== to.clockSegmentId) return { value: null, status: 'CROSS_SEGMENT', active: null };
+    const value = to.elapsedMs - from.elapsedMs;
+    const paused = expected.actions.pauses.reduce((duration, interval) => {
+      const within = interval.pause.clockSegmentId === from.clockSegmentId && interval.resume.clockSegmentId === to.clockSegmentId
+        && from.elapsedMs <= interval.pause.elapsedMs && interval.resume.elapsedMs <= to.elapsedMs;
+      return within ? duration + interval.resume.elapsedMs - interval.pause.elapsedMs : duration;
+    }, 0);
+    return { value, status: 'MEASURED', active: value - paused };
+  }
+  const initial = result.pendingEvents.filter((event) => event.phase === 'INITIAL' && event.eventType === 'ANSWER_SELECTED');
+  const revised = result.pendingEvents.filter((event) => event.phase === 'RECONSIDERATION' && event.eventType === 'ANSWER_SELECTED');
+  const initialDisplay = result.pendingEvents[0]!;
+  expect({
+    initial_first_action_ms: elapsed(initialDisplay, initial[0]!),
+    initial_last_action_ms: elapsed(initialDisplay, initial.at(-1)!),
+    initial_commit_ms: elapsed(initialDisplay, lock),
+    initial_last_to_lock_ms: elapsed(initial.at(-1)!, lock),
+    challenge_wait_ms: elapsed(lock, first!),
+    lock_to_final_ms: elapsed(lock, result.actionTime),
+    reconsideration_ms: elapsed(first!, result.actionTime),
+    first_revision_ms: elapsed(first!, revised[0]!),
+    last_revision_ms: elapsed(first!, revised.at(-1)!),
+    lock_to_last_revision_ms: elapsed(lock, revised.at(-1)!),
+    last_revision_to_submit_ms: elapsed(revised.at(-1)!, result.actionTime),
+    skip_ms: { value: null, status: 'NOT_APPLICABLE', active: null },
+  }).toEqual(expected.expected.metrics);
+  (await db).close();
+});
+
+it('F-07.4 evaluation display is recorded once, even when its first mount follows a reload', async () => {
+  const { outbox, make, db } = setup();
+  await displayed(outbox, clock(1000));
+  const evaluation = {
+    eventType: 'EVALUATION_DISPLAYED', phase: 'EVALUATION', attemptId: attempt,
+    payload: { assignmentId: assignment, displayOrdinal: 1 },
+  } as const;
+  expect(await make().emit(evaluation, clock(1000, nextSegment), true)).toMatchObject({ sequenceNumber: 2, payload: { displayOrdinal: 1 } });
+  expect(await make().emit(evaluation, clock(2000, nextSegment), true)).toBeUndefined();
   (await db).close();
 });
 
@@ -139,9 +174,11 @@ it('F-07.5 detects missing metadata and starts a new epoch without replaying a r
   const { outbox, db } = setup();
   const first = await displayed(outbox, clock(1));
   await (await db).clear('meta');
+  expect((await outbox.highWater({ ...clock(2), clientTimestamp: '2026-12-13T00:00:00.000Z' })).sequenceEpochId).not.toBe(first?.sequenceEpochId);
   expect(await displayed(outbox, clock(2))).toBeUndefined();
   const result = await outbox.prepare(attempt, clock(3));
   expect(result.actionTime.sequenceEpochId).not.toBe(first?.sequenceEpochId);
+  expect(result.pendingEvents[0]?.eventId).toBe(first?.eventId);
   expect(result.pendingEvents.find(({ eventType }) => eventType === 'TRACE_GAP_REPORTED')).toMatchObject({
     sequenceNumber: 1, payload: { lostSequenceEpochId: first?.sequenceEpochId, reason: 'STORAGE_UNAVAILABLE' },
   });
