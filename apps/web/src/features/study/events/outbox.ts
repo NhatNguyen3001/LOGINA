@@ -44,6 +44,7 @@ export class StudyOutbox {
   private claimed = new Set<string>();
   private writing: Promise<unknown> = Promise.resolve();
   private flushing?: Promise<void>;
+  private blocked = false;
 
   constructor(
     private sessionId: string,
@@ -104,6 +105,7 @@ export class StudyOutbox {
   }
 
   emit(input: EventInput, time = readStudyClock(), display = false): Promise<ClientEvent | undefined> {
+    if (this.blocked) return Promise.resolve(undefined);
     const operation = this.writing.catch(() => {}).then(() => this.write(input, time, display));
     this.writing = operation;
     return operation;
@@ -170,6 +172,7 @@ export class StudyOutbox {
   }
 
   private async claim(limit: number, attempt?: string | null, oneEpoch = false) {
+    if (this.blocked) return [];
     const rows = (await this.rows().catch(() => [])).filter(({ eventId, event }) =>
       !this.claimed.has(eventId) && (attempt === undefined || event.attemptId === attempt || event.eventType === 'TRACE_GAP_REPORTED'));
     rows.sort(bySequence);
@@ -227,5 +230,20 @@ export class StudyOutbox {
 
   async flushIfFull(api: StudyApi) {
     if ((await this.rows().catch(() => [])).length >= studyConfig.eventFlushCount) await this.flush(api);
+  }
+
+  async purge() {
+    this.blocked = true;
+    await this.writing.catch(() => {});
+    this.memory = undefined;
+    this.known = undefined;
+    this.claimed.clear();
+    try {
+      const tx = (await this.database()).transaction(['meta', 'outbox'], 'readwrite');
+      const store = tx.objectStore('outbox');
+      for (const key of await store.index('bySession').getAllKeys(this.sessionId)) await store.delete(key);
+      await tx.objectStore('meta').delete(this.sessionId);
+      await tx.done;
+    } catch { /* Storage may already have been removed. */ }
   }
 }

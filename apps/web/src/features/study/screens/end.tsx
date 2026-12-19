@@ -11,14 +11,15 @@ type DebriefItem = {
   question: string;
   feedback?: string;
   explanation?: string;
-  answer: string | readonly { label: string; value: string }[];
+  answer?: string | readonly { label: string; value: string }[];
 };
 
-export function DebriefScreen({ title, body, contact, expired = false, items, withdrawal, onRead }: StudyText & {
+export function DebriefScreen({ title, body, contact, expired = false, items, withdrawal, onRead, busy }: StudyText & {
   expired?: boolean;
   items: readonly DebriefItem[];
   withdrawal: string;
   onRead?: () => void;
+  busy?: boolean;
 }) {
   const studyText = useStudyText();
   return (
@@ -34,12 +35,12 @@ export function DebriefScreen({ title, body, contact, expired = false, items, wi
           <p>{question}</p>
           {feedback && <FeedbackPanel seen>{feedback}</FeedbackPanel>}
           {explanation && <div><strong>{studyText('study.debrief.explanation')}</strong><p>{explanation}</p></div>}
-          <div>
+          {answer !== undefined && <div>
             <strong>{studyText('study.debrief.answer')}</strong>
             {typeof answer === 'string' ? <p>{answer}</p> : (
-              <dl className="study-pairs">{answer.map(({ label, value }) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+              <dl className="study-pairs">{answer.map(({ label, value }, index) => <div key={index}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
             )}
-          </div>
+          </div>}
         </article>
       ))}
       <section className="study-card">
@@ -47,12 +48,12 @@ export function DebriefScreen({ title, body, contact, expired = false, items, wi
         <p>{withdrawal}</p>
         {contact && <p>{studyText('study.common.contact', { contact })}</p>}
       </section>
-      <div className="study-actions"><Button onClick={onRead}>{studyText('study.debrief.read')}</Button></div>
+      <div className="study-actions"><Button disabled={busy} onClick={onRead}>{studyText('study.debrief.read')}</Button></div>
     </>
   );
 }
 
-export function CompleteScreen(props: { blocked: true; contact?: string } | { blocked?: false; code: string; withdrawal: ReactNode }) {
+export function CompleteScreen(props: { blocked: true; contact?: string } | { blocked?: false; code: string; withdrawal: ReactNode; title?: string; body?: string }) {
   const studyText = useStudyText();
   if (props.blocked) {
     return (
@@ -65,7 +66,7 @@ export function CompleteScreen(props: { blocked: true; contact?: string } | { bl
   }
   return (
     <>
-      <section className="study-card study-center"><h1>{studyText('study.complete.thanks')}</h1><p>{studyText('study.complete.close')}</p></section>
+      <section className="study-card study-center"><h1>{props.title ?? studyText('study.complete.thanks')}</h1><p>{props.body ?? studyText('study.complete.close')}</p></section>
       <CodeCard code={props.code}>{props.withdrawal}</CodeCard>
     </>
   );

@@ -1,16 +1,13 @@
 import { createRootRoute, createRoute, createRouter, Outlet, redirect, type RouterHistory } from '@tanstack/react-router';
 import { StudyLayout } from './layout/StudyLayout';
-import { AboutScreen, PrivacyScreen } from './screens/end';
+import { PrivacyScreen } from './screens/end';
+import { AboutRoute, CompletionRoute, DebriefRoute, FinalConsentRoute } from './screens/end-routes';
 import { SystemScreen } from './screens/system';
 import { StudyRouteGuard } from './api/guard';
 import { ConsentRoute, InstructionsRoute, LandingRoute } from './screens/entry-routes';
 import { TaskRoute } from './task/TaskRoute';
 import { EvaluationRoute } from './lifecycle/EvaluationRoute';
 import { PausedRoute } from './lifecycle/PausedRoute';
-
-function Unavailable() {
-  return <StudyLayout><SystemScreen state="closed" /></StudyLayout>;
-}
 
 function StudyError() {
   return <StudyLayout><SystemScreen state="error" /></StudyLayout>;
@@ -30,14 +27,14 @@ export function createStudyRouter({ history }: { history?: RouterHistory } = {})
     '/study/task': TaskRoute,
     '/study/evaluation': EvaluationRoute,
     '/study/paused': PausedRoute,
-    '/study/debrief': Unavailable,
-    '/study/final-consent': Unavailable,
-    '/study/complete': Unavailable,
+    '/study/debrief': DebriefRoute,
+    '/study/final-consent': FinalConsentRoute,
+    '/study/complete': CompletionRoute,
   } as const;
   const routes = [
     index,
     ...Object.entries(participants).map(([path, Screen]) => createRoute({ getParentRoute: () => root, path, component: () => <StudyRouteGuard><Screen /></StudyRouteGuard> })),
-    createRoute({ getParentRoute: () => root, path: '/study/about', component: () => <StudyLayout><AboutScreen /></StudyLayout> }),
+    createRoute({ getParentRoute: () => root, path: '/study/about', component: AboutRoute }),
     createRoute({ getParentRoute: () => root, path: '/privacy', component: () => <StudyLayout><PrivacyScreen /></StudyLayout> }),
   ];
   const gallery = import.meta.env.DEV
