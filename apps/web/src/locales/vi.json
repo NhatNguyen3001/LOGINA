@@ -75,7 +75,6 @@
       "allHide_one": "Ẩn những gì LOGINA đã nghĩ ({{count}} ghi chú)",
       "allHide": "Ẩn những gì LOGINA đã nghĩ ({{count}} ghi chú)"
     },
-    "stepNow": "Bước {{n}} trên 3: {{name}}",
     "stepper": {
       "0": "Thêm học liệu",
       "1": "Kiểm tra học liệu",
@@ -85,7 +84,6 @@
       "corner": "Nhận định x Thẻ"
     },
     "shell": {
-      "lessons": "Bộ bài",
       "openStudentView": "Mở giao diện học sinh",
       "privacy": "Quyền riêng tư",
       "terms": "Điều khoản",
@@ -305,7 +303,6 @@
     },
     "stepGate": {
       "approveMaterial": "Thầy/cô duyệt học liệu",
-      "approvedMaterial": "Thầy/cô đã duyệt học liệu",
       "approveTasks": "Thầy/cô duyệt nhiệm vụ"
     },
     "check": {
@@ -524,7 +521,9 @@
     },
     "langFailed": "Chưa đổi được ngôn ngữ. Em thử lại nhé.",
     "resetDemo": "Đặt lại bản dùng thử",
-    "tasksTitle": "Nhiệm vụ"
+    "tasksTitle": "Nhiệm vụ",
+    "more": "Thêm",
+    "progress": "Tiến độ"
   },
   "demo": {
     "jumpSampleOnly": "Chỉ cho bộ bài mẫu",
@@ -602,9 +601,7 @@
       "resetTitle": "Làm lại từ đầu?",
       "resetConfirm": "Có, làm lại",
       "resetCancel": "Hủy",
-      "logoHome": "logina Trang chủ",
-      "more": "Thêm",
-      "progress": "Tiến độ của em"
+      "logoHome": "logina Trang chủ"
     },
     "home": {
       "title": "Bộ bài của em",

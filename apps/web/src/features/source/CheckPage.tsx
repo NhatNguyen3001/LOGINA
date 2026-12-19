@@ -9,7 +9,6 @@ import { LoadFailed } from '@/components/logina/LoadFailed';
 import { LoadingSkeleton } from '@/components/logina/LoadingSkeleton';
 import { Note } from '@/components/logina/Note';
 import { StatusTag } from '@/components/logina/StatusTag';
-import { Stepper } from '@/components/logina/Stepper';
 import { Tick } from '@/components/logina/Tick';
 import { alertVariants } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
@@ -158,7 +157,6 @@ export function CheckPage() {
         <span>/</span>
         <span>{t('teacher.check.crumb')}</span>
       </nav>
-      <Stepper current={1} />
       <div className="stack">
         <h1 className="h1">{t('teacher.check.title')}</h1>
         <p className="lede">{issues.length > 0 ? t('teacher.check.lede', { count: issues.length }) : t('teacher.check.ledeNone')}</p>

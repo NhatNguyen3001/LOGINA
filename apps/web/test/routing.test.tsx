@@ -11,7 +11,6 @@ import { EntryPage } from '@/features/entry/EntryPage';
 import { LessonsHome } from '@/features/lessons/LessonsHome';
 import { OpenAssignment } from '@/features/student/OpenAssignment';
 import { stagePath } from '@/features/lessons/stage-path';
-import { SwitchSide } from '@/components/logina/SwitchSide';
 import * as api from '@/lib/api';
 import { renderWithI18n } from './utils';
 
@@ -115,20 +114,25 @@ describe('lessons', () => {
   });
 });
 
+const openMore = async () => {
+  fireEvent.keyDown(screen.getByRole('button', { name: 'More' }), { key: 'Enter' });
+  return screen.findByRole('menu');
+};
+
 describe('switching sides', () => {
   it('opens the lesson assignment in a new tab with noopener', async () => {
     vi.mocked(api.getLesson).mockResolvedValue({ latestAssignmentId: 'asg9' } as never);
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    await renderWithI18n(withQuery(<SwitchSide to="student" lessonId="l1" />));
-    fireEvent.click(screen.getByRole('button', { name: /Open student view/ }));
+    await renderWithI18n(withQuery(<TeacherShell lessonId="l1"><p>Body</p></TeacherShell>));
+    fireEvent.click(within(await openMore()).getByRole('menuitem', { name: /Open student view/ }));
     await waitFor(() => expect(open).toHaveBeenCalledWith('/s/assignments/asg9', '_blank', 'noopener'));
   });
 
   it('with no assigned lesson opens the newest assignment', async () => {
     vi.mocked(api.getMyAssignments).mockResolvedValue({ assignments: [{ assignmentId: 'new1', lessonTitle: 'L', teacherName: 'T', status: 'NOT_STARTED' }] });
     const open = vi.spyOn(window, 'open').mockReturnValue(null);
-    await renderWithI18n(withQuery(<SwitchSide to="student" />));
-    fireEvent.click(screen.getByRole('button', { name: /Open student view/ }));
+    await renderWithI18n(withQuery(<TeacherShell><p>Body</p></TeacherShell>));
+    fireEvent.click(within(await openMore()).getByRole('menuitem', { name: /Open student view/ }));
     await waitFor(() => expect(open).toHaveBeenCalledWith('/s/assignments/new1', '_blank', 'noopener'));
   });
 });
@@ -179,6 +183,23 @@ describe('teacher shell', () => {
   it('the logo goes back to the entry page', async () => {
     await renderWithI18n(withQuery(<TeacherShell><p>Body</p></TeacherShell>));
     expect(screen.getByRole('link', { name: 'logina Home' })).toHaveAttribute('href', '/');
+  });
+
+  it('has one top bar like the student side: the lesson, the three steps, and the rest behind More', async () => {
+    vi.mocked(api.getLesson).mockResolvedValue({ title: 'Lesson 8' } as never);
+    const { container } = await renderWithI18n(withQuery(<TeacherShell lessonId="l1" step={1}><p>Body</p></TeacherShell>));
+    const bar = screen.getByRole('banner');
+    expect(container.querySelector('aside')).toBeNull();
+    expect(await within(bar).findByText('Lesson 8')).toBeInTheDocument();
+    expect(within(bar).getByRole('navigation', { name: 'Your progress' })).toHaveTextContent('Check material');
+    expect(await within(bar).findByRole('button', { name: 'Explore the demo' })).toBeInTheDocument();
+    fireEvent.click(within(await openMore()).getByRole('menuitem', { name: 'Lesson sets' }));
+    expect(navigate).toHaveBeenCalledWith({ to: '/t/lessons' });
+  });
+
+  it('pages outside a lesson set show no steps', async () => {
+    await renderWithI18n(withQuery(<TeacherShell><p>Body</p></TeacherShell>));
+    expect(screen.queryByRole('navigation', { name: 'Your progress' })).toBeNull();
   });
 });
 
