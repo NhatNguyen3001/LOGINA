@@ -2,6 +2,7 @@ import { createRootRoute, createRoute, createRouter, Outlet, redirect, type Rout
 import { StudyLayout } from './layout/StudyLayout';
 import { AboutScreen, PrivacyScreen } from './screens/end';
 import { SystemScreen } from './screens/system';
+import { StudyRouteGuard } from './api/guard';
 
 function Unavailable() {
   return <StudyLayout><SystemScreen state="closed" /></StudyLayout>;
@@ -24,7 +25,7 @@ export function createStudyRouter({ history }: { history?: RouterHistory } = {})
   ] as const;
   const routes = [
     index,
-    ...paths.map((path) => createRoute({ getParentRoute: () => root, path, component: Unavailable })),
+    ...paths.map((path) => createRoute({ getParentRoute: () => root, path, component: () => <StudyRouteGuard><Unavailable /></StudyRouteGuard> })),
     createRoute({ getParentRoute: () => root, path: '/study/about', component: () => <StudyLayout><AboutScreen /></StudyLayout> }),
     createRoute({ getParentRoute: () => root, path: '/privacy', component: () => <StudyLayout><PrivacyScreen /></StudyLayout> }),
   ];
