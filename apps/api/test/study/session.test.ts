@@ -6,11 +6,11 @@ import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { kmsCodeCipher } from '../../src/study/code-cipher.js';
 import { codeHmac, generateCode, normaliseCode } from '../../src/study/codes.js';
 import { cryptoRng } from '../../src/study/rng.js';
-import { collectionIsOpen } from '../../src/study/services/collection.js';
+import { collectionIsOpen, readApproved } from '../../src/study/services/collection.js';
 import { FORM_A, fixture, HMAC_KEY, memoryCipher, NOW, studyHarness, VERSION } from './helpers.js';
 
 const harness = studyHarness();
-const { makeApp, newUid, request, create, get, identityOf, sessionsOf, limitKeys } = harness;
+const { makeApp, newUid, request, create, get, identityOf, sessionsOf, limitKeys, seedStudy } = harness;
 let studyId: string;
 beforeAll(() => {
   studyId = harness.studyId;
@@ -195,12 +195,24 @@ describe('POST /sessions', () => {
     expect(await identityOf(uid)).toBeNull();
 
     // The real-study rows of APP-FLOW section 3, without ever turning collection on.
-    const open = { enabled: true, controlOpen: true, synthetic: false, allowSynthetic: false };
+    const open = { enabled: true, controlOpen: true, synthetic: false, allowSynthetic: false, approved: true };
+    expect(collectionIsOpen({ ...open, approved: false })).toBe(false);
     expect(collectionIsOpen(open)).toBe(true);
     expect(collectionIsOpen({ ...open, enabled: false })).toBe(false);
     expect(collectionIsOpen({ ...open, controlOpen: false })).toBe(false);
     expect(collectionIsOpen({ ...open, enabled: false, allowSynthetic: true })).toBe(false);
     expect(collectionIsOpen({ ...open, enabled: false, synthetic: true, allowSynthetic: true })).toBe(true);
+  });
+
+  it('B-04.8 approval is read from the stored version status, not from the imported config', async () => {
+    const { db } = studyFirestore();
+    const studyId = await seedStudy((b) => ({ ...b, config: { ...b.config, status: 'APPROVED' } }));
+    const version = { studyId, version: VERSION };
+    expect(await readApproved(db, version)).toBe(false);
+    await db.doc(paths.version(studyId, VERSION)).update({ status: 'APPROVED' });
+    expect(await readApproved(db, version)).toBe(true);
+    await db.doc(paths.version(studyId, VERSION)).update({ status: 'RETIRED' });
+    expect(await readApproved(db, version)).toBe(false);
   });
 
   it('B-04.9 an old Form A version answers 400 INVALID_CONSENT_VERSION', async () => {

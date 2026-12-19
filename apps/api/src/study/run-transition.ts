@@ -32,7 +32,7 @@ export const toSessionState = (s: StoredSession): SessionState => ({
 
 /** T13 by expiry, or null. Call it before the transaction's first write. */
 async function readExpiry(tx: StudyTx, db: Firestore, session: StoredSession, now: Date, eventId: string): Promise<Change | null> {
-  return applyExpiry(session, now) ? readEnd(tx, db, session, 'EXPIRED', now, eventId) : null;
+  return applyExpiry(toSessionState(session), now) ? readEnd(tx, db, session, 'EXPIRED', now, eventId) : null;
 }
 
 export async function requireSession(db: Firestore, sessionId: string, tx?: StudyTx): Promise<StoredSession> {
@@ -43,7 +43,7 @@ export async function requireSession(db: Firestore, sessionId: string, tx?: Stud
 
 /** Reads apply expiry too, so what they return is current (APP-FLOW section 3). */
 export async function expireIfDue(db: Firestore, session: StoredSession, now: Date): Promise<StoredSession> {
-  if (!applyExpiry(session, now)) return session;
+  if (!applyExpiry(toSessionState(session), now)) return session;
   return (await expireSession(db, session.sessionId, now, newId('ssv'))).session ?? session;
 }
 
@@ -120,7 +120,8 @@ export function runTransition<Extra>(db: Firestore, input: TransitionInput<Extra
     const current = expiry ? { ...session, ...expiry.patch } : session;
     const refused = checkGuards(toSessionState(current), ROUTE_GUARDS[input.route], input) ?? input.check?.(current, extra) ?? null;
     if (refused) return { refused };
-    // An expired session is refused by every mutating route's guards, so only live ones get here.
+    // A route that accepts ENDED passes on an overdue session: commit its end and let the client read it first.
+    if (expiry) return { refused: { code: 'VERSION_CONFLICT', currentStateVersion: session.stateVersion + 1 } };
 
     const next = applyChange(tx, db, session, input.apply(session, extra), now);
     operations.create(tx, db, [sessionId, idempotencyKey], {

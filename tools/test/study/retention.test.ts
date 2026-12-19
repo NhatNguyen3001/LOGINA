@@ -1,16 +1,17 @@
+import { randomUUID } from 'node:crypto';
 import { sessionIdentities, sessions } from '@logina/db/study';
 import { studyFirestore } from '@logina/test-utils';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { codeHmac, normaliseCode } from '../../../apps/api/src/study/codes.js';
 import { HMAC_KEY, NOW, studyHarness } from '../../../apps/api/test/study/helpers.js';
-import { retention } from '../../study/retention.js';
+import { retention, type RetentionDeps } from '../../study/retention.js';
 import { participant, removeLeftovers, type Participant } from './participant.js';
 
 const harness = studyHarness();
 const days = (n: number) => new Date(NOW.getTime() + n * 86_400_000);
 const people: Participant[] = [];
 
-const run = async (before: Date, now: Date, flags: string[] = []) => {
+const run = async (before: Date, now: Date, flags: string[] = [], deps: Partial<RetentionDeps> = {}) => {
   const deletedUsers: string[] = [];
   const env = {
     STUDY_PROJECT_ID: 'logina-research',
@@ -21,6 +22,7 @@ const run = async (before: Date, now: Date, flags: string[] = []) => {
   const result = await retention(['--before', before.toISOString(), '--operator', 'test', ...flags], env, () => {}, {
     deleteAuthUser: async (uid) => void deletedUsers.push(uid),
     now: () => now,
+    ...deps,
   });
   const listed = Object.fromEntries(result.listed.map((s) => [s.sessionId, s.reason]));
   return { ...result, listed, deletedUsers };
@@ -58,5 +60,71 @@ describe('study:retention', () => {
     expect(await Promise.all(people.map(exists))).toEqual([true, false, false]);
     expect(await sessionIdentities.get(studyFirestore().identityDb, [declined.uid, harness.studyId])).toBeNull();
     expect((await run(days(-1), days(15))).listed).toEqual({});
+  }, 120_000);
+
+  it('B-11.7 a session never started and an identity without a session are listed past the window', async () => {
+    const api = harness.makeApp();
+    const { db, identityDb } = studyFirestore();
+    const leftover = async () => {
+      const { uid, session, participantCode } = await harness.newSession(api);
+      const person = { uid, sessionId: session.sessionId, code: participantCode, attemptId: '', assignmentId: '' };
+      people.push(person);
+      return person;
+    };
+    const neverStarted = await leftover();
+    const halfCreated = await leftover();
+    await db.recursiveDelete(sessions.ref(db, halfCreated.sessionId));
+
+    expect((await run(days(-1), days(1))).listed).toEqual({});
+    const found = await run(days(-1), days(15), ['--confirm']);
+    expect(found.listed).toEqual({ [neverStarted.sessionId]: 'NEVER_STARTED', [halfCreated.sessionId]: 'NO_SESSION' });
+    expect(found.deletedUsers.sort()).toEqual([neverStarted.uid, halfCreated.uid].sort());
+    expect(await exists(neverStarted)).toBe(false);
+    for (const { uid } of [neverStarted, halfCreated]) expect(await sessionIdentities.get(identityDb, [uid, harness.studyId])).toBeNull();
+  }, 90_000);
+
+  it('B-11.7 a session started or appearing after the listing is not deleted', async () => {
+    const api = harness.makeApp();
+    const { db } = studyFirestore();
+    const leftover = async () => {
+      const { uid, session, participantCode } = await harness.newSession(api);
+      const person = { uid, sessionId: session.sessionId, code: participantCode, attemptId: '', assignmentId: '' };
+      people.push(person);
+      return person;
+    };
+    const start = (uid: string) =>
+      harness.send(api, 'POST', '/session/start', uid, { baseVersion: 1, codeSavedConfirmed: true }, { 'Idempotency-Key': randomUUID() });
+
+    const startsLate = await leftover();
+    const appearsLate = await leftover();
+    const ref = sessions.ref(db, appearsLate.sessionId);
+    const stored = (await ref.get()).data()!;
+    await db.recursiveDelete(ref);
+    const skipped = await run(days(-1), days(15), ['--confirm'], {
+      beforeDelete: async () => {
+        expect((await start(startsLate.uid)).status).toBe(200);
+        await ref.set(stored);
+      },
+    });
+    expect(skipped.listed).toEqual({ [startsLate.sessionId]: 'NEVER_STARTED', [appearsLate.sessionId]: 'NO_SESSION' });
+    expect([skipped.deleted, skipped.failed, skipped.deletedUsers]).toEqual([0, 0, []]);
+    expect(await Promise.all([startsLate, appearsLate].map(exists))).toEqual([true, true]);
+
+    // A delete that fails half way: the session is already closed, so Start is refused and a rerun finds it.
+    const failed = await run(days(-1), days(15), ['--confirm'], {
+      deleteAuthUser: async () => {
+        throw new Error('unavailable');
+      },
+    });
+    expect([failed.listed, failed.failed]).toEqual([{ [appearsLate.sessionId]: 'NEVER_STARTED' }, 1]);
+    const closed = await sessions.get(db, [appearsLate.sessionId]);
+    expect(closed).toMatchObject({ status: 'ENDED', stage: 'COMPLETE', endReason: 'EXPIRED', dataUseGate: 'OPEN', stateVersion: 2 });
+    expect(closed!.endedAt).toBe(closed!.createdAt);
+    const refused = await start(appearsLate.uid);
+    expect([refused.status, ((await refused.json()) as { code: string }).code]).toEqual([410, 'SESSION_ENDED']);
+
+    const again = await run(days(-1), days(15), ['--confirm']);
+    expect([again.listed, again.deleted]).toEqual([{ [appearsLate.sessionId]: 'NO_FORM_B' }, 1]);
+    expect(await exists(appearsLate)).toBe(false);
   }, 120_000);
 });

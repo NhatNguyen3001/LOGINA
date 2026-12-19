@@ -11,6 +11,7 @@ import { NOW, studyHarness, VERSION } from '../../../apps/api/test/study/helpers
 import { analysisId } from '../../study/analysis-id.js';
 import { TABLES } from '../../study/export/columns.js';
 import { exportStudy, type ExportHooks } from '../../study/export.js';
+import { inArrivalOrder } from '../../study/export/read.js';
 import { participant, type Participant } from './participant.js';
 
 const harness = studyHarness();
@@ -99,7 +100,13 @@ describe('study export', () => {
     const attempt = jsonl(files.get('attempts.jsonl')!).find((a) => a.analysis_attempt_id === id)!;
     expect(attempt).toMatchObject({ exposure_status: 'DISPLAYED', outcome: 'INCOMPLETE', flags: { initial: [], reconsideration: [] } });
     const report = JSON.parse(files.get('quality_report.json')!);
-    expect(report.reconciliation).toEqual({ commitsReplayed: 1, commitsMismatched: 0, consentRecordsChecked: 1, consentRecordsMismatched: 0 });
+    expect(report.reconciliation).toEqual({
+      commitsReplayed: 1,
+      commitsMismatched: 0,
+      consentRecordsChecked: 1,
+      consentMismatches: [],
+      scoreMismatches: [],
+    });
   });
 
   it('B-10.6 without --ignore-window nothing is eligible yet, and a dry run writes nothing', async () => {
@@ -131,6 +138,56 @@ describe('study export', () => {
       if (written.length > 0) expect(written).toEqual(described);
     }
   });
+
+  it('B-10.2 client events are ordered by arrival, not by their random document IDs', () => {
+    const event = (sequenceEpochId: string, receivedAt: string, sequenceNumber: number) => ({ sequenceEpochId, receivedAt, sequenceNumber, clientTimestamp: receivedAt });
+    const second = event('0000', '2026-12-14T08:00:05.000Z', 1);
+    const first = event('ffff', '2026-12-14T08:00:01.000Z', 2);
+    expect(inArrivalOrder([second, first])).toEqual([first, second]);
+  });
+
+  it('B-10.6 a stored score that differs from the commit is recomputed and reported', async () => {
+    const { db } = studyFirestore();
+    const [accepted] = people;
+    const ref = db.doc(`studySessions/${accepted!.sessionId}/attempts/${accepted!.attemptId}`);
+    const score = (await ref.get()).get('initialScore') as { correct: boolean };
+    await ref.update({ initialScore: { ...score, correct: !score.correct } });
+    try {
+      const result = await download((await runExport()).exportId!);
+      const attemptId = analysisId(KEY, 'attempt', accepted!.attemptId);
+      expect(JSON.parse(result.get('quality_report.json')!).reconciliation.scoreMismatches).toEqual([
+        { analysis_attempt_id: attemptId, phase: 'INITIAL' },
+      ]);
+      const attempt = jsonl(result.get('attempts.jsonl')!).find((a) => a.analysis_attempt_id === attemptId)!;
+      expect((attempt.initial as { score: unknown }).score).toEqual(score);
+    } finally {
+      await ref.update({ initialScore: score });
+    }
+  }, 60_000);
+
+  it('B-10.8 a withdrawal while the files are uploading restarts the export', async () => {
+    const { db } = studyFirestore();
+    const [accepted] = people;
+    const seen: number[] = [];
+    try {
+      const result = await runExport(
+        {},
+        {
+          afterUpload: async (attempt) => {
+            seen.push(attempt);
+            if (attempt > 1) return;
+            await sessions.ref(db, accepted!.sessionId).update({ dataUseGate: 'BLOCKED' });
+            await runStudyTx(db, async (tx) => studyCounters.set(tx, db, [harness.studyId], { withdrawalSeq: 1 }));
+          },
+        },
+      );
+      expect(seen).toEqual([1, 2]);
+      expect((await download(result.exportId!)).get('sessions.jsonl')).toBe('');
+    } finally {
+      await sessions.ref(db, accepted!.sessionId).update({ dataUseGate: 'OPEN' });
+      await studyCounters.ref(db, harness.studyId).delete();
+    }
+  }, 60_000);
 
   it('B-10.8 a withdrawal during the export trips the fence and the export restarts', async () => {
     const { db } = studyFirestore();

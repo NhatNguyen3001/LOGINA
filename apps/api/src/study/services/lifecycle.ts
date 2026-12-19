@@ -42,7 +42,8 @@ export const exit = (deps: SessionDeps, input: CommitInput<EventRequest>) =>
   eventTransition(deps, 'exit', input, {
     load: async (tx, { db, session, now, ids }) => {
       // There is no client clock before Start; after it, the action time is what late events are judged by.
-      if (input.body.actionTime === null && session.status !== 'CREATED') {
+      // An ended session is left to the replay check: this may be an exit before Start, sent again.
+      if (input.body.actionTime === null && session.status !== 'CREATED' && session.status !== 'ENDED') {
         throw new StudyError('VALIDATION_FAILED', 'An action time is required.');
       }
       return session.status === 'ENDED' ? null : readEnd(tx, db, session, 'EXITED', now, ids.event);

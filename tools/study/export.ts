@@ -42,6 +42,8 @@ export interface ExportResult {
 export interface ExportHooks {
   /** Test seam: runs after the files are computed and before the fence. */
   beforeFence?: (attempt: number, exportId: string) => Promise<void>;
+  /** Test seam: runs after the files are uploaded and before the second fence. */
+  afterUpload?: (attempt: number, exportId: string) => Promise<void>;
 }
 
 const EXCLUSIONS = {
@@ -135,15 +137,17 @@ export async function exportStudy(
     const { readTime, maxWithdrawalSeq, excluded, included } = snapshot;
 
     const tables = Object.fromEntries(Object.keys(TABLES).map((table) => [table, [] as Row[]])) as Record<Table, Row[]>;
-    const built = included.map((data) => sessionRows(data, { key, recipientClass: request.recipientClass, thresholds }));
+    const built = included.map((data) =>
+      sessionRows(data, { key, recipientClass: request.recipientClass, thresholds, questions: content.questions }),
+    );
     for (const { rows } of built) for (const table of Object.keys(TABLES) as Table[]) tables[table].push(...rows[table]);
 
     const flagCounts: Record<string, number> = {};
     for (const flag of built.flatMap((b) => b.flags)) flagCounts[flag] = (flagCounts[flag] ?? 0) + 1;
-    let consentMismatches = 0;
-    for (const { session } of included) {
+    const consentMismatches: string[] = [];
+    for (const [i, { session }] of included.entries()) {
       const record = await consentRecords.get(identityDb, [session.sessionId, 'B']);
-      if (record?.decision !== session.formB.decision) consentMismatches++;
+      if (record?.decision !== session.formB.decision) consentMismatches.push(built[i]!.analysisSessionId);
     }
 
     const json = (value: unknown, count = 1) => ({ body: `${JSON.stringify(value, null, 2)}\n`, count });
@@ -162,7 +166,8 @@ export async function exportStudy(
             commitsReplayed: built.reduce((sum, b) => sum + b.replayed, 0),
             commitsMismatched: built.reduce((sum, b) => sum + b.mismatched, 0),
             consentRecordsChecked: included.length,
-            consentRecordsMismatched: consentMismatches,
+            consentMismatches,
+            scoreMismatches: built.flatMap((b) => b.scoreMismatches),
           },
           excluded,
         }),
@@ -203,18 +208,23 @@ export async function exportStudy(
         }
       });
     }
-    await hooks.beforeFence?.(attempt, exportId);
-    if (await changed(db, studyId, maxWithdrawalSeq, included)) {
-      log('A withdrawal happened during the export: starting again.');
-      await db.recursiveDelete(exportJobs.ref(db, exportId).collection('included'));
-      continue;
-    }
-
     const published = { ...manifest, publishedAt: new Date().toISOString() };
     const prefix = `exports/${studyId}/${exportId}`;
+    const withdrawn = async () => {
+      if (!(await changed(db, studyId, maxWithdrawalSeq, included))) return false;
+      log('A withdrawal happened during the export: starting again.');
+      await bucket.deleteFiles({ prefix: `${prefix}/` });
+      await db.recursiveDelete(exportJobs.ref(db, exportId).collection('included'));
+      return true;
+    };
+    await hooks.beforeFence?.(attempt, exportId);
+    if (await withdrawn()) continue;
+
     for (const [file, { body }] of [...files, ['manifest.json', json(published)] as const]) {
       await bucket.file(`${prefix}/${file}`).save(body, { resumable: false });
     }
+    await hooks.afterUpload?.(attempt, exportId);
+    if (await withdrawn()) continue;
     await saveJob(db, { ...published, status: 'PUBLISHED' });
     await runStudyTx(identityDb, async (tx) =>
       studyAudit.create(tx, identityDb, [randomUUID()], {

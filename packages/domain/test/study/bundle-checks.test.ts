@@ -36,6 +36,8 @@ describe('checkBundle', () => {
     ['missing correctness case', (b) => void (b.challenges = b.challenges.filter((c) => !(c.questionId === 'q4-process' && c.appliesTo.kind === 'CORRECTNESS' && !c.appliesTo.correct))), 'q4-process: need exactly one CC challenge for CORRECTNESS false'],
     ['form A version', (b) => void (b.texts.formA.version = 'other'), 'formA version'],
     ['form B version', (b) => void (b.texts.formB.version = 'other'), 'formB version'],
+    ['evaluation timing that is not built', (b) => void (b.config.evaluationTiming = 'AT_END'), 'AT_END'],
+    ['a question of a disabled type', (b) => void (b.config.enabledTypes = ['Q1', 'Q4']), 'q5-sum: type Q5 is not enabled'],
   ];
 
   it.each(cases)('B-03.2 checkBundle reports each broken invariant: %s', (_, breakIt, message) => {

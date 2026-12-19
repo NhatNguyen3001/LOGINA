@@ -19,7 +19,7 @@ export async function start(deps: SessionDeps, input: StartInput): Promise<{ ses
   const { sessionId } = await ownIdentity(deps, input.uid);
   const session = await requireSession(db, sessionId);
   const { config, questions } = await deps.content.getVersion(session.studyId, session.studyVersion);
-  const open = await readCollectionOpen(env, db, session.isSynthetic);
+  const open = await readCollectionOpen(env, db, config);
 
   // Randomness and IDs come before the transaction, so a Firestore retry writes the same allocation.
   const now = deps.now();

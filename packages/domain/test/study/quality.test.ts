@@ -109,3 +109,11 @@ describe('quality flags', () => {
     expect(flagsOf(skipped).session).toEqual(['ANOMALY_ALL_SKIPPED']);
   });
 });
+
+describe('quality flags on hostile numbers', () => {
+  it('B-10.3 a huge reported mark is a gap, found without walking up to it', () => {
+    const input = main();
+    input.marks = { [input.events[0]!.sequenceEpochId]: Number.MAX_SAFE_INTEGER };
+    expect(flagsOf(input)).toEqual({ session: ['SEQUENCE_GAP'], initial: [], reconsideration: ['PARTIAL_TRACE'] });
+  }, 5_000);
+});

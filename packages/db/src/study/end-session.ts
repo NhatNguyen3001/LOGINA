@@ -81,7 +81,8 @@ export async function readEnd(
 export function expireSession(db: Firestore, sessionId: string, now: Date, eventId: string): Promise<{ session: StoredSession | null; ended: boolean }> {
   return runStudyTx(db, async (tx) => {
     const session = await sessions.get(db, [sessionId], tx);
-    if (!session || session.status === 'ENDED' || session.expiresAt === null || now.getTime() < Date.parse(session.expiresAt)) {
+    // A blocked session belongs to its withdrawal.
+    if (!session || session.status === 'ENDED' || session.dataUseGate === 'BLOCKED' || session.expiresAt === null || now.getTime() < Date.parse(session.expiresAt)) {
       return { session, ended: false };
     }
     const end = await readEnd(tx, db, session, 'EXPIRED', now, eventId);

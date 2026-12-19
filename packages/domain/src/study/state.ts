@@ -105,9 +105,12 @@ export function startSession(firstAttemptId: string, now: Date, ttlSeconds: numb
   };
 }
 
-/** EXPIRED when an unfinished session has reached `expiresAt`; the caller applies it before anything else. */
-export function applyExpiry(s: Pick<SessionState, 'status' | 'expiresAt'>, now: Date): 'EXPIRED' | null {
-  return s.status !== 'ENDED' && s.expiresAt !== null && now.getTime() >= Date.parse(s.expiresAt) ? 'EXPIRED' : null;
+/**
+ * EXPIRED when an unfinished session has reached `expiresAt`; the caller applies it before anything else.
+ * A blocked session never expires: it belongs to its withdrawal.
+ */
+export function applyExpiry(s: Pick<SessionState, 'status' | 'access' | 'expiresAt'>, now: Date): 'EXPIRED' | null {
+  return s.access !== 'BLOCKED' && s.status !== 'ENDED' && s.expiresAt !== null && now.getTime() >= Date.parse(s.expiresAt) ? 'EXPIRED' : null;
 }
 
 export interface EndingAttempt {

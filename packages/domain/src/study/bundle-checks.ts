@@ -36,6 +36,8 @@ export function checkBundle({ config, texts, questions, challenges }: StudyBundl
   if (texts.formA.version !== config.versions.formA) problems.push('formA version differs from config.versions.formA');
   if (texts.formB.version !== config.versions.formB) problems.push('formB version differs from config.versions.formB');
 
+  if (config.evaluationTiming === 'AT_END') problems.push('evaluationTiming AT_END is not built');
+
   const questionIds = new Set(questions.map((q) => q.questionId));
   for (const c of challenges) {
     if (!questionIds.has(c.questionId)) problems.push(`${c.challengeId}: unknown question ${c.questionId}`);
@@ -52,6 +54,7 @@ export function checkBundle({ config, texts, questions, challenges }: StudyBundl
     for (const [name, items] of Object.entries(parts)) {
       for (const id of duplicates((items ?? []).map((item) => item.id))) report(`duplicate ${name} ${id}`);
     }
+    if (!config.enabledTypes.includes(question.type)) report(`type ${question.type} is not enabled`);
     const keyProblem = checkAnswerKey(question);
     if (keyProblem) report(keyProblem);
 

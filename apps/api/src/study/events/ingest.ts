@@ -30,10 +30,14 @@ export function namedBy(raw: readonly unknown[]): { eventIds: string[]; attemptI
   };
 }
 
+/** A browser starts a new epoch only when it loses its storage, so a session never needs more than this. */
+export const MAX_EPOCHS = 100;
+
 /** The high-water marks after a request reports one. An ended session's marks are what its end left. */
 export function raisedMarks(session: StoredSession, epochId: string, lastAllocated: number): Record<string, number> {
   const marks = session.events.lastAllocatedSequence;
-  return session.status === 'ENDED' ? marks : { ...marks, [epochId]: Math.max(marks[epochId] ?? 0, lastAllocated) };
+  const full = !Object.hasOwn(marks, epochId) && Object.keys(marks).length >= MAX_EPOCHS;
+  return session.status === 'ENDED' || full ? marks : { ...marks, [epochId]: Math.max(marks[epochId] ?? 0, lastAllocated) };
 }
 
 /** Whether the event's phase can have happened to this attempt (CONTRACTS section 4). */

@@ -23,7 +23,7 @@ export function publicRoutes(app: Hono<StudyAppEnv>, deps: SessionDeps): void {
       maxMinutes: Math.ceil(config.sessionTtlSeconds / 60),
       locale: config.locale,
       contact: config.contact,
-      collectionOpen: await readCollectionOpen(env, db, config.isSynthetic),
+      collectionOpen: await readCollectionOpen(env, db, config),
     });
   });
 

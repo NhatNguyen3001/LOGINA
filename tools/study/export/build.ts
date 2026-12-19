@@ -1,5 +1,5 @@
-import type { RecipientClass } from '@logina/contracts/study/internal';
-import { attemptMetrics, sessionQuality, type AttemptTrace, type QualityInput } from '@logina/domain/study';
+import type { QuestionContent, RecipientClass } from '@logina/contracts/study/internal';
+import { attemptMetrics, score, sessionQuality, type AttemptTrace, type QualityInput } from '@logina/domain/study';
 import { analysisId } from '../analysis-id.js';
 import { activeColumn, type Row, type Table } from './columns.js';
 import type { SessionData } from './read.js';
@@ -8,6 +8,8 @@ export interface BuildOptions {
   key: Buffer;
   recipientClass: RecipientClass;
   thresholds: QualityInput['thresholds'];
+  /** The content of the exported version: its answer keys score the commits again. */
+  questions: readonly QuestionContent[];
 }
 
 function traceOf({ attempt, initial, final, delivery, response }: SessionData['attempts'][number], data: SessionData): AttemptTrace {
@@ -40,8 +42,25 @@ function traceOf({ attempt, initial, final, delivery, response }: SessionData['a
   };
 }
 
+/** The commits are the record; a stored score that disagrees with them is replaced and reported. */
+function rescore({ attempt, initial, final }: SessionData['attempts'][number], questions: readonly QuestionContent[]) {
+  const mismatches: Array<'INITIAL' | 'FINAL'> = [];
+  const key = questions.find((q) => q.questionId === attempt.questionId)?.answerKey;
+  const of = (phase: 'INITIAL' | 'FINAL', commit: typeof initial, stored: typeof attempt.initialScore) => {
+    if (commit && !key) throw new Error('The content has no question for a committed attempt.');
+    const again = commit ? score(commit.answer, key!) : null;
+    const same =
+      again?.correct === stored?.correct && again?.partsCorrect === stored?.partsCorrect && again?.partsTotal === stored?.partsTotal;
+    if (!same) mismatches.push(phase);
+    return again;
+  };
+  const initialScore = of('INITIAL', initial, attempt.initialScore);
+  const finalScore = of('FINAL', final, attempt.finalScore);
+  return { attempt: { ...attempt, initialScore, finalScore }, mismatches };
+}
+
 /** The rows of one included session. No raw document ID leaves this function. */
-export function sessionRows(data: SessionData, { key, recipientClass, thresholds }: BuildOptions) {
+export function sessionRows(data: SessionData, { key, recipientClass, thresholds, questions }: BuildOptions) {
   const { session } = data;
   const id = {
     session: analysisId(key, 'session', session.sessionId),
@@ -49,7 +68,13 @@ export function sessionRows(data: SessionData, { key, recipientClass, thresholds
     event: (raw: string) => analysisId(key, 'event', raw),
     assignment: (raw: string | null) => (raw === null ? null : analysisId(key, 'assignment', raw)),
   };
-  const traced = data.attempts.map((of) => ({ ...of, trace: traceOf(of, data) }));
+  const scoreMismatches: Array<{ analysis_attempt_id: string | null; phase: 'INITIAL' | 'FINAL' }> = [];
+  const traced = data.attempts.map((stored) => {
+    const { attempt, mismatches } = rescore(stored, questions);
+    scoreMismatches.push(...mismatches.map((phase) => ({ analysis_attempt_id: id.attempt(attempt.attemptId), phase })));
+    const of = { ...stored, attempt };
+    return { ...of, trace: traceOf(of, data) };
+  });
   const quality = sessionQuality({
     ended: session.status === 'ENDED',
     events: data.clientEvents,
@@ -199,5 +224,5 @@ export function sessionRows(data: SessionData, { key, recipientClass, thresholds
     ...quality.session,
     ...[...quality.attempts.values()].flatMap((f) => [...f.attempt, ...f.initial, ...f.reconsideration, ...f.evaluation]),
   ];
-  return { analysisSessionId: id.session, rows, flags, replayed, mismatched };
+  return { analysisSessionId: id.session, rows, flags, replayed, mismatched, scoreMismatches };
 }

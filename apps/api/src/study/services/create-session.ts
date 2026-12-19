@@ -63,7 +63,7 @@ async function checkRequest(deps: SessionDeps, body: CreateSessionReq): Promise<
   if (statements.some((s) => s.required && acknowledgements[s.id] !== true)) {
     throw new StudyError('CONSENT_REQUIRED', 'A required statement is not acknowledged.');
   }
-  if (!(await readCollectionOpen(env, deps.db, config.isSynthetic))) {
+  if (!(await readCollectionOpen(env, deps.db, config))) {
     throw new StudyError('COLLECTION_CLOSED', 'The study is not collecting.');
   }
   return content;

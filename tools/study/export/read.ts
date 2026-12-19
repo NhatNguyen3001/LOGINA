@@ -21,6 +21,15 @@ import {
 import type { Firestore, Transaction } from 'firebase-admin/firestore';
 import type { z } from 'zod';
 
+/** Event documents come back in ID order, which is random; replay ranks epochs by first appearance. */
+export const inArrivalOrder = <T extends Pick<StoredClientEvent, 'receivedAt' | 'clientTimestamp' | 'sequenceNumber'>>(events: T[]): T[] =>
+  [...events].sort(
+    (a, b) =>
+      Date.parse(a.receivedAt) - Date.parse(b.receivedAt) ||
+      Date.parse(a.clientTimestamp) - Date.parse(b.clientTimestamp) ||
+      a.sequenceNumber - b.sequenceNumber,
+  );
+
 /** Everything stored about one session, read in the export's snapshot. */
 export async function readSession(db: Firestore, tx: Transaction, session: StoredSession) {
   const { sessionId } = session;
@@ -54,7 +63,7 @@ export async function readSession(db: Firestore, tx: Transaction, session: Store
     session,
     plans,
     attempts,
-    clientEvents: await many(StoredClientEvent, 'clientEvents'),
+    clientEvents: inArrivalOrder(await many(StoredClientEvent, 'clientEvents')),
     serverEvents: (await many(ServerEvent, 'serverEvents')).sort((a, b) => a.serverSequence - b.serverSequence),
   };
 }

@@ -59,13 +59,24 @@ export function sessionQuality(input: QualityInput): { session: QualityFlag[]; a
       bySequence.set(event.sequenceNumber, event);
     }
     const present = [...bySequence.keys()].sort((a, b) => a - b);
-    const last = Math.max(input.marks[epoch] ?? 0, present.at(-1) ?? 0);
-    for (let n = 1; n <= last; n++) {
-      if (bySequence.has(n)) continue;
+    // Gaps are found between neighbours: a reported mark is a participant's number, too big to count up to.
+    const ofAttempt = present.map((n) => bySequence.get(n)!).map((e) => (e.attemptId === null ? undefined : e));
+    const before = [...ofAttempt];
+    const after = [...ofAttempt];
+    for (let i = 1; i < present.length; i++) before[i] ??= before[i - 1];
+    for (let i = present.length - 2; i >= 0; i--) after[i] ??= after[i + 1];
+    let previous = 0;
+    present.forEach((n, i) => {
+      if (n > previous + 1) {
+        session.add('SEQUENCE_GAP');
+        touch(before[i - 1]);
+        touch(after[i]);
+      }
+      previous = Math.max(previous, n);
+    });
+    if ((input.marks[epoch] ?? 0) > previous) {
       session.add('SEQUENCE_GAP');
-      const near = (numbers: number[]) => numbers.map((s) => bySequence.get(s)!).find((e) => e.attemptId !== null);
-      touch(near(present.filter((s) => s < n).reverse()));
-      touch(near(present.filter((s) => s > n)));
+      touch(before.at(-1));
     }
   }
 

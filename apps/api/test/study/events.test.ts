@@ -3,7 +3,7 @@ import { EventAck, SessionRes } from '@logina/contracts/study';
 import { attempts, paths, runStudyTx, sessions, WRITE_BUDGET } from '@logina/db/study';
 import { studyFirestore } from '@logina/test-utils';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { ingestEvents } from '../../src/study/events/ingest.js';
+import { ingestEvents, MAX_EPOCHS, raisedMarks } from '../../src/study/events/ingest.js';
 import { NOW, studyHarness } from './helpers.js';
 
 const harness = studyHarness();
@@ -277,4 +277,13 @@ describe('POST /events/batch', () => {
     expect(written).toBe(110);
     expect(written).toBeLessThan(WRITE_BUDGET);
   }, 60_000);
+});
+
+describe('reported marks', () => {
+  it('B-07.6 a session keeps a bounded number of epochs', () => {
+    const marks = Object.fromEntries(Array.from({ length: MAX_EPOCHS }, (_, i) => [`epoch-${i}`, 1]));
+    const session = { status: 'ACTIVE', events: { lastAllocatedSequence: marks } } as unknown as Parameters<typeof raisedMarks>[0];
+    expect(Object.keys(raisedMarks(session, 'one-more', 5))).toHaveLength(MAX_EPOCHS);
+    expect(raisedMarks(session, 'epoch-0', 5)['epoch-0']).toBe(5);
+  });
 });

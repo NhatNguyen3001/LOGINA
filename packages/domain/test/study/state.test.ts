@@ -94,6 +94,8 @@ describe('start, end and expiry', () => {
     expect(applyExpiry(paused, later(101))).toBe('EXPIRED');
     expect(applyExpiry(created, later(10_000))).toBeNull();
     expect(applyExpiry({ ...ended, expiresAt: task.expiresAt }, later(101))).toBeNull();
+    // A blocked session belongs to its withdrawal.
+    expect(applyExpiry({ ...task, access: 'BLOCKED' }, later(101))).toBeNull();
   });
 
   it('B-05.10 ending closes the open attempt, marks the rest unreached and drops pending evaluations', () => {

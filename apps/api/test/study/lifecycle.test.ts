@@ -303,6 +303,14 @@ describe('exit and expiry', () => {
     expect(after).toMatchObject({ status: 'ENDED', stage: 'COMPLETE', endReason: 'EXITED', startedAt: null });
     expect(await attemptDocs(session.sessionId)).toHaveLength(0);
 
+    // The response is lost and the browser sends the same request again.
+    const lost = await newSession(api);
+    const key = randomUUID();
+    const body = { baseVersion: 1, actionTime: null, pendingEvents: [] };
+    await ok(post(api, lost.uid, '/session/exit', body, key));
+    const retry = await post(api, lost.uid, '/session/exit', body, key);
+    expect([retry.status, retry.headers.get('Idempotent-Replay')]).toEqual([200, 'true']);
+
     const task = await started(api);
     const noTime = { baseVersion: 2, actionTime: null, pendingEvents: [] };
     expect(await codeOf(await post(api, task.uid, '/session/exit', noTime))).toEqual([400, 'VALIDATION_FAILED']);
@@ -327,6 +335,18 @@ describe('exit and expiry', () => {
     }
     at(0);
   }, 90_000);
+
+  it('B-08.7 acknowledging a debrief on an overdue session ends it first', async () => {
+    at(0);
+    const api = app();
+    const { uid, sessionId } = await started(api);
+    const view = await viewOf(api, uid);
+    at(20_000);
+    const body = { baseVersion: view.stateVersion, debriefVersion: fixture.config.versions.debrief };
+    expect(await codeOf(await post(api, uid, '/debrief/acknowledge', body))).toEqual([409, 'VERSION_CONFLICT']);
+    expect(await sessionDoc(sessionId)).toMatchObject({ status: 'ENDED', stage: 'DEBRIEF', endReason: 'EXPIRED' });
+    at(0);
+  }, 60_000);
 
   it('B-08.10 the end transition for 25 attempts and 100 events fits the write budget', async () => {
     const study = await seedStudy((bundle) => {

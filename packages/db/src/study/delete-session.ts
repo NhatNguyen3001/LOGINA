@@ -54,8 +54,16 @@ export async function deleteSession({ db, identityDb, deleteAuthUser }: Deletion
 
     step = 'authUser';
     const identities = (await identityDb.collection('sessionIdentities').where('sessionId', '==', sessionId).get()).docs;
-    for (const identity of identities) await deleteAuthUser(identity.get('uid') as string);
-    results.authUser = identities.length > 0 ? 'DELETED' : 'VERIFIED_EMPTY';
+    let removed = 0;
+    for (const identity of identities) {
+      const uid = identity.get('uid') as string;
+      // One sign-in may carry a session in another study: it goes with the last of them.
+      const uses = (await identityDb.collection('sessionIdentities').where('uid', '==', uid).get()).docs;
+      if (uses.some((d) => d.get('sessionId') !== sessionId)) continue;
+      await deleteAuthUser(uid);
+      removed++;
+    }
+    results.authUser = removed > 0 ? 'DELETED' : 'VERIFIED_EMPTY';
 
     step = 'sessionIdentities';
     await deleteAll(identityDb, identities.map((d) => d.ref));
