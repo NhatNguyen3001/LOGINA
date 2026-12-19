@@ -35,6 +35,8 @@ for (const id of previews) {
       await page.getByRole('button', { name: 'Thoát', exact: true }).click();
     }
     await page.screenshot({ path: testInfo.outputPath(id + '-390.png'), fullPage: true, animations: 'disabled' });
+    await page.setViewportSize({ width: 195, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), id + ' at 200% reflow').toBeLessThanOrEqual(195);
     expect(errors).toEqual([]);
   });
 }

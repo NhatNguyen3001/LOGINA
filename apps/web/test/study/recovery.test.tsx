@@ -26,3 +26,21 @@ it('F-02.4 refetches session on VERSION_CONFLICT and chooses the authoritative r
   await waitFor(() => expect(redirectForStudy('/study/instructions', result.current.session.data ?? null, null)).toBe('/study/task'));
   expect(api.getSession).toHaveBeenCalledTimes(2);
 });
+
+it('F-04.5 shares one in-flight action across duplicate invocations', async () => {
+  const api = createFakeStudyApi();
+  let confirm!: (value: Awaited<ReturnType<typeof api.start>>) => void;
+  const send = vi.spyOn(api, 'start').mockImplementation(() => new Promise((resolve) => { confirm = resolve; }));
+  const client = new QueryClient();
+  const { result } = renderHook(() => useStudyAction('start'), {
+    wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}><StudyApiProvider api={api}>{children}</StudyApiProvider></QueryClientProvider>,
+  });
+  const request = { baseVersion: 1, codeSavedConfirmed: true } as const;
+  await act(async () => {
+    const first = result.current.run(request);
+    expect(result.current.run(request)).toBe(first);
+    expect(send).toHaveBeenCalledOnce();
+    confirm({ session: ex.taskQ1Initial.session });
+    await first;
+  });
+});
