@@ -129,13 +129,13 @@ test('the teacher footer stays at the bottom with no extra height', async ({ pag
   await expectAtBottom(page, page.locator('.legal-foot'));
 });
 
-test('the task editor has the footer at the bottom', async ({ page }) => {
+test('one task has the footer at the bottom', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 1400 });
   const lessons = page.waitForResponse((response) => response.url().endsWith('/api/v1/lessons'));
   await openTeacher(page);
   const lessonId = ((await (await lessons).json()) as { lessons: { id: string }[] }).lessons[0]!.id;
   await page.goto(`/t/lessons/${lessonId}/tasks/Q1`);
-  await expect(page.locator('.ed')).toBeVisible();
+  await expect(page.locator('.task-main')).toBeVisible();
   await expectAtBottom(page, page.locator('.legal-foot'));
 });
 

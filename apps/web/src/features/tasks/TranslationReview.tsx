@@ -7,11 +7,9 @@ import { useTranslation } from 'react-i18next';
 import { Note } from '@/components/logina/Note';
 import { StatusTag } from '@/components/logina/StatusTag';
 import { editTranslation, newKey, retryTranslation } from '@/lib/api';
-import { qk } from '@/lib/query';
 import { Textarea } from '@/components/ui/textarea';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { cardVariants } from '@/components/ui/card';
 
 type Task = TaskApprovalDTO['tasks'][number];
 type Translation = NonNullable<Task['translation']>;
@@ -27,7 +25,7 @@ function Line({ lessonId, slot, translation, from, to }: { lessonId: string; slo
   useUnsavedText(editing && value !== to);
   const save = useMutation({
     mutationFn: () => editTranslation(lessonId, slot, { from, to: value, translationVersion: translation.version }, newKey()),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.approval(lessonId) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['lesson', lessonId] }),
   });
 
   return (
@@ -54,22 +52,20 @@ export function TranslationReview({ lessonId, task }: { lessonId: string; task: 
   const translation = task.translation;
   const retry = useMutation({
     mutationFn: () => retryTranslation(lessonId, task.slot, newKey()),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: qk.approval(lessonId) }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['lesson', lessonId] }),
   });
   const canRetry = !translation || translation.status === 'FAILED' || translation.status === 'BLOCKED' || translation.stuck;
   const blockers = translation?.findings.filter((finding) => finding.status === 'BLOCKER') ?? [];
 
   return (
-    <section className={cardVariants()} aria-label={t('teacher.t12.translation.title', { slot: task.slot })}>
+    <>
       <div className="row">
-        <h3 className="s15 b">{t('teacher.t12.translation.title', { slot: task.slot })}</h3>
-        <span className="sp" />
         {translation?.texts.length ? <span className="s13 sec num">{t('teacher.t12.translation.lines', { count: translation.texts.length })}</span> : null}
         {translation ? <StatusTag kind={STATUS_KIND[translation.status]}>{t(`teacher.t12.translation.status.${translation.status}`)}</StatusTag> : null}
       </div>
       {canRetry ? (
         <div className="row">
-          <span className="s13 sec grow">{t('teacher.t12.translation.missing')}</span>
+          <span className="s13 sec grow">{translation ? null : t('teacher.t12.translation.missing')}</span>
           <button type="button" className={buttonVariants({ variant: 'secondary', size: 'sm' })} aria-busy={retry.isPending} disabled={retry.isPending} onClick={() => retry.mutate()}>{t('teacher.t12.translation.retry')}</button>
         </div>
       ) : null}
@@ -94,6 +90,6 @@ export function TranslationReview({ lessonId, task }: { lessonId: string; task: 
           ))}
         </div>
       ) : null}
-    </section>
+    </>
   );
 }

@@ -4,8 +4,6 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { PairGrid } from '@/components/logina/PairGrid';
-import { ApprovePage } from '@/features/approve/ApprovePage';
-import { AssignPage } from '@/features/approve/AssignPage';
 import { SourceEditPage } from '@/features/source/SourceEditPage';
 import { LogicPage } from '@/features/tasks/LogicPage';
 import { PreviewPage } from '@/features/tasks/PreviewPage';
@@ -86,6 +84,17 @@ const preview = (over: Partial<TeacherTaskPreviewDTO> = {}) =>
 const approvalTask = (slot: string, over: Partial<TaskApprovalDTO['tasks'][number]> = {}) =>
   ({ slot, status: 'MACHINE_PASS', gatesSummary: { aggregate: 'MACHINE_PASS', gates: [] }, draftVersion: 3, previewHash: 'h', candidateSetVersion: 1, missingAltTextRefs: [], changesSinceLastPreview: [], decisionsNeeded: [], acceptedWarning: false, ...over }) as TaskApprovalDTO['tasks'][number];
 
+const SLOTS = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'];
+/** What the server says about the tasks: every one clean, unless the test changes it. */
+const approvals = (over: Record<string, Partial<TaskApprovalDTO['tasks'][number]> | null> = {}): TaskApprovalDTO => ({
+  tasks: SLOTS.flatMap((slot) => (over[slot] === null ? [] : [approvalTask(slot, over[slot])])),
+  contentManifestHash: 'h',
+  canApprove: false,
+});
+const approvedAll = () => approvals(Object.fromEntries(SLOTS.map((slot) => [slot, { approvedAt: '2026-12-19T00:00:00.000Z', releaseLabel: 'r2' }])));
+const rowOf = (slot: string) => [...document.querySelectorAll<HTMLElement>('.task-table tbody tr')].find((row) => row.textContent?.startsWith(slot))!;
+const waiting = () => overview({ sufficiency: 'UNCERTAIN', draftStatus: null, progress: 'DRAFTING' });
+
 beforeEach(() => {
   vi.clearAllMocks();
   params.id = 'l1';
@@ -93,6 +102,10 @@ beforeEach(() => {
   vi.mocked(api.getLesson).mockResolvedValue({ id: 'l1', title: 'Lesson 8', version: 5, primaryClassId: 'c', currentTaskDraftIds: {} } as unknown as LessonDTO);
   vi.mocked(api.getTasks).mockResolvedValue(overview());
   vi.mocked(api.getPreview).mockResolvedValue(preview());
+  vi.mocked(api.getApproval).mockResolvedValue(approvals());
+  vi.mocked(api.getChallenges).mockReset();
+  vi.mocked(api.getMe).mockResolvedValue({ demoMenu: false, uiLocale: 'en', classIds: ['c'] } as never);
+  vi.mocked(api.getClass).mockResolvedValue({ id: 'c', name: '12A3' });
 });
 
 describe('loading', () => {
@@ -104,120 +117,112 @@ describe('loading', () => {
   });
 });
 
-describe('T6', () => {
-  it('lists five tasks with sufficiency and source refs', async () => {
+describe('Tasks', () => {
+  const uploaded = { id: 'l1', version: 5, aiMode: 'LIVE', primaryClassId: 'c', activeJobId: 'j' } as unknown as LessonDTO;
+  const finding = { gateId: 'QG1', findingCode: 'TREND', explanationForTeacher: 'May be too easy', overridable: true } as const;
+  const blocked = { status: 'BLOCKED', gatesSummary: { aggregate: 'BLOCKED', gates: [{ gateId: 'QG5', status: 'BLOCKER', explanationForTeacher: 'Prompt TN2 gives away the answer' }] } } as never;
+
+  it('every row says in words what LOGINA found', async () => {
+    vi.mocked(api.getTasks).mockResolvedValue(waiting());
+    vi.mocked(api.getApproval).mockResolvedValue(approvals({ Q1: { decisionsNeeded: [finding] }, Q2: blocked, Q3: { approvedAt: '2026-12-19T00:00:00.000Z' }, Q4: null }));
     await render(<TasksPage />);
-    expect(await screen.findByText('Note Q3')).toBeInTheDocument();
-    expect(screen.getAllByText('Page 8')).toHaveLength(5);
+    expect(await screen.findByText('1 thing to look at')).toBeInTheDocument();
+    expect(within(rowOf('Q1')).getByText('May be too easy')).toBeInTheDocument();
+    expect(within(rowOf('Q2')).getByText('1 thing to fix')).toBeInTheDocument();
+    expect(within(rowOf('Q2')).getByText('Prompt 2 gives away the answer')).toBeInTheDocument();
+    expect(within(rowOf('Q3')).getByText('Approved by you')).toBeInTheDocument();
+    expect(within(rowOf('Q4')).getByText('Needs your choice')).toBeInTheDocument();
+    expect(within(rowOf('Q5')).getByText('Checked, no problems')).toBeInTheDocument();
+    expect(screen.getByText('1 of 5 approved')).toBeInTheDocument();
+    expect(screen.queryByText(/QG\d/)).toBeNull();
   });
 
-  it('an uncertain Q4 shows three choices and only Q4 paused', async () => {
-    vi.mocked(api.getTasks).mockResolvedValue(overview({ sufficiency: 'UNCERTAIN', draftStatus: null }));
+  it('a task with something to fix or look at opens instead of offering Approve', async () => {
+    vi.mocked(api.getApproval).mockResolvedValue(approvals({ Q1: { decisionsNeeded: [finding] }, Q2: blocked }));
     await render(<TasksPage />);
-    expect(await screen.findByText('Q4 needs your decision')).toBeInTheDocument();
-    expect(screen.getAllByRole('radio')).toHaveLength(3);
-    expect(screen.getAllByText('Paused, waiting for you')).toHaveLength(1);
+    expect(await screen.findByRole('link', { name: 'Open Q1' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Open Q2' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approve Q1' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Approve Q2' })).toBeNull();
   });
 
-  it('Approval 2 opens once all five drafts are ready', async () => {
+  it('Approve sends the version on screen', async () => {
+    vi.mocked(api.approveTask).mockResolvedValue({ taskReleaseId: 'r', releaseLabel: 'r3' });
     await render(<TasksPage />);
-    expect(await screen.findByRole('link', { name: 'Go to Approval 2' })).toBeInTheDocument();
-    expect(screen.queryByText(/once all 5 drafts are ready/)).toBeNull();
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve Q3' }));
+    await waitFor(() => expect(api.approveTask).toHaveBeenCalledWith('l1', 'Q3', { expectedDraftVersion: 3, previewHash: 'h', candidateSetVersion: 1, confirmed: true }, expect.any(String)));
+    expect(api.approveTask).toHaveBeenCalledTimes(1);
   });
 
-  it('Approval 2 stays closed and says why while a draft is missing', async () => {
-    vi.mocked(api.getTasks).mockResolvedValue(overview({ sufficiency: 'UNCERTAIN', draftStatus: null }));
+  it('approving the clean ones sends one approval each, skips the rest, and goes on past a failure', async () => {
+    vi.mocked(api.getApproval).mockResolvedValue(approvals({ Q1: { decisionsNeeded: [finding] }, Q4: { acceptedWarning: true } }));
+    vi.mocked(api.approveTask).mockRejectedValueOnce(new api.ApiError(409, 'VERSION_CONFLICT')).mockResolvedValue({ taskReleaseId: 'r', releaseLabel: 'r3' });
     await render(<TasksPage />);
-    expect(await screen.findByRole('button', { name: 'Go to Approval 2' })).toBeDisabled();
-    expect(screen.queryByRole('link', { name: 'Go to Approval 2' })).toBeNull();
-    expect(screen.getByText(/once all 5 drafts are ready/)).toBeInTheDocument();
+    fireEvent.click(await screen.findByRole('button', { name: 'Approve the 3 with no problems' }));
+    await waitFor(() => expect(api.approveTask).toHaveBeenCalledTimes(3));
+    expect(vi.mocked(api.approveTask).mock.calls.map((call) => call[1])).toEqual(['Q2', 'Q3', 'Q5']);
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
   });
 
-  it('Approval 2 stays closed while a job runs, even with five drafts', async () => {
-    vi.mocked(api.getLesson).mockResolvedValue({ id: 'l1', version: 5, aiMode: 'LIVE', activeJobId: 'j' } as unknown as LessonDTO);
-    vi.mocked(api.getJob).mockResolvedValue({ id: 'j', type: 'GENERATE', status: 'RUNNING', steps: [] });
+  it('the choice for Q4 sits in its own row and sends the lesson version', async () => {
+    vi.mocked(api.getTasks).mockResolvedValue(waiting());
+    vi.mocked(api.getApproval).mockResolvedValue(approvals({ Q4: null }));
+    vi.mocked(api.chooseSufficiency).mockResolvedValue({ id: 'j' } as never);
     await render(<TasksPage />);
-    expect(await screen.findByRole('button', { name: 'Go to Approval 2' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Approve Q1' })).toBeEnabled();
+    const row = within(rowOf('Q4'));
+    expect(row.getByText('Note Q4')).toBeInTheDocument();
+    expect(row.getAllByRole('radio')).toHaveLength(2);
+    fireEvent.click(row.getByRole('button', { name: 'Rewrite Q4' }));
+    await waitFor(() => expect(api.chooseSufficiency).toHaveBeenCalledWith('l1', 'Q4', { choice: 'REFOCUS', baseVersion: 5 }, expect.any(String)));
   });
 
-  it('source locations read as pages and paragraphs, and internal IDs are left out', async () => {
-    const slots = overview().slots.map((slot) => ({ ...slot, sourceRefs: ['p1-4 · t2-1 · se_c1_0 · Table 8.1'] }));
-    vi.mocked(api.getTasks).mockResolvedValue({ slots });
+  it('choosing other material leads to a new lesson set', async () => {
+    vi.mocked(api.getTasks).mockResolvedValue(waiting());
     await render(<TasksPage />);
-    await screen.findAllByText('Page 1, paragraph 4');
-    const first = document.querySelector('.src-refs')!;
-    expect([...first.querySelectorAll('.src-chip')].map((chip) => chip.textContent)).toEqual(['Page 1, paragraph 4', 'Page 2, table 1', 'Table 8.1']);
-    expect(first).toHaveTextContent(/^Source/);
-    expect(first.textContent).not.toContain('·');
-  });
-
-  it('Vietnamese source notes are spelled out too', async () => {
-    const slots = overview().slots.map((slot) => ({ ...slot, sourceRefs: ['Bảng 8.1 · tr. 8 đoạn 2 · tr. 9', 'tr. 8–9'] }));
-    vi.mocked(api.getTasks).mockResolvedValue({ slots });
-    await renderWithI18n(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><TasksPage /></QueryClientProvider>, { lang: 'vi' });
-    await screen.findAllByText('Bảng 8.1');
-    const chips = [...document.querySelector('.src-refs')!.querySelectorAll('.src-chip')].map((chip) => chip.textContent);
-    expect(chips).toEqual(['Bảng 8.1', 'Trang 8, đoạn 2', 'Trang 9', 'Trang 8–9']);
-  });
-
-  it('short source notes are spelled out, and a bare page joins the place on it', async () => {
-    const slots = overview().slots.map((slot) => ({ ...slot, sourceRefs: ['Table 8.1 · p. 8 para. 2 · p. 9', 'p. 8 · Section 2', 'pp. 8–9', 'p. 9 · paras. 2–3'] }));
-    vi.mocked(api.getTasks).mockResolvedValue({ slots });
-    await render(<TasksPage />);
-    await screen.findAllByText('Table 8.1');
-    const chips = [...document.querySelector('.src-refs')!.querySelectorAll('.src-chip')].map((chip) => chip.textContent);
-    expect(chips).toEqual(['Table 8.1', 'Page 8, paragraph 2', 'Page 9', 'Page 8, Section 2', 'Pages 8–9', 'Page 9, paragraphs 2–3']);
-  });
-
-  it('while a job runs, an undrafted task says Drafting and the page says how long it can take', async () => {
-    vi.mocked(api.getLesson).mockResolvedValue({ id: 'l1', version: 5, aiMode: 'LIVE', activeJobId: 'j' } as unknown as LessonDTO);
-    vi.mocked(api.getJob).mockResolvedValue({ id: 'j', type: 'GENERATE', status: 'RUNNING', steps: [] });
-    vi.mocked(api.getTasks).mockResolvedValue(overview({ sufficiency: null, draftStatus: null, progress: 'DRAFTING' }));
-    await render(<TasksPage />);
-    expect(await screen.findByText('Drafting…')).toBeInTheDocument();
-    expect(await screen.findByText(/up to 15 minutes/)).toBeInTheDocument();
-    expect(screen.queryByText('Paused, waiting for you')).toBeNull();
+    fireEvent.click(await screen.findByRole('radio', { name: /Use material that has this evidence/ }));
+    expect(await screen.findByRole('link', { name: 'New lesson set' })).toHaveAttribute('href', '/t/lessons/new');
+    expect(screen.queryByRole('button', { name: 'Rewrite Q4' })).toBeNull();
   });
 
   it('while a job runs, each task shows its own step and the running time', async () => {
-    vi.mocked(api.getLesson).mockResolvedValue({ id: 'l1', version: 5, aiMode: 'LIVE', activeJobId: 'j' } as unknown as LessonDTO);
+    vi.mocked(api.getLesson).mockResolvedValue(uploaded);
     vi.mocked(api.getJob).mockResolvedValue({ id: 'j', type: 'GENERATE', status: 'RUNNING', steps: [], startedAt: new Date(Date.now() - 125_000).toISOString() });
     const slots = overview().slots.map((slot, index) => ({ ...slot, progress: (['READY', 'TRANSLATING', 'CHECKING', 'DRAFTING', 'FAILED'] as const)[index]!, draftStatus: index === 3 ? null : slot.draftStatus }));
     vi.mocked(api.getTasks).mockResolvedValue({ slots });
+    vi.mocked(api.getApproval).mockResolvedValue(approvals({ Q1: { translation: { status: 'READY', locale: 'vi', version: 1, texts: [], keywords: {}, findings: [], stuck: false } } as never, Q4: null }));
     await render(<TasksPage />);
     expect(await screen.findByText('Translating…')).toBeInTheDocument();
-    expect(screen.getByText('Checking…')).toBeInTheDocument();
-    expect(screen.getByText('Drafting…')).toBeInTheDocument();
+    expect(screen.getByText('Writing…')).toBeInTheDocument();
+    expect(screen.getAllByText('Checking…').length).toBeGreaterThan(0);
     expect(screen.getByText('Could not finish')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Try again/ })).toBeNull();
     expect(await screen.findByText(/2 min 5 s/)).toBeInTheDocument();
-    expect(screen.queryByText(/close this tab/)).toBeNull();
+    expect(screen.getByText(/up to 15 minutes/)).toBeInTheDocument();
   });
 
-  it('a task that could not finish still shows after the job ends', async () => {
-    const slots = overview().slots.map((slot, index) => ({ ...slot, progress: index === 1 ? ('FAILED' as const) : ('READY' as const) }));
-    vi.mocked(api.getTasks).mockResolvedValue({ slots });
+  it('a finished job never shows the tasks as undrafted while the new list loads', async () => {
+    vi.mocked(api.getLesson).mockResolvedValueOnce(uploaded);
+    vi.mocked(api.getLesson).mockResolvedValue({ ...uploaded, activeJobId: undefined } as never);
+    vi.mocked(api.getJob).mockResolvedValue({ id: 'j', type: 'GENERATE', status: 'DONE', steps: [] });
+    let send: (value: TasksOverviewDTO) => void = () => {};
+    vi.mocked(api.getTasks).mockResolvedValueOnce(waiting()).mockImplementation(() => new Promise((resolve) => { send = resolve; }));
     await render(<TasksPage />);
-    expect(await screen.findByText('Could not finish')).toBeInTheDocument();
+    await waitFor(() => expect(vi.mocked(api.getTasks).mock.calls.length).toBeGreaterThan(1));
+    await waitFor(() => expect(vi.mocked(api.getLesson).mock.calls.length).toBeGreaterThan(1));
+    expect(within(rowOf('Q4')).getByText('Writing…')).toBeInTheDocument();
+    act(() => send(waiting()));
+    expect(await within(rowOf('Q4')).findByText('Needs your choice')).toBeInTheDocument();
   });
 
-  it('a job that timed out says so, and the unfinished task can be regenerated', async () => {
-    vi.mocked(api.getLesson).mockResolvedValueOnce({ id: 'l1', version: 5, aiMode: 'LIVE', activeJobId: 'j' } as unknown as LessonDTO);
-    vi.mocked(api.getLesson).mockResolvedValue({ id: 'l1', version: 6, aiMode: 'LIVE' } as unknown as LessonDTO);
+  it('a job that timed out says so, and the unfinished task can be tried again', async () => {
+    vi.mocked(api.getLesson).mockResolvedValueOnce(uploaded);
+    vi.mocked(api.getLesson).mockResolvedValue({ ...uploaded, version: 6, activeJobId: undefined } as never);
     vi.mocked(api.getJob).mockResolvedValue({ id: 'j', type: 'GENERATE', status: 'TIMED_OUT', steps: [], errorCode: 'TIMED_OUT' });
-    vi.mocked(api.getTasks).mockResolvedValue(overview({ sufficiency: null, draftStatus: null }));
+    vi.mocked(api.getTasks).mockResolvedValue(overview({ progress: 'FAILED', draftStatus: null }));
     await render(<TasksPage />);
     expect(await screen.findByText(/took too long/)).toBeInTheDocument();
-    expect(await screen.findByRole('button', { name: 'Regenerate Q4 with this choice' })).toBeInTheDocument();
-    expect(screen.getByText('Paused, waiting for you')).toBeInTheDocument();
-    expect(screen.getByText('Not checked')).toBeInTheDocument();
-  });
-
-  it('Approval 2 stays locked while a task could not finish', async () => {
-    const slots = overview().slots.map((slot) => (slot.slot === 'Q2' ? { ...slot, progress: 'FAILED' as const, draftStatus: 'VALIDATING' as const } : slot));
-    vi.mocked(api.getTasks).mockResolvedValue({ slots });
-    await render(<TasksPage />);
-    expect(await screen.findByText('Could not finish')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Go to Approval 2' })).toBeDisabled();
+    expect(await screen.findByRole('button', { name: 'Try again Q4' })).toBeInTheDocument();
   });
 
   it('a task that could not finish has its own Try again', async () => {
@@ -228,41 +233,81 @@ describe('T6', () => {
     vi.mocked(api.redraftTask).mockResolvedValue({ id: 'j2' } as never);
     vi.mocked(api.retryTranslation).mockResolvedValue({ id: 'j3' } as never);
     await render(<TasksPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Try again Q1' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Try again Q2' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Try again Q3' }));
+    for (const slot of ['Q1', 'Q2', 'Q3']) fireEvent.click(await screen.findByRole('button', { name: `Try again ${slot}` }));
     await waitFor(() => expect(api.rerunTask).toHaveBeenCalledWith('l1', 'Q1', expect.any(String)));
     expect(api.redraftTask).toHaveBeenCalledWith('l1', 'Q2', expect.any(String));
     expect(api.retryTranslation).toHaveBeenCalledWith('l1', 'Q3', expect.any(String));
-    expect(screen.queryByRole('button', { name: 'Regenerate Q2 with this choice' })).toBeNull();
   });
 
-  it('shows the AI busy countdown on the task that waits', async () => {
-    vi.mocked(api.getLesson).mockResolvedValue({ id: 'l1', version: 5, aiMode: 'LIVE', activeJobId: 'j' } as unknown as LessonDTO);
-    const waits = [{ step: 'draft Q3', attempt: 2, of: 4, retryAt: new Date(Date.now() + 24_500).toISOString() }];
-    vi.mocked(api.getJob).mockResolvedValue({ id: 'j', type: 'GENERATE', status: 'RUNNING', steps: [], waits });
+  it.each([
+    ['draft Q3', 24_500, /Trying again in 0:2\d \(try 2 of 4\)/],
+    ['translate Q3', -5_000, /Trying again now \(try 2 of 4\)/],
+  ])('shows when the AI is busy on the task that waits (%s)', async (step, wait, words) => {
+    vi.mocked(api.getLesson).mockResolvedValue(uploaded);
+    vi.mocked(api.getJob).mockResolvedValue({ id: 'j', type: 'GENERATE', status: 'RUNNING', steps: [], waits: [{ step, attempt: 2, of: 4, retryAt: new Date(Date.now() + wait).toISOString() }] });
     const slots = overview().slots.map((slot) => (slot.slot === 'Q3' ? { ...slot, progress: 'CHECKING' as const, draftStatus: 'VALIDATING' as const } : slot));
     vi.mocked(api.getTasks).mockResolvedValue({ slots });
     await render(<TasksPage />);
-    const row = (await screen.findByText(/Trying again in 0:2\d \(try 2 of 4\)/)).closest('tr')!;
-    expect(within(row).getByText('Checking…')).toBeInTheDocument();
+    expect((await screen.findByText(words)).closest('tr')).toBe(rowOf('Q3'));
   });
 
-  it('a busy wait that has run out says it is trying again now', async () => {
-    vi.mocked(api.getLesson).mockResolvedValue({ id: 'l1', version: 5, aiMode: 'LIVE', activeJobId: 'j' } as unknown as LessonDTO);
-    const waits = [{ step: 'translate Q1', attempt: 3, of: 4, retryAt: new Date(Date.now() - 5_000).toISOString() }];
-    vi.mocked(api.getJob).mockResolvedValue({ id: 'j', type: 'GENERATE', status: 'RUNNING', steps: [], waits });
-    vi.mocked(api.getTasks).mockResolvedValue(overview());
+  it('an upload says both languages were checked, and approves the translation with the task', async () => {
+    vi.mocked(api.getLesson).mockResolvedValue({ ...uploaded, activeJobId: undefined } as never);
+    const translation = { status: 'READY', locale: 'vi', version: 2, texts: [], keywords: {}, findings: [], stuck: false };
+    vi.mocked(api.getApproval).mockResolvedValue(approvals({ Q1: { translation } as never, Q2: { translation: { ...translation, status: 'FAILED' } } as never }));
+    vi.mocked(api.approveTask).mockResolvedValue({ taskReleaseId: 'r', releaseLabel: 'r1' });
     await render(<TasksPage />);
-    expect(await screen.findByText(/Trying again now \(try 3 of 4\)/)).toBeInTheDocument();
+    expect(await screen.findByText('English and Vietnamese are both checked.')).toBeInTheDocument();
+    expect(within(rowOf('Q2')).getByText('Could not finish')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve Q1' }));
+    await waitFor(() => expect(api.approveTask).toHaveBeenCalledWith('l1', 'Q1', expect.objectContaining({ translationVersion: 2 }), expect.any(String)));
+  });
+});
+
+describe('Assign', () => {
+  const assign = () => screen.getByRole('button', { name: 'Assign to class' });
+
+  it('stays locked, with the reason beside it, until all five are approved', async () => {
+    await render(<TasksPage />);
+    expect(await screen.findByText('Approve all 5 tasks to assign.')).toBeInTheDocument();
+    expect(assign()).toBeDisabled();
+    expect(screen.queryByLabelText('Message to students')).toBeNull();
   });
 
-  it('a choice sends the lesson version', async () => {
-    vi.mocked(api.getTasks).mockResolvedValue(overview({ sufficiency: 'UNCERTAIN', draftStatus: null }));
-    vi.mocked(api.chooseSufficiency).mockResolvedValue({ id: 'j' } as never);
+  it('sends the lesson to the class and opens its results', async () => {
+    vi.mocked(api.getApproval).mockResolvedValue(approvedAll());
+    vi.mocked(api.assignLesson).mockResolvedValue({ assignmentId: 'asg1', revision: 1, releaseLabels: {} } as never);
     await render(<TasksPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Regenerate Q4 with this choice' }));
-    await waitFor(() => expect(api.chooseSufficiency).toHaveBeenCalledWith('l1', 'Q4', { choice: 'REFOCUS', baseVersion: 5 }, expect.any(String)));
+    expect(await screen.findByText('All 5 approved. Ready to assign.')).toBeInTheDocument();
+    expect(await screen.findByText('Class: 12A3')).toBeInTheDocument();
+    expect(screen.queryByRole('combobox', { name: 'Class' })).toBeNull();
+    fireEvent.click(assign());
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/t/assignments/$id', params: { id: 'asg1' } }));
+    expect(vi.mocked(api.assignLesson).mock.calls[0]?.[1]).toEqual({ classId: 'c', baseVersion: 5 });
+  });
+
+  it('a teacher with more than one class picks which', async () => {
+    vi.mocked(api.getApproval).mockResolvedValue(approvedAll());
+    vi.mocked(api.getMe).mockResolvedValue({ classIds: ['c', 'c2'] } as never);
+    vi.mocked(api.getClass).mockImplementation(async (id) => ({ id, name: id === 'c' ? '12A3' : '12A4' }));
+    vi.mocked(api.assignLesson).mockResolvedValue({ assignmentId: 'asg1' } as never);
+    await render(<TasksPage />);
+    fireEvent.keyDown(await screen.findByRole('combobox', { name: 'Class' }), { key: 'Enter' });
+    fireEvent.keyDown(await screen.findByRole('option', { name: '12A4' }), { key: 'Enter' });
+    fireEvent.click(assign());
+    await waitFor(() => expect(api.assignLesson).toHaveBeenCalledWith('l1', { classId: 'c2', baseVersion: 5 }, expect.any(String)));
+  });
+
+  it('a double click sends one request', async () => {
+    vi.mocked(api.getApproval).mockResolvedValue(approvedAll());
+    vi.mocked(api.assignLesson).mockReturnValue(new Promise(() => {}));
+    await render(<TasksPage />);
+    await screen.findByText('All 5 approved. Ready to assign.');
+    const button = assign();
+    fireEvent.click(button);
+    fireEvent.click(button);
+    await waitFor(() => expect(button).toBeDisabled());
+    expect(api.assignLesson).toHaveBeenCalledTimes(1);
   });
 });
 
@@ -301,24 +346,33 @@ describe('T8 logic review', () => {
   });
 });
 
-describe('T12 translation', () => {
+describe('translation of one task', () => {
   const translation = (over: object = {}) => ({ status: 'READY', locale: 'vi', version: 2, texts: [{ from: 'Which statement?', to: 'Nhận định nào?' }], keywords: {}, findings: [], ...over });
   const showing = (slot: string, value: object | undefined) => {
+    params.slot = slot;
+    vi.mocked(api.getPreview).mockResolvedValue(preview({ questionStem: 'Stem', status: 'MACHINE_PASS' }));
     vi.mocked(api.getLesson).mockResolvedValue({ id: 'l1', version: 5, aiMode: 'LIVE' } as unknown as LessonDTO);
     vi.mocked(api.getApproval).mockResolvedValue({ tasks: [approvalTask(slot, value ? { translation: value } as never : {})], contentManifestHash: '', canApprove: true } as never);
   };
 
+  /** The translation starts folded when nothing is wrong with it. */
+  const editLine = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Q1: both languages' }));
+    return screen.getByRole('button', { name: 'Edit translation' });
+  };
+
   it('shows both languages side by side', async () => {
     showing('Q1', translation());
-    await render(<ApprovePage />);
+    await render(<PreviewPage />);
     expect(await screen.findByText('Which statement?')).toBeInTheDocument();
     expect(screen.getByText('Nhận định nào?')).toBeInTheDocument();
   });
 
   it('a long translation keeps its lines in one scrollable box', async () => {
     showing('Q1', translation());
-    await render(<ApprovePage />);
-    const box = await screen.findByRole('region', { name: 'Lines in Q1' });
+    await render(<PreviewPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Q1: both languages' }));
+    const box = screen.getByRole('region', { name: 'Lines in Q1' });
     expect(box).toHaveAttribute('tabindex', '0');
     expect(box).toHaveTextContent('Which statement?');
     expect(screen.getByText('1 line')).toBeInTheDocument();
@@ -327,37 +381,34 @@ describe('T12 translation', () => {
   it('a failed translation can be retried, and the task cannot be approved', async () => {
     showing('Q1', translation({ status: 'FAILED', texts: [] }));
     vi.mocked(api.retryTranslation).mockResolvedValue({ id: 'j' } as never);
-    await render(<ApprovePage />);
-    fireEvent.click(await screen.findByRole('checkbox'));
+    await render(<PreviewPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Retry translation' }));
     expect(screen.getByRole('button', { name: 'Approve Q1' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Retry translation' }));
     await waitFor(() => expect(api.retryTranslation).toHaveBeenCalledWith('l1', 'Q1', expect.any(String)));
   });
 
-  it('Approve keeps the confirm checkbox required', async () => {
+  it('starts folded when it is fine, and open when it needs the teacher', async () => {
     showing('Q1', translation());
-    await render(<ApprovePage />);
-    const approve = await screen.findByRole('button', { name: 'Approve Q1' });
-    const confirm = screen.getByRole('checkbox');
-    expect(confirm).toHaveAttribute('data-slot', 'checkbox');
-    expect(approve).toBeDisabled();
-    fireEvent.click(confirm);
-    expect(approve).toBeEnabled();
+    const { unmount } = await render(<PreviewPage />);
+    expect(await screen.findByRole('button', { name: 'Q1: both languages' })).toHaveAttribute('aria-expanded', 'false');
+    unmount();
+    showing('Q1', translation({ status: 'BLOCKED' }));
+    await render(<PreviewPage />);
+    expect(await screen.findByRole('button', { name: 'Q1: both languages' })).toHaveAttribute('aria-expanded', 'true');
   });
 
   it('a blocked translation shows why and stops approval', async () => {
     showing('Q1', translation({ status: 'BLOCKED', findings: [{ status: 'BLOCKER', findingCode: 'NUMBER_CHANGED', text: 'Which statement?', explanationForTeacher: 'A number changed.' }] }));
-    await render(<ApprovePage />);
-    expect(await screen.findByText('A number changed.')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('checkbox'));
+    await render(<PreviewPage />);
+    expect((await screen.findAllByText('A number changed.')).length).toBeGreaterThan(0);
     expect(screen.getByRole('button', { name: 'Approve Q1' })).toBeDisabled();
   });
 
   it('a teacher can edit one translated line', async () => {
     showing('Q1', translation());
     vi.mocked(api.editTranslation).mockResolvedValue({ id: 'j' } as never);
-    await render(<ApprovePage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit translation' }));
+    await render(<PreviewPage />);
+    fireEvent.click(await editLine());
     fireEvent.change(screen.getByRole('textbox', { name: 'Which statement?' }), { target: { value: 'Câu nào đúng?' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save and recheck' }));
     await waitFor(() => expect(api.editTranslation).toHaveBeenCalledWith('l1', 'Q1', { from: 'Which statement?', to: 'Câu nào đúng?', translationVersion: 2 }, expect.any(String)));
@@ -365,8 +416,8 @@ describe('T12 translation', () => {
 
   it('an edited translated line counts as unsaved text until it matches again', async () => {
     showing('Q1', translation());
-    await render(<ApprovePage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Edit translation' }));
+    await render(<PreviewPage />);
+    fireEvent.click(await editLine());
     expect(hasUnsavedText()).toBe(false);
     fireEvent.change(screen.getByRole('textbox', { name: 'Which statement?' }), { target: { value: 'Câu nào đúng?' } });
     expect(hasUnsavedText()).toBe(true);
@@ -376,46 +427,104 @@ describe('T12 translation', () => {
 
   it('a blocked or stuck translation can be retried', async () => {
     showing('Q1', translation({ status: 'BLOCKED' }));
-    const { unmount } = await render(<ApprovePage />);
+    const { unmount } = await render(<PreviewPage />);
     expect(await screen.findByRole('button', { name: 'Retry translation' })).toBeInTheDocument();
     unmount();
     showing('Q1', translation({ status: 'WORKING', stuck: true }));
-    await render(<ApprovePage />);
+    await render(<PreviewPage />);
     expect(await screen.findByRole('button', { name: 'Retry translation' })).toBeInTheDocument();
   });
 
   it('Q5 shows the keywords for review', async () => {
     showing('Q5', translation({ keywords: { training: ['đào tạo', 'kỹ năng'] } }));
-    await render(<ApprovePage />);
+    await render(<PreviewPage />);
     expect(await screen.findByText('đào tạo, kỹ năng')).toBeInTheDocument();
-  });
-
-  it('approval sends the translation version', async () => {
-    showing('Q1', translation());
-    vi.mocked(api.approveTask).mockResolvedValue({ taskReleaseId: 'r', releaseLabel: 'r1' });
-    await render(<ApprovePage />);
-    fireEvent.click(await screen.findByRole('checkbox'));
-    fireEvent.click(screen.getByRole('button', { name: 'Approve Q1' }));
-    await waitFor(() => expect(api.approveTask).toHaveBeenCalledWith('l1', 'Q1', expect.objectContaining({ translationVersion: 2 }), expect.any(String)));
   });
 
   it('an upload with no translation yet offers a retry, and the sample lesson shows nothing', async () => {
     showing('Q1', undefined);
-    const { unmount } = await render(<ApprovePage />);
+    const { unmount } = await render(<PreviewPage />);
     expect(await screen.findByRole('button', { name: 'Retry translation' })).toBeInTheDocument();
     unmount();
     vi.mocked(api.getLesson).mockResolvedValue({ id: 'l1', version: 5, aiMode: 'SEEDED' } as unknown as LessonDTO);
-    await render(<ApprovePage />);
-    await screen.findByRole('button', { name: 'Approve Q1' });
+    await render(<PreviewPage />);
+    await screen.findByText('Nothing to fix.');
     expect(screen.queryByRole('button', { name: 'Retry translation' })).toBeNull();
   });
 });
 
 describe('T7, T9 and T11', () => {
-  it('Go to Approval 2 shows the remaining count', async () => {
-    vi.mocked(api.getTasks).mockResolvedValue(overview({ draftStatus: 'BLOCKED' }));
+  const finding = { gateId: 'QG1', findingCode: 'TREND', explanationForTeacher: 'May be too easy', overridable: true } as const;
+
+  it('Approve sends the version on screen and goes back to the tasks', async () => {
+    vi.mocked(api.approveTask).mockResolvedValue({ taskReleaseId: 'r', releaseLabel: 'r3' });
     await render(<PreviewPage />);
-    expect(await screen.findByRole('link', { name: /Go to Approval 2\s*1/ })).toBeInTheDocument();
+    expect(await screen.findByText('Nothing to fix.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Approve Q1' }));
+    await waitFor(() => expect(api.approveTask).toHaveBeenCalledWith('l1', 'Q1', { expectedDraftVersion: 3, previewHash: 'h', candidateSetVersion: 1, confirmed: true }, expect.any(String)));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/t/lessons/$id/tasks', params: { id: 'l1' } }));
+  });
+
+  it('a failed approval stays on the page and says why', async () => {
+    vi.mocked(api.approveTask).mockRejectedValue(new api.ApiError(409, 'VERSION_CONFLICT'));
+    await render(<PreviewPage />);
+    await screen.findByText('Nothing to fix.');
+    fireEvent.click(screen.getByRole('button', { name: 'Approve Q1' }));
+    expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(navigate).not.toHaveBeenCalled();
+  });
+
+  it('a warning can be kept as it is in one click, for every code it was raised under', async () => {
+    vi.mocked(api.getApproval).mockResolvedValue(approvals({ Q1: { decisionsNeeded: [finding, { ...finding, findingCode: 'CLUE' }] } }));
+    await render(<PreviewPage />);
+    const side = within(await screen.findByRole('complementary', { name: 'Approve Q1' }));
+    expect(await side.findAllByText('May be too easy')).toHaveLength(1);
+    expect(side.getByRole('button', { name: 'Approve Q1' })).toBeDisabled();
+    fireEvent.click(side.getByRole('button', { name: 'Keep it as it is' }));
+    await waitFor(() => expect(api.sendDisposition).toHaveBeenCalledTimes(2));
+    expect(api.sendDisposition).toHaveBeenCalledWith('l1', 'Q1', { decision: 'TEACHER_ACCEPT_WITH_REASON', gateId: 'QG1', findingCode: 'TREND', reason: 'The teacher kept this as it is.', baseVersion: 3 }, expect.any(String));
+  });
+
+  it('a warning about one statement offers to edit that statement', async () => {
+    vi.mocked(api.getPreview).mockResolvedValue(preview({ answers: [{ id: 'A4', text: 'Fourth', teacherLabel: 'Wrong', sourceAnchor: 'p. 8', inlineFinding: { gateId: 'QG1', text: 'x' } }] as never }));
+    vi.mocked(api.getApproval).mockResolvedValue(approvals({ Q1: { decisionsNeeded: [finding] } }));
+    await render(<PreviewPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit statement D' }));
+    expect(screen.getByRole('textbox')).toHaveValue('Fourth');
+    /** What is on screen is being changed, so it cannot be kept or approved until that is settled. */
+    expect(screen.getByRole('button', { name: 'Keep it as it is' })).toBeDisabled();
+    expect(screen.getByText('Save or cancel your change first.')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.getByRole('button', { name: 'Keep it as it is' })).toBeEnabled();
+  });
+
+  it('a problem in one question opens that question to edit, and cannot be kept', async () => {
+    params.slot = 'Q4';
+    vi.mocked(api.getPreview).mockResolvedValue({ slot: 'Q4', draftId: 'd4', draftVersion: 3, taskType: 'COUNTERARGUMENT', status: 'BLOCKED', questionStem: 'Rebut', gates: [], exampleChallenges: [], blockers: 1, canApprove: false, taskBody: { frame: 'A [s1]', slots: [], cards: [], teacherLabels: {} } } as never);
+    vi.mocked(api.getChallenges).mockResolvedValue({ slot: 'Q4', draftVersion: 3, candidateSetVersion: 1, challenges: [{ challengeId: 'TN2', label: 'TN2', purpose: 'Enough', whenShown: 'x', message: 'Productivity rose.', isFallback: false, sourceAnchor: 'p. 8' }] });
+    vi.mocked(api.getApproval).mockResolvedValue(approvals({ Q4: { status: 'BLOCKED', gatesSummary: { aggregate: 'BLOCKED', gates: [{ gateId: 'QG5', status: 'BLOCKER', explanationForTeacher: 'Prompt 2 states the idea.' }] } } as never }));
+    await render(<PreviewPage />);
+    const side = within(await screen.findByRole('complementary', { name: 'Approve Q4' }));
+    expect(await side.findByText('1 thing to fix')).toBeInTheDocument();
+    expect(side.queryByRole('button', { name: 'Keep it as it is' })).toBeNull();
+    fireEvent.click(await side.findByRole('button', { name: 'Edit Prompt 2' }));
+    expect(screen.getByRole('button', { name: /“Think again” question/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByLabelText('Edit Prompt 2', { selector: 'textarea' })).toHaveValue('Productivity rose.');
+  });
+
+  it('an older check never counts for a newer draft', async () => {
+    vi.mocked(api.getPreview).mockResolvedValue(preview({ draftVersion: 4 }));
+    await render(<PreviewPage />);
+    expect(await screen.findByRole('button', { name: 'Approve Q1' })).toBeDisabled();
+    await waitFor(() => expect(screen.getByText('LOGINA is still working on this.')).toBeInTheDocument());
+  });
+
+  it('an approved task says so and leads back', async () => {
+    vi.mocked(api.getApproval).mockResolvedValue(approvedAll());
+    await render(<PreviewPage />);
+    expect(await screen.findByText('You approved this task.')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Approve Q1' })).toBeNull();
+    expect(screen.getByRole('link', { name: 'Back to tasks' })).toBeInTheDocument();
   });
 
   it('quick edit has an accessible name per option', async () => {
@@ -424,21 +533,21 @@ describe('T7, T9 and T11', () => {
     expect(screen.getByRole('button', { name: 'Quick edit statement B' })).toBeInTheDocument();
   });
 
-  it('checks open as a one-line summary, and only a check that needs review is spelled out', async () => {
-    vi.mocked(api.getPreview).mockResolvedValue(preview({ gates: [{ gateId: 'QG1', status: 'REVIEW_REQUIRED', explanationForTeacher: 'May be too easy' }, { gateId: 'QG2', status: 'PASS', explanationForTeacher: 'Fine' }] as never }));
+  it('a check saved twice shows once, and a failure wins', async () => {
+    vi.mocked(api.getPreview).mockResolvedValue(preview({ structureChecks: [{ label: 'All pairs checked', status: 'FAIL' }, { label: 'All pairs checked', status: 'PASS' }] }));
     await render(<PreviewPage />);
-    expect(await screen.findByText('1 check needs your review')).toBeInTheDocument();
-    expect(screen.getByText('May be too easy')).toBeVisible();
-    expect(screen.queryByText('Fine')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Show all checks' }));
-    expect(await screen.findByText('Fine')).toBeVisible();
-    expect(screen.getByText('4 statements')).toBeVisible();
+    expect(await screen.findAllByText('All pairs checked')).toHaveLength(1);
+    expect(screen.getByText('All pairs checked').previousSibling).toHaveTextContent('✕');
   });
 
-  it('a task whose checks all pass says so in one line', async () => {
+  it('the full list of checks starts folded', async () => {
     await render(<PreviewPage />);
-    expect(await screen.findByText('All checks passed')).toBeInTheDocument();
-    expect(screen.queryByText('Fine')).toBeNull();
+    const more = await screen.findByRole('button', { name: 'More: see the full checks and answer rules' });
+    expect(more).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(more);
+    expect(more).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByText('Fine')).toBeVisible();
+    expect(screen.getByRole('link', { name: 'See the answer rules' })).toBeInTheDocument();
   });
 
   it('rule IDs in check notes read as prompt names', async () => {
@@ -467,9 +576,9 @@ describe('T7, T9 and T11', () => {
   it('no middle dots float between labels, and the task name stands on its own', async () => {
     vi.mocked(api.getPreview).mockResolvedValue(preview({ answers: [{ id: 'A1', text: 'First', teacherLabel: 'Correct · source supports both parts', sourceAnchor: 'p. 8' }] as never }));
     await render(<PreviewPage />);
-    expect(await screen.findByText('Correct')).toBeInTheDocument();
+    expect(await screen.findByText('Right answer')).toBeInTheDocument();
     expect(screen.getByText('source supports both parts')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2 })).toHaveTextContent(/^Q1Statement \+ evidence$/);
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Q1, Statement and evidence$/);
     expect(document.querySelector('.task-main')!.textContent).not.toContain('·');
     expect(screen.queryByText(/^Draft v/)).toBeNull();
   });
@@ -486,8 +595,11 @@ describe('T7, T9 and T11', () => {
 
   it('while rechecking the banner shows and edits are locked', async () => {
     vi.mocked(api.getPreview).mockResolvedValue(preview({ status: 'VALIDATING' }));
+    vi.mocked(api.getLesson).mockResolvedValue({ id: 'l1', activeJobId: 'j1' } as unknown as LessonDTO);
+    vi.mocked(api.getJob).mockResolvedValue({ id: 'j1', type: 'RERUN', status: 'RUNNING', steps: [] } as never);
     await render(<PreviewPage />);
-    expect(await screen.findByText('The preview is outdated because you just edited it.')).toBeInTheDocument();
+    expect(await screen.findByText('LOGINA is checking your change.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Approve Q1' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Quick edit statement A' })).toBeDisabled();
   });
 
@@ -505,7 +617,7 @@ describe('T7, T9 and T11', () => {
     fireEvent.change(screen.getByLabelText('Quick edit statement A', { selector: 'textarea' }), { target: { value: 'Fell by 5%' } });
     fireEvent.click(screen.getByRole('button', { name: 'Save and recheck' }));
     expect(await screen.findByText("Couldn't save Quick edit")).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Edit source (Approval 1 again)' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Look at your material' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Revert to the previous wording' })).toBeInTheDocument();
   });
 
@@ -536,9 +648,11 @@ describe('T7, T9 and T11', () => {
 
   it('FAILED shows Try again and never the old pass, and Try again posts a rerun', async () => {
     vi.mocked(api.getPreview).mockResolvedValue(preview({ status: 'FAILED' }));
+    vi.mocked(api.getTasks).mockResolvedValue({ slots: overview().slots.map((slot) => ({ ...slot, progress: 'FAILED', draftStatus: 'FAILED' })) as never });
+    vi.mocked(api.getApproval).mockResolvedValue(approvals({ Q1: null }));
     vi.mocked(api.rerunTask).mockResolvedValue({ id: 'j' } as never);
     await render(<PreviewPage />);
-    expect((await screen.findAllByText('Check failed')).length).toBeGreaterThan(0);
+    expect((await screen.findAllByText('Could not finish')).length).toBeGreaterThan(0);
     fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
     await waitFor(() => expect(api.rerunTask).toHaveBeenCalledWith('l1', 'Q1', expect.any(String)));
   });
@@ -675,117 +789,6 @@ describe('T10', () => {
   });
 });
 
-describe('T12 and T13', () => {
-  const finding = { gateId: 'QG1', findingCode: 'TREND', explanationForTeacher: 'May be too easy', overridable: true } as const;
-
-  it('a draft still missing shows the way back, not an error', async () => {
-    vi.mocked(api.getApproval).mockRejectedValue(new api.ApiError(409, 'TASKS_NOT_READY'));
-    await render(<ApprovePage />);
-    expect(await screen.findByText(/Every task needs a draft/)).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Back to the tasks' })).toBeInTheDocument();
-    expect(screen.queryByText('Something went wrong. Please try again.')).toBeNull();
-  });
-
-  it('a check has a plain name, not a code', async () => {
-    vi.mocked(api.getApproval).mockResolvedValue({ tasks: [approvalTask('Q1', { decisionsNeeded: [finding] })], contentManifestHash: 'h', canApprove: true });
-    await render(<ApprovePage />);
-    expect(await screen.findByText('Teaching goal')).toBeInTheDocument();
-    expect(screen.queryByText('QG1')).toBeNull();
-  });
-
-  it('the reason box opens only when the teacher chooses to accept', async () => {
-    vi.mocked(api.getApproval).mockResolvedValue({ tasks: [approvalTask('Q1', { decisionsNeeded: [finding] })], contentManifestHash: 'h', canApprove: true });
-    await render(<ApprovePage />);
-    expect(await screen.findByText('May be too easy')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Accept warning, give a reason')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Accept with a reason' }));
-    expect(screen.getByLabelText('Accept warning, give a reason')).toBeInTheDocument();
-  });
-
-  it('the same warning on one check appears once, and the decision covers both', async () => {
-    const twin = { ...finding, findingCode: 'CLUE' };
-    vi.mocked(api.getApproval).mockResolvedValue({ tasks: [approvalTask('Q1', { decisionsNeeded: [finding, twin] })], contentManifestHash: 'h', canApprove: true });
-    await render(<ApprovePage />);
-    expect(await screen.findAllByText('May be too easy')).toHaveLength(1);
-    fireEvent.click(screen.getByRole('button', { name: 'Accept with a reason' }));
-    fireEvent.change(screen.getByLabelText('Accept warning, give a reason'), { target: { value: 'Fits' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Save decision' }));
-    await waitFor(() => expect(api.sendDisposition).toHaveBeenCalledTimes(2));
-    expect(api.sendDisposition).toHaveBeenCalledWith('l1', 'Q1', expect.objectContaining({ findingCode: 'TREND' }), expect.any(String));
-    expect(api.sendDisposition).toHaveBeenCalledWith('l1', 'Q1', expect.objectContaining({ findingCode: 'CLUE' }), expect.any(String));
-  });
-
-  it('a warning needs a reason, and approve waits for it', async () => {
-    vi.mocked(api.getApproval).mockResolvedValue({ tasks: [approvalTask('Q1', { decisionsNeeded: [finding] }), approvalTask('Q2'), approvalTask('Q3'), approvalTask('Q4'), approvalTask('Q5')], contentManifestHash: 'h', canApprove: false });
-    await render(<ApprovePage />);
-    expect(await screen.findByRole('button', { name: 'Approve Q1' })).toBeDisabled();
-    fireEvent.click(screen.getByRole('button', { name: 'Accept with a reason' }));
-    const save = screen.getByRole('button', { name: 'Save decision' });
-    expect(save).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Accept warning, give a reason'), { target: { value: 'Fits' } });
-    fireEvent.click(save);
-    await waitFor(() => expect(api.sendDisposition).toHaveBeenCalledWith('l1', 'Q1', { decision: 'TEACHER_ACCEPT_WITH_REASON', gateId: 'QG1', findingCode: 'TREND', reason: 'Fits', baseVersion: 3 }, expect.any(String)));
-  });
-
-  it('a blocker cannot be accepted, only opened to fix', async () => {
-    vi.mocked(api.getApproval).mockResolvedValue({ tasks: [approvalTask('Q1', { status: 'BLOCKED', gatesSummary: { aggregate: 'BLOCKED', gates: [{ gateId: 'QG5', status: 'BLOCKER', explanationForTeacher: 'Gives away the answer' }] } }), approvalTask('Q2'), approvalTask('Q3'), approvalTask('Q4'), approvalTask('Q5')], contentManifestHash: 'h', canApprove: false });
-    await render(<ApprovePage />);
-    expect(await screen.findByRole('link', { name: 'Open to fix' })).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Save decision' })).toBeNull();
-    expect(screen.getByRole('button', { name: 'Approve Q1' })).toBeDisabled();
-  });
-
-  it('approving needs the confirmation tick and sends the seen version', async () => {
-    vi.mocked(api.getApproval).mockResolvedValue({ tasks: ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'].map((slot) => approvalTask(slot)), contentManifestHash: 'h', canApprove: true });
-    vi.mocked(api.approveTask).mockResolvedValue({ taskReleaseId: 'r', releaseLabel: 'r3' });
-    await render(<ApprovePage />);
-    const approve = await screen.findByRole('button', { name: 'Approve Q1' });
-    expect(approve).toBeDisabled();
-    fireEvent.click(screen.getByRole('checkbox'));
-    fireEvent.click(approve);
-    await waitFor(() => expect(api.approveTask).toHaveBeenCalledWith('l1', 'Q1', { expectedDraftVersion: 3, previewHash: 'h', candidateSetVersion: 1, confirmed: true }, expect.any(String)));
-  });
-
-  it('a disabled Approve says what it is waiting for', async () => {
-    vi.mocked(api.getApproval).mockResolvedValue({ tasks: ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'].map((slot) => approvalTask(slot)), contentManifestHash: 'h', canApprove: true });
-    await render(<ApprovePage />);
-    expect(await screen.findByText('Tick the box to confirm.')).toBeInTheDocument();
-    expect(screen.getByText('Approve every task to assign.')).toBeInTheDocument();
-  });
-
-  it('Assign stays disabled until all five are approved', async () => {
-    vi.mocked(api.getApproval).mockResolvedValue({ tasks: [approvalTask('Q1', { approvedAt: '2026-10-31T00:00:00.000Z', releaseLabel: 'r4' }), approvalTask('Q2'), approvalTask('Q3'), approvalTask('Q4'), approvalTask('Q5')], contentManifestHash: 'h', canApprove: true });
-    await render(<ApprovePage />);
-    expect(await screen.findByRole('button', { name: 'Assign (1/5)' })).toBeDisabled();
-    expect(screen.getByText('r4')).toBeInTheDocument();
-  });
-
-  it('T13 assigns with no student count and goes to tracking', async () => {
-    vi.mocked(api.getApproval).mockResolvedValue({ tasks: ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'].map((slot) => approvalTask(slot, { releaseLabel: 'r2' })), contentManifestHash: 'h', canApprove: true });
-    vi.mocked(api.assignLesson).mockResolvedValue({ assignmentId: 'asg1', revision: 1, releaseLabels: {} } as never);
-    await render(<AssignPage />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Assign' })).toBeEnabled());
-    expect(screen.queryByText('12A3')).toBeNull();
-    expect(screen.queryByText(/\d+ students/)).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'Assign' }));
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/t/assignments/$id', params: { id: 'asg1' } }));
-    expect(vi.mocked(api.assignLesson).mock.calls[0]?.[1]).toEqual({ classId: 'c', baseVersion: 5 });
-  });
-
-  it('a double click on Assign sends one request', async () => {
-    vi.mocked(api.getApproval).mockResolvedValue({ tasks: ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'].map((slot) => approvalTask(slot, { releaseLabel: 'r2' })), contentManifestHash: 'h', canApprove: true });
-    vi.mocked(api.assignLesson).mockClear();
-    vi.mocked(api.assignLesson).mockReturnValue(new Promise(() => {}));
-    await render(<AssignPage />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Assign' })).toBeEnabled());
-    const button = screen.getByRole('button', { name: 'Assign' });
-    fireEvent.click(button);
-    fireEvent.click(button);
-    await waitFor(() => expect(button).toBeDisabled());
-    expect(api.assignLesson).toHaveBeenCalledTimes(1);
-  });
-});
-
 describe('T14 and T15', () => {
   const tracking = {
     assignmentId: 'a',
@@ -891,21 +894,14 @@ describe('sample pre-fill', () => {
     expect(screen.getByLabelText('Edit Prompt 2', { selector: 'textarea' })).toHaveValue('What else would you need to know before saying that agriculture is weaker?');
   });
 
-  it('accepting a warning on the sample starts with the scripted reason', async () => {
-    sampleLesson();
-    vi.mocked(api.getApproval).mockResolvedValue({ tasks: [approvalTask('Q1', { decisionsNeeded: [{ gateId: 'QG1', findingCode: 'TREND', explanationForTeacher: 'May be too easy', overridable: true }] })], contentManifestHash: 'h', canApprove: true });
-    await render(<ApprovePage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Accept with a reason' }));
-    expect(screen.getByLabelText('Accept warning, give a reason')).toHaveValue('Fits this class');
-  });
-
   it('assigning the sample starts with a message to students and sends it', async () => {
     sampleLesson();
-    vi.mocked(api.getApproval).mockResolvedValue({ tasks: ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'].map((slot) => approvalTask(slot, { releaseLabel: 'r2' })), contentManifestHash: 'h', canApprove: true });
+    vi.mocked(api.getApproval).mockResolvedValue(approvedAll());
     vi.mocked(api.assignLesson).mockResolvedValue({ assignmentId: 'asg1', revision: 1, releaseLabels: {} } as never);
-    await render(<AssignPage />);
-    await waitFor(() => expect(screen.getByLabelText('Message to students (optional)')).toHaveValue('Work through the five tasks on your own. After each answer you can think again once.'));
-    fireEvent.click(screen.getByRole('button', { name: 'Assign' }));
-    await waitFor(() => expect(api.assignLesson).toHaveBeenCalledWith('l1', expect.objectContaining({ messageToStudents: 'Work through the five tasks on your own. After each answer you can think again once.' }), expect.any(String)));
+    await render(<TasksPage />);
+    const message = 'Work through the five tasks on your own. After each answer you can think again once.';
+    await waitFor(() => expect(screen.getByLabelText('Message to students')).toHaveValue(message));
+    fireEvent.click(screen.getByRole('button', { name: 'Assign to class' }));
+    await waitFor(() => expect(api.assignLesson).toHaveBeenCalledWith('l1', expect.objectContaining({ messageToStudents: message }), expect.any(String)));
   });
 });

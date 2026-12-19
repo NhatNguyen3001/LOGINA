@@ -88,9 +88,11 @@ describe('entry', () => {
 
 describe('lessons', () => {
   it('routes by stage', () => {
-    expect(stagePath({ id: 'l', stage: 'SOURCE_REVIEW' })).toBe('/t/lessons/l/source');
+    expect(stagePath({ id: 'l', stage: 'SOURCE_REVIEW' })).toBe('/t/lessons/l/check');
     expect(stagePath({ id: 'l', stage: 'ASSIGNED', latestAssignmentId: 'a' })).toBe('/t/assignments/a');
-    expect(stagePath({ id: 'l', stage: 'ASSIGNED' })).toBe('/t/lessons/l/approve');
+    expect(stagePath({ id: 'l', stage: 'ASSIGNED' })).toBe('/t/lessons/l/tasks');
+    expect(stagePath({ id: 'l', stage: 'APPROVE_ASSIGN' })).toBe('/t/lessons/l/tasks');
+    expect(stagePath({ id: 'l', stage: 'CLARIFY', activeJobId: 'j' })).toBe('/t/lessons/l/analyze');
   });
 
   it('home lists uploaded lessons next to Bài 8 with their stage', async () => {
@@ -103,7 +105,7 @@ describe('lessons', () => {
     });
     await renderWithI18n(withQuery(<LessonsHome />));
     expect(await screen.findByRole('link', { name: /Bài 8/ })).toHaveAttribute('href', '/t/assignments/x');
-    expect(screen.getByRole('link', { name: /My file/ })).toHaveAttribute('href', '/t/lessons/b/clarify');
+    expect(screen.getByRole('link', { name: /My file/ })).toHaveAttribute('href', '/t/lessons/b/check');
   });
 });
 

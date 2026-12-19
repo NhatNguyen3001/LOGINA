@@ -1,14 +1,13 @@
 import { useUnsavedText } from '@/lib/unsaved';
-import { TaskName } from '@/components/logina/TaskName';
-import { alertVariants } from '@/components/ui/alert';
 import { zodResolver } from '@hookform/resolvers/zod';
 import type { MaterialMimeType } from '@logina/contracts';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { useRef, useState } from 'react';
+import { useRef, useState, type DragEvent } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
+import { Fold } from '@/components/logina/Fold';
 import { Note } from '@/components/logina/Note';
 import { Stepper } from '@/components/logina/Stepper';
 import { ApiError, createLesson, getMe, getUploadUrl, newKey, registerMaterial, startAnalyze } from '@/lib/api';
@@ -17,25 +16,23 @@ import { qk } from '@/lib/query';
 import { SAMPLE_PREFILL } from '@/lib/sample-prefill';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { cardVariants } from '@/components/ui/card';
 import { buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 
-const SLOTS = ['Q1', 'Q2', 'Q3', 'Q4', 'Q5'] as const;
 const ACCEPT = '.pdf,.docx';
+const READABLE = /\.(pdf|docx)$/i;
 
 const Form = z.object({
-  sourceTitle: z.string().min(1),
-  title: z.string().min(1),
-  subject: z.string().min(1),
-  topic: z.string().min(1),
-  objective: z.string().min(1),
+  title: z.string().trim().min(1),
+  subject: z.string(),
+  topic: z.string(),
+  objective: z.string(),
   contentLocale: z.enum(['en', 'vi']),
 });
 type Form = z.infer<typeof Form>;
 
-/** Survives Stop analysis and a refused file, so nothing typed is lost and no second lesson is made. */
+/** Survives Stop and a refused file, so nothing typed is lost and no second lesson is made. */
 const kept: { form: Form | null; lessonId: string | null } = { form: null, lessonId: null };
 
 export const clearKeptLesson = (): void => {
@@ -43,23 +40,16 @@ export const clearKeptLesson = (): void => {
   kept.lessonId = null;
 };
 
-function Field({ id, label, error, children }: { id: string; label: string; error?: string | undefined; children: React.ReactNode }) {
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      {children}
-      {error ? <span className="hint text-red" role="alert">{error}</span> : null}
-    </div>
-  );
-}
+type Material = { kind: 'file'; file: File } | { kind: 'sample' } | null;
+type Problem = 'missing' | 'type' | null;
 
 export function CreateLesson({ sampleAllowed = import.meta.env.VITE_DEMO_MODE === 'true' }: { sampleAllowed?: boolean }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const [file, setFile] = useState<File | null>(null);
-  const [useSample, setUseSample] = useState(false);
-  const [missingMaterial, setMissingMaterial] = useState(false);
+  const [material, setMaterial] = useState<Material>(null);
+  const [problem, setProblem] = useState<Problem>(null);
+  const [dragging, setDragging] = useState(false);
   const fileInput = useRef<HTMLInputElement>(null);
 
   const me = useQuery({ queryKey: qk.me(), queryFn: getMe });
@@ -67,13 +57,34 @@ export function CreateLesson({ sampleAllowed = import.meta.env.VITE_DEMO_MODE ==
 
   const { register, handleSubmit, control, setValue, getValues, formState: { errors, isDirty } } = useForm<Form>({
     resolver: zodResolver(Form),
-    defaultValues: kept.form ?? { sourceTitle: '', title: '', subject: '', topic: '', objective: '', contentLocale: i18n.language === 'vi' ? 'vi' : 'en' },
+    defaultValues: kept.form ?? { title: '', subject: '', topic: '', objective: '', contentLocale: i18n.language === 'vi' ? 'vi' : 'en' },
   });
   useUnsavedText(isDirty);
 
-  /** The sample fills every field in the material language, so a judge only has to press Analyze. */
+  const sampleFields = (locale: Form['contentLocale']) => Object.entries(SAMPLE_PREFILL[locale].lesson) as [keyof typeof SAMPLE_PREFILL.en.lesson, string][];
+  /** The sample fills every field in the material's language, so a judge only has to press the main button. */
   const fillSample = (locale: Form['contentLocale']) => {
-    for (const [name, value] of Object.entries(SAMPLE_PREFILL[locale].lesson)) setValue(name as keyof Form, value, { shouldValidate: Boolean(errors[name as keyof Form]) });
+    for (const [name, value] of sampleFields(locale)) setValue(name, value, { shouldValidate: Boolean(errors[name]) });
+  };
+
+  const choose = (next: Exclude<Material, null>) => {
+    analyze.reset();
+    if (next.kind === 'file' && !READABLE.test(next.file.name)) {
+      setProblem('type');
+      return;
+    }
+    setProblem(null);
+    if (next.kind === 'sample') fillSample(getValues('contentLocale'));
+    /** The sample's own words must not name the teacher's file. */
+    else if (material?.kind === 'sample') for (const [name, value] of sampleFields(getValues('contentLocale'))) if (getValues(name) === value) setValue(name, '');
+    setMaterial(next);
+  };
+
+  const drop = (event: DragEvent) => {
+    event.preventDefault();
+    setDragging(false);
+    const file = event.dataTransfer.files[0];
+    if (file) choose({ kind: 'file', file });
   };
 
   const analyze = useMutation({
@@ -81,13 +92,14 @@ export function CreateLesson({ sampleAllowed = import.meta.env.VITE_DEMO_MODE ==
       kept.form = values;
       const lessonId = kept.lessonId ?? (await createLesson({ title: values.title, subject: values.subject, topic: values.topic, level: 'basic', primaryClassId: classId!, objective: values.objective, contentLocale: values.contentLocale }, newKey())).id;
       kept.lessonId = lessonId;
-      if (useSample) {
-        await registerMaterial(lessonId, { sample: true }, newKey());
-      } else {
-        const { uploadId, url } = await getUploadUrl(lessonId, { fileName: file!.name, contentType: file!.type as MaterialMimeType, sizeBytes: file!.size }, newKey());
-        const put = await fetch(url, { method: 'PUT', headers: { 'Content-Type': file!.type }, body: file });
+      if (material?.kind === 'file') {
+        const { file } = material;
+        const { uploadId, url } = await getUploadUrl(lessonId, { fileName: file.name, contentType: file.type as MaterialMimeType, sizeBytes: file.size }, newKey());
+        const put = await fetch(url, { method: 'PUT', headers: { 'Content-Type': file.type }, body: file });
         if (!put.ok) throw new ApiError(put.status, 'INTERNAL');
-        await registerMaterial(lessonId, { uploadId, title: values.sourceTitle }, newKey());
+        await registerMaterial(lessonId, { uploadId, title: values.title }, newKey());
+      } else {
+        await registerMaterial(lessonId, { sample: true }, newKey());
       }
       await startAnalyze(lessonId, newKey());
       return lessonId;
@@ -99,15 +111,17 @@ export function CreateLesson({ sampleAllowed = import.meta.env.VITE_DEMO_MODE ==
     },
   });
 
-  const submit = handleSubmit((values) => {
-    if (!file && !useSample) {
-      setMissingMaterial(true);
-      return;
-    }
-    analyze.mutate(values);
-  });
+  const submit = handleSubmit(
+    (values) => {
+      if (!material) setProblem('missing');
+      else analyze.mutate(values);
+    },
+    () => {
+      if (!material) setProblem('missing');
+    },
+  );
 
-  const errorOf = (name: keyof Form) => (errors[name] ? t('teacher.t01.requiredError') : undefined);
+  const optional = <span className="hint font-normal">{t('teacher.t01.optional')}</span>;
 
   return (
     <form onSubmit={(event) => void submit(event)} noValidate className="contents">
@@ -122,56 +136,70 @@ export function CreateLesson({ sampleAllowed = import.meta.env.VITE_DEMO_MODE ==
         <p className="lede">{t('teacher.t01.lede')}</p>
       </div>
       <div className="cols">
-        <div className="stack">
-          <div className={cardVariants()}>
-            <h3 className="s15 b">{t('teacher.t01.material')}</h3>
-            <div className={cn(alertVariants({ kind: 'info' }), 'flex-col')}>
-              <span className="b text-accent-ink">{t('teacher.t01.guide.title')}</span>
-              <ul className="list-disc pl-5">
-                {['pages', 'formats', 'languages', 'content'].map((item) => (
-                  <li key={item}>{t(`teacher.t01.guide.${item}`)}</li>
-                ))}
-              </ul>
-            </div>
-            <div className="row">
+        <div className={cardVariants()}>
+          <div
+            className={cn('drop', dragging && 'over')}
+            data-testid="drop"
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={drop}
+          >
+            {material ? (
+              <p className="s15 b" role="status">{material.kind === 'file' ? material.file.name : t('teacher.t01.sampleChosen')}</p>
+            ) : (
+              <p className="s15 b">{t('teacher.t01.drop')}</p>
+            )}
+            <p className="s13 muted">{t(material?.kind === 'sample' ? 'teacher.t01.sampleNote' : 'teacher.t01.fileHint')}</p>
+            <div className="row justify-center">
               <input ref={fileInput} type="file" accept={ACCEPT} className="vh" aria-label={t('teacher.t01.chooseFile')} tabIndex={-1} onChange={(event) => {
-                setFile(event.target.files?.[0] ?? null);
-                setUseSample(false);
-                setMissingMaterial(false);
-                analyze.reset();
+                const file = event.target.files?.[0];
+                /** Cleared so choosing the same file again still counts as a change. */
+                event.target.value = '';
+                if (file) choose({ kind: 'file', file });
               }} />
-              <button type="button" className={buttonVariants({ variant: 'secondary', size: 'sm' })} onClick={() => fileInput.current?.click()}>{t(analyze.isError ? 'teacher.t01.refusal.chooseAnother' : 'teacher.t01.chooseFile')}</button>
-              {sampleAllowed ? (
-                <button type="button" className={buttonVariants({ variant: 'secondary', size: 'sm' })} onClick={() => {
-                  setUseSample(true);
-                  fillSample(getValues('contentLocale'));
-                  setFile(null);
-                  setMissingMaterial(false);
-                  analyze.reset();
-                }}>{t('teacher.t01.useSample')}</button>
-              ) : null}
-              <span className="small muted">{t('teacher.t01.fileHint')}</span>
+              <button type="button" className={buttonVariants({ variant: 'secondary' })} onClick={() => fileInput.current?.click()}>{t(analyze.isError || material?.kind === 'file' ? 'teacher.t01.refusal.chooseAnother' : 'teacher.t01.chooseFile')}</button>
+              {sampleAllowed ? <button type="button" className={buttonVariants({ variant: 'secondary' })} onClick={() => choose({ kind: 'sample' })}>{t('teacher.t01.useSample')}</button> : null}
             </div>
-            {file ? <p className="s13 m">{file.name}</p> : null}
-            {useSample ? <p className="s13 m">{t('teacher.t01.sampleChosen')}</p> : null}
-            {missingMaterial ? <Note kind="err">{t('teacher.t01.noMaterial')}</Note> : null}
-            {analyze.isError ? (
-              <Note kind="err">
-                <span className="b">{t('teacher.t01.refusal.title')}</span>
-                <p>{t(errorText(analyze.error))}</p>
-              </Note>
-            ) : null}
-            <Field id="sourceTitle" label={`${t('teacher.t01.sourceTitle')} ${t('teacher.t01.required')}`} error={errorOf('sourceTitle')}>
-              <Input id="sourceTitle" {...register('sourceTitle')} />
-            </Field>
-            <Field id="contentLocale" label={t('teacher.t01.language')}>
+          </div>
+          {problem ? <Note kind="err">{t(problem === 'type' ? 'errors.FILE_TYPE' : 'teacher.t01.noMaterial')}</Note> : null}
+          {analyze.isError ? (
+            <Note kind="err">
+              <span className="b">{t('teacher.t01.refusal.title')}</span>
+              <p>{t(errorText(analyze.error))}</p>
+            </Note>
+          ) : null}
+          <div className="field">
+            <label htmlFor="title">{t('teacher.t01.lessonTitle')}</label>
+            <Input id="title" aria-invalid={Boolean(errors.title)} {...register('title')} />
+            {errors.title ? <span className="hint text-red" role="alert">{t('teacher.t01.requiredError')}</span> : null}
+          </div>
+          <Fold look="line" title={t('teacher.t01.more')}>
+            <div className="field">
+              <label htmlFor="objective">{t('teacher.t01.goal')} {optional}</label>
+              <Input id="objective" placeholder={t('teacher.t01.goalExample')} {...register('objective')} />
+            </div>
+            <div className="two-fields">
+              <div className="field">
+                <label htmlFor="subject">{t('teacher.t01.subject')} {optional}</label>
+                <Input id="subject" placeholder={t('teacher.t01.subjectExample')} {...register('subject')} />
+              </div>
+              <div className="field">
+                <label htmlFor="topic">{t('teacher.t01.topic')} {optional}</label>
+                <Input id="topic" placeholder={t('teacher.t01.topicExample')} {...register('topic')} />
+              </div>
+            </div>
+            <div className="field">
+              <label htmlFor="contentLocale">{t('teacher.t01.language')}</label>
               <Controller
                 control={control}
                 name="contentLocale"
                 render={({ field }) => (
                   <Select value={field.value} onValueChange={(value) => {
                     field.onChange(value);
-                    if (useSample) fillSample(value as Form['contentLocale']);
+                    if (material?.kind === 'sample') fillSample(value as Form['contentLocale']);
                   }}>
                     <SelectTrigger id="contentLocale" onBlur={field.onBlur}><SelectValue /></SelectTrigger>
                     <SelectContent>
@@ -181,38 +209,19 @@ export function CreateLesson({ sampleAllowed = import.meta.env.VITE_DEMO_MODE ==
                   </Select>
                 )}
               />
-            </Field>
-            <p className="hint">{t('teacher.t01.languageHint')}</p>
-          </div>
-          <div className={cardVariants()}>
-            <h3 className="s15 b">{t('teacher.t01.goalTitle')}</h3>
-            <Field id="objective" label={`${t('teacher.t01.goal')} ${t('teacher.t01.required')}`} error={errorOf('objective')}>
-              <Textarea id="objective" {...register('objective')} />
-            </Field>
-          </div>
-          <div className={cardVariants()}>
-            <h3 className="s15 b">{t('teacher.t01.lessonInfo')}</h3>
-            <Field id="title" label={`${t('teacher.t01.lessonTitle')} ${t('teacher.t01.required')}`} error={errorOf('title')}>
-              <Input id="title" {...register('title')} />
-            </Field>
-            <Field id="subject" label={`${t('teacher.t01.subject')} ${t('teacher.t01.required')}`} error={errorOf('subject')}>
-              <Input id="subject" {...register('subject')} />
-            </Field>
-            <Field id="topic" label={`${t('teacher.t01.topic')} ${t('teacher.t01.required')}`} error={errorOf('topic')}>
-              <Input id="topic" {...register('topic')} />
-            </Field>
+              <p className="hint">{t('teacher.t01.languageHint')}</p>
+            </div>
+          </Fold>
+          <div className="row">
+            {classId ? null : <p className="hint">{t(me.isError ? 'errors.generic' : 'common.loading')}</p>}
+            <span className="sp" />
+            <button type="submit" className={buttonVariants()} aria-busy={analyze.isPending} disabled={analyze.isPending || !classId}>{t('teacher.t01.analyze')}</button>
           </div>
         </div>
-        <div className={cn(cardVariants(), 'sticky')}>
-          <h3 className="s15 b">{t('teacher.t01.structureTitle')}</h3>
-          <ol className="stack">
-            {SLOTS.map((slot) => (
-              <li key={slot} className="s13"><TaskName slot={slot} /></li>
-            ))}
-          </ol>
-          <p className="small muted">{t('teacher.t01.structureNote')}</p>
-          <button type="submit" className={buttonVariants({ block: true })} aria-busy={analyze.isPending} disabled={analyze.isPending || !classId}>{t('teacher.t01.analyze')}</button>
-          {classId ? null : <p className="hint">{t(me.isError ? 'errors.generic' : 'common.loading')}</p>}
+        <div className="well stack">
+          <h2 className="s15 b">{t('teacher.t01.guide.title')}</h2>
+          <p className="s13 sec">{t('teacher.t01.guide.content')}</p>
+          <p className="s13 sec">{t('teacher.t01.guide.structure')}</p>
         </div>
       </div>
     </form>

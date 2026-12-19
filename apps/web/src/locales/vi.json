@@ -6,58 +6,50 @@
     },
     "t01": {
       "guide": {
-        "title": "Tệp phù hợp nhất",
-        "pages": "Một bài học, tối đa 10 trang",
-        "formats": "Tệp PDF hoặc Word",
-        "languages": "Tiếng Anh hoặc tiếng Việt",
-        "content": "Có dữ kiện, số liệu hoặc bảng để học sinh suy luận"
+        "title": "Phù hợp nhất với",
+        "content": "Học liệu có dữ kiện, số liệu hoặc bảng để học sinh suy luận.",
+        "structure": "Bài nào cũng có cùng 5 dạng nhiệm vụ, nên có thể so sánh kết quả."
       },
       "refusal": {
         "title": "Chưa dùng được tệp này",
-        "pages": "{{count}} trang",
         "chooseAnother": "Chọn tệp khác"
       },
       "crumb": "Tạo mới",
-      "title": "Tạo bộ bài từ học liệu",
-      "lede": "LOGINA đọc học liệu trước, hỏi thầy/cô những điểm chưa rõ, rồi mới soạn 5 nhiệm vụ. Thầy/cô duyệt nguồn một lần và duyệt nhiệm vụ một lần trước khi giao.",
-      "material": "1. Học liệu",
+      "title": "Thêm học liệu",
+      "lede": "LOGINA đọc học liệu, hỏi thầy/cô những điểm chưa rõ, rồi soạn 5 nhiệm vụ để thầy/cô duyệt.",
       "chooseFile": "Chọn tệp",
-      "useSample": "Dùng học liệu mẫu (điền sẵn)",
-      "fileHint": "PDF hoặc Word, tối đa 20 MB",
-      "sampleChosen": "Đã chọn học liệu mẫu. Mọi bước đã được điền sẵn câu trả lời mẫu, bạn chỉ cần xem lại và tiếp tục.",
-      "sourceTitle": "Tên nguồn",
-      "required": "(bắt buộc)",
-      "requiredError": "Thầy/cô hãy điền mục này.",
-      "language": "Ngôn ngữ học liệu",
-      "languageHint": "Nhiệm vụ và câu Thử nghĩ thêm được viết bằng ngôn ngữ của học liệu. Với tệp tải lên, LOGINA soạn thêm bản dịch để thầy/cô duyệt ở Duyệt 2.",
-      "goalTitle": "2. Mục tiêu bài học",
-      "goal": "Mục tiêu suy luận",
-      "lessonInfo": "3. Bài học",
-      "lessonTitle": "Tên bộ bài",
+      "useSample": "Dùng bài mẫu",
+      "fileHint": "Một bài học, tối đa 10 trang và 20 MB. Tiếng Anh hoặc tiếng Việt.",
+      "sampleChosen": "Đã chọn bài mẫu",
+      "requiredError": "Thầy/cô hãy đặt tên cho bài học.",
+      "language": "Ngôn ngữ của học liệu",
+      "languageHint": "LOGINA soạn nhiệm vụ bằng ngôn ngữ này. Với tệp của thầy/cô, LOGINA soạn thêm bản dịch để thầy/cô duyệt.",
+      "goal": "Học sinh cần luyện điều gì?",
+      "lessonTitle": "Tên bài học",
       "subject": "Môn",
       "topic": "Chủ đề",
-      "structureTitle": "5 nhiệm vụ",
-      "structureNote": "Cấu trúc cố định để so sánh được giữa các bài.",
-      "analyze": "Phân tích học liệu",
-      "noMaterial": "Thầy/cô hãy chọn tệp hoặc dùng học liệu mẫu."
+      "analyze": "Đọc học liệu",
+      "noMaterial": "Thầy/cô hãy chọn tệp hoặc dùng bài mẫu.",
+      "drop": "Thả tệp PDF hoặc Word vào đây",
+      "sampleNote": "Các mục đã được điền sẵn. Thầy/cô có thể sửa, hoặc tiếp tục luôn.",
+      "more": "Tùy chọn thêm (mục tiêu, môn, chủ đề, ngôn ngữ)",
+      "optional": "Không bắt buộc",
+      "goalExample": "Ví dụ: dùng số liệu trong bài để bảo vệ một nhận định",
+      "subjectExample": "Ví dụ: Địa lí",
+      "topicExample": "Ví dụ: Lao động và việc làm"
     },
     "t02": {
       "thoughtsLabel": "Suy nghĩ của AI ở bước {{step}}",
-      "jumpLatest": "Xem mới nhất",
       "jumpNew": "{{count}} mới · Xem mới nhất",
-      "finished": "Đã phân tích xong",
-      "finishedLede": "LOGINA đã đọc và đối chiếu nguồn. Thầy/cô xem lại kết quả rồi tiếp tục.",
-      "toClarify": "Tiếp tục: Làm rõ học liệu →",
-      "toSource": "Tiếp tục: Duyệt nguồn →",
-      "liveTiming": "Học liệu mới có thể mất vài phút để đọc. Thầy/cô có thể rời trang và quay lại sau.",
+      "finished": "LOGINA đã đọc xong học liệu",
       "language": {
         "question": "Tệp của thầy/cô có vẻ là {{detected}}. Dùng {{detected}} cho bài này?",
         "useDetected": "Dùng {{lang}}",
         "keepChosen": "Giữ {{lang}}"
       },
-      "title": "Đang phân tích học liệu…",
-      "crumb": "Phân tích học liệu",
-      "lede": "Ở bước này LOGINA chỉ đọc và đối chiếu nguồn, chưa viết nhiệm vụ.",
+      "title": "LOGINA đang đọc học liệu…",
+      "crumb": "Đọc học liệu",
+      "lede": "Lúc này LOGINA chỉ đọc và đối chiếu. LOGINA soạn nhiệm vụ sau khi thầy/cô duyệt học liệu.",
       "progress": "Tiến độ",
       "steps": "{{done}}/{{total}} bước",
       "running": "Đang chạy",
@@ -71,49 +63,23 @@
       "showThoughts_one": "Xem {{count}} suy nghĩ của AI",
       "showThoughts": "Xem {{count}} suy nghĩ của AI",
       "hideThoughts_one": "Ẩn {{count}} suy nghĩ của AI",
-      "hideThoughts": "Ẩn {{count}} suy nghĩ của AI"
+      "hideThoughts": "Ẩn {{count}} suy nghĩ của AI",
+      "foundPoints_one": "LOGINA tìm thấy {{count}} điểm cần thầy/cô quyết định trước khi soạn nhiệm vụ.",
+      "foundPoints": "LOGINA tìm thấy {{count}} điểm cần thầy/cô quyết định trước khi soạn nhiệm vụ.",
+      "foundNone": "Không có điểm nào cần quyết định. Thầy/cô xem qua các dữ kiện rồi duyệt học liệu.",
+      "did": "LOGINA đã làm gì",
+      "continue": "Tiếp tục",
+      "allThoughts": "LOGINA đã nghĩ gì",
+      "allShow_one": "Xem LOGINA đã nghĩ gì ({{count}} ghi chú)",
+      "allShow": "Xem LOGINA đã nghĩ gì ({{count}} ghi chú)",
+      "allHide_one": "Ẩn những gì LOGINA đã nghĩ ({{count}} ghi chú)",
+      "allHide": "Ẩn những gì LOGINA đã nghĩ ({{count}} ghi chú)"
     },
-    "t05": {
-      "readByAiNotice": "LOGINA đã đọc tệp này bằng AI. Thầy/cô hãy đối chiếu đoạn trích và số liệu với bản gốc trước khi duyệt.",
-      "readByAi": "Đọc bằng AI",
-      "openOriginal": "Mở trang gốc",
-      "locator": {
-        "page": "Trang {{n}}",
-        "section": "Mục {{n}}"
-      },
-      "title": "Duyệt nguồn",
-      "claims": "Khẳng định từ nguồn",
-      "claim": "Khẳng định",
-      "evidence": "Căn cứ trong nguồn",
-      "location": "Vị trí",
-      "status": "Trạng thái",
-      "decisions": "Quyết định của thầy/cô",
-      "decisionsFrom": "Từ bước Làm rõ học liệu",
-      "openLimit": "Giới hạn: {{bounds}}",
-      "ready": "Sẵn sàng duyệt",
-      "blockers_one": "{{count}} điểm chặn trong phạm vi xem",
-      "blockers": "{{count}} điểm chặn trong phạm vi xem",
-      "located": "Mọi khẳng định đều có vị trí trong nguồn",
-      "approve": "Duyệt nguồn (Duyệt 1)",
-      "note": "Chỉ sau khi duyệt, LOGINA mới viết 5 nhiệm vụ từ phiên bản nguồn này. Sửa nguồn sau đó sẽ tạo phiên bản mới để thầy/cô duyệt lại.",
-      "back": "← Quay lại Làm rõ học liệu",
-      "keepOpenTag": "Giữ mở",
-      "excludedTag": "Đã loại",
-      "claimStatus": {
-        "VERIFIED": "Đã xác minh",
-        "CONTEXT_ONLY": "Chỉ làm bối cảnh",
-        "INSUFFICIENT": "Chưa đủ căn cứ",
-        "EXCLUDED": "Đã loại"
-      }
-    },
-    "approvalBadge": "Duyệt {{n}}",
-    "stepNow": "Bước {{n}} trên 5: {{name}}",
+    "stepNow": "Bước {{n}} trên 3: {{name}}",
     "stepper": {
-      "0": "Tải lên",
-      "1": "Làm rõ",
-      "2": "Kiểm tra nguồn",
-      "3": "Xem lại bài",
-      "4": "Duyệt và giao"
+      "0": "Thêm học liệu",
+      "1": "Kiểm tra học liệu",
+      "2": "Nhiệm vụ"
     },
     "pairs": {
       "corner": "Nhận định x Thẻ"
@@ -128,64 +94,11 @@
       "opensNewTab": "mở trong thẻ mới"
     },
     "taskType": {
-      "Q1": "Nhận định + căn cứ",
+      "Q1": "Nhận định và căn cứ",
       "Q2": "Xếp thẻ",
       "Q3": "Đánh đổi",
       "Q4": "Phản biện",
       "Q5": "Hoàn thành câu"
-    },
-    "t03": {
-      "crumb": "Làm rõ học liệu",
-      "title": "Làm rõ học liệu",
-      "lede_one": "LOGINA tìm thấy {{count}} điểm có thể làm sai câu trả lời hoặc mục tiêu bài học. Thầy/cô cần xử lý hoặc loại mọi điểm chặn trước khi duyệt nguồn.",
-      "lede": "LOGINA tìm thấy {{count}} điểm có thể làm sai câu trả lời hoặc mục tiêu bài học. Thầy/cô cần xử lý hoặc loại mọi điểm chặn trước khi duyệt nguồn.",
-      "blockers_one": "{{count}} điểm chặn chưa xử lý",
-      "blockers": "{{count}} điểm chặn chưa xử lý",
-      "review_one": "{{count}} cần xem lại",
-      "review": "{{count}} cần xem lại",
-      "resolved": "{{count}} đã xử lý",
-      "alwaysShown": "Mọi điểm chặn luôn hiển thị, không bị thu gọn.",
-      "material": "Học liệu gốc",
-      "unchanged": "Học liệu gốc luôn được giữ nguyên. Quyết định của thầy/cô được lưu riêng, kèm lịch sử.",
-      "point": "Điểm {{n}}",
-      "severity": {
-        "BLOCKER": "CHẶN",
-        "REVIEW": "CẦN XEM LẠI"
-      },
-      "resolvedTag": "ĐÃ XỬ LÝ",
-      "current": "Cách hiểu hiện tại:",
-      "confirm": "Xác nhận cách hiểu hiện tại",
-      "useSuggestion": "Dùng gợi ý đã chọn",
-      "suggestions": "Gợi ý của AI, kèm căn cứ trong nguồn",
-      "adjust": "Tự điều chỉnh",
-      "or": "Hoặc:",
-      "keepOpen": "Giữ mở có giới hạn",
-      "exclude": "Loại khỏi bài",
-      "reopen": "Mở lại",
-      "save": "Lưu",
-      "adjustLabel": "Cách diễn đạt của thầy/cô",
-      "teacherReading": "Lưu là: cách hiểu của giáo viên",
-      "bounds": "Bài học được phép nói gì",
-      "why": "Vì sao để ngỏ",
-      "excludeReason": "Vì sao loại điểm này?",
-      "excludeConfirm": "Loại điểm này",
-      "resolvedBy": "{{who}} đã lưu lúc {{when}}",
-      "continue": "Tiếp tục: Duyệt nguồn →",
-      "blocked": "Thầy/cô hãy xử lý hoặc loại mọi điểm chặn để tiếp tục.",
-      "next": "Tới điểm chặn tiếp theo"
-    },
-    "goApproval": "Đến Duyệt 2",
-    "status": {
-      "NONE": "Chưa có bản nháp",
-      "GENERATING": "Đang soạn",
-      "VALIDATING": "Đang kiểm tra lại",
-      "STALE": "Đã cũ",
-      "BLOCKED": "Chặn",
-      "REVIEW_REQUIRED": "Cần xem lại",
-      "MACHINE_PASS": "Đạt kiểm tra máy",
-      "APPROVED": "Đã duyệt",
-      "FAILED": "Kiểm tra lỗi",
-      "SUPERSEDED": "Đã thay thế"
     },
     "gateName": {
       "QG1": "Mục tiêu dạy học",
@@ -197,7 +110,6 @@
       "TRANSLATION": "Bản dịch"
     },
     "sourceRef": {
-      "label": "Nguồn",
       "page": "Trang {{n}}",
       "pages": "Trang {{n}}",
       "paragraph": "đoạn {{n}}",
@@ -212,48 +124,12 @@
       "BLOCKER": "Chặn"
     },
     "t06": {
-      "title": "Đủ căn cứ và tạo nhiệm vụ",
-      "lede": "Mỗi nhiệm vụ được kiểm tra riêng: nguồn có hỗ trợ đáp án đúng, loại trừ phương án sai và câu Thử nghĩ thêm không?",
-      "count": "5 nhiệm vụ",
-      "ready": "{{ready}}/{{total}} bản nháp sẵn sàng",
-      "enough": "Đủ căn cứ",
-      "draft": "Bản nháp",
-      "paused": "Tạm dừng, chờ thầy/cô",
-      "approvalWhy": "Có thể đến Duyệt 2 khi cả 5 bản nháp đã sẵn sàng.",
-      "drafting": "Đang soạn…",
-      "checking": "Đang kiểm tra…",
-      "notChecked": "Chưa kiểm tra",
       "wait": "Soạn và dịch từ tài liệu của thầy/cô có thể mất tới 15 phút. Bản nháp nào xong sẽ hiện ở đây.",
-      "elapsed": "Đã chạy {{minutes}} phút {{seconds}} giây",
-      "progress": {
-        "DRAFTING": "Đang soạn…",
-        "CHECKING": "Đang kiểm tra…",
-        "TRANSLATING": "Đang dịch…",
-        "FAILED": "Chưa hoàn thành",
-        "READY": "Sẵn sàng"
-      },
-      "sufficiency": {
-        "SUFFICIENT": "Đủ",
-        "UNCERTAIN": "Chưa chắc",
-        "INSUFFICIENT": "Chưa đủ"
-      },
-      "needsDecision": "{{slot}} cần thầy/cô quyết định",
-      "othersContinue": "Các nhiệm vụ khác vẫn đang được soạn",
-      "choice": {
-        "REFOCUS": "Đổi trọng tâm phản biện",
-        "ADD_SOURCE": "Bổ sung nguồn về năng suất lao động",
-        "LEAVE_EMPTY": "Để Q4 trống trong bộ này"
-      },
-      "choiceNote": {
-        "REFOCUS": "Dùng những gì nguồn đã có.",
-        "ADD_SOURCE": "Quay lại bước nguồn; cần duyệt nguồn lại.",
-        "LEAVE_EMPTY": "Bộ bài chưa đủ 5 nhiệm vụ nên chưa giao được."
-      },
-      "regenerate": "Tạo lại {{slot}} theo lựa chọn này"
+      "elapsed": "Đã chạy {{minutes}} phút {{seconds}} giây"
     },
     "t07": {
-      "tryCase": "Thử một trường hợp",
-      "tryHint": "Chọn như một học sinh để xem câu Thử nghĩ thêm sẽ hiện",
+      "tryCase": "Thử như một học sinh",
+      "tryHint": "Chọn một đáp án để xem câu hỏi nào hiện ra",
       "statement": "Nhận định",
       "card": "Thẻ căn cứ",
       "tryRun": "Xem câu gợi ý",
@@ -263,25 +139,18 @@
       "saveRecheck": "Lưu và kiểm tra lại",
       "statements": "{{count}} nhận định",
       "cards": "{{count}} thẻ căn cứ",
-      "version": "Bản nháp v{{version}}",
-      "question": "Câu hỏi",
-      "thinkAgain": "Thử nghĩ thêm",
-      "oneEach": "Mỗi học sinh nhận một câu Thử nghĩ thêm trong số này sau khi chốt câu trả lời.",
+      "thinkAgain": "Các câu “Thử nghĩ thêm”",
+      "thinkAgainCount_one": "{{count}} câu “Thử nghĩ thêm”",
+      "thinkAgainCount": "{{count}} câu “Thử nghĩ thêm”",
+      "oneEach": "Mỗi học sinh thấy một câu sau khi chốt",
       "studentsSee": "Học sinh cũng sẽ thấy",
       "supportedReason": "Nguồn ủng hộ lí do này",
       "editPrompt": "Sửa {{label}}",
-      "checksTitle": "Kiểm tra",
-      "allPassed": "Đạt tất cả mục kiểm tra",
-      "needReview_one": "{{count}} mục cần thầy/cô xem",
-      "needReview": "{{count}} mục cần thầy/cô xem",
-      "showAll": "Xem tất cả mục kiểm tra",
-      "hideAll": "Ẩn các mục kiểm tra",
       "tryStatement": "Nhận định {{letter}}",
       "tryCard": "Thẻ {{letter}}"
     },
     "t08": {
-      "title": "Kiểm tra logic Q1",
-      "back": "← Matching Preview",
+      "title": "Quy tắc đáp án của Q1",
       "advanced": "Nâng cao, không bắt buộc",
       "tab": {
         "pairs": "Đánh giá 16 cặp",
@@ -293,12 +162,12 @@
       "invalidates": "Lưu sẽ tạo bản nháp mới, đánh dấu bản xem trước đã cũ và kiểm tra lại các cặp và câu liên quan."
     },
     "t09": {
-      "title": "Bản xem trước đã cũ vì thầy/cô vừa sửa.",
-      "body": "LOGINA đang kiểm tra lại phần liên quan. Q2 đến Q5 giữ nguyên trạng thái, nguồn đã duyệt không đổi."
+      "title": "LOGINA đang kiểm tra phần thầy/cô vừa sửa.",
+      "body": "Các nhiệm vụ khác giữ nguyên."
     },
     "t10": {
       "title": "Sửa nguồn",
-      "tag": "Làm lại Duyệt 1, nguồn v{{version}}",
+      "tag": "Thầy/cô duyệt lại, phiên bản {{version}}",
       "lede": "Sửa ở đây sẽ tạo phiên bản nguồn mới. Phiên bản trước và bài đã giao giữ nguyên.",
       "claim": "Khẳng định đang sửa",
       "impact": "Ảnh hưởng của thay đổi",
@@ -306,7 +175,7 @@
       "after": "Sau khi duyệt",
       "yes": "Có, {{refs}}",
       "no": "Không",
-      "regenerate": "Soạn lại, kiểm tra lại, làm lại Duyệt 2",
+      "regenerate": "Soạn và kiểm tra lại, rồi thầy/cô duyệt lại",
       "keeps": "Giữ nguyên",
       "assigned": "Các bản đã giao không đổi: {{releases}}.",
       "approve": "Duyệt nguồn v{{version}}",
@@ -316,7 +185,6 @@
       "refusedTitle": "Không lưu được Sửa nhanh",
       "refused": "Câu mới có nội dung không có trong nguồn đã duyệt. Sửa nhanh chỉ để sửa cách viết, không để thêm dữ kiện mới.",
       "keepWording": "Bỏ số liệu, giữ câu chữ",
-      "editSource": "Sửa nguồn (Duyệt 1 lại)",
       "revert": "Quay lại cách viết cũ",
       "conflictTitle": "Có người khác đã lưu trước",
       "conflict": "Có người khác đã lưu trước. Thay đổi của thầy/cô chưa được lưu để không ghi đè phiên bản đó.",
@@ -324,37 +192,9 @@
       "copy": "Sao chép câu của thầy/cô",
       "failedTitle": "Kiểm tra lại không hoàn tất",
       "failed": "LOGINA chưa kiểm tra xong phiên bản này. Kết quả Đạt trước đó không được dùng lại.",
-      "cantApprove": "{{slot}} chưa duyệt được"
+      "seeMaterial": "Xem lại học liệu"
     },
     "t12": {
-      "title": "Duyệt nhiệm vụ",
-      "tag": "Duyệt 2 / 2",
-      "lede": "Duyệt từng nhiệm vụ đúng như học sinh sẽ nhận. Điểm chặn phải sửa. Cảnh báo sư phạm có thể sửa hoặc chấp nhận kèm lý do.",
-      "approved": "{{count}}/5 đã duyệt",
-      "results": "Kết quả kiểm định",
-      "preview": "Bản xem trước",
-      "approval": "Duyệt",
-      "decided": "Đã có quyết định",
-      "openToFix": "Mở để sửa",
-      "notReady": "Mỗi nhiệm vụ cần có bản nháp trước khi đến Duyệt 2.",
-      "backToTasks": "Quay lại danh sách nhiệm vụ",
-      "acceptWithReason": "Chấp nhận kèm lý do",
-      "acceptWarning": "Chấp nhận cảnh báo, ghi lý do",
-      "stillSays": "Kết quả máy vẫn ghi “Cần xem lại”, không đổi thành “Đạt”. Quyết định được lưu kèm tên và thời gian.",
-      "saveDecision": "Lưu quyết định",
-      "fix": "Sửa và kiểm tra lại",
-      "view": "Xem nhiệm vụ",
-      "approve": "Duyệt",
-      "approveSlot": "Duyệt {{slot}}",
-      "review": "Xem {{slot}}",
-      "changes": "THAY ĐỔI TỪ LẦN XEM TRƯỚC",
-      "noBlockers": "Không có điểm chặn",
-      "warningsDecided": "Cảnh báo đã có quyết định",
-      "confirm": "Thầy/cô đã xem {{slot}} đúng như học sinh sẽ nhận.",
-      "assignCount": "Giao bài ({{count}}/5)",
-      "change": {
-        "PREVIEW_CHANGED": "Nhiệm vụ này đã thay đổi từ lần thầy/cô xem trước."
-      },
       "translation": {
         "title": "{{slot}}: hai ngôn ngữ",
         "save": "Lưu và kiểm tra lại",
@@ -372,25 +212,7 @@
           "BLOCKED": "Phải sửa",
           "FAILED": "Thất bại"
         }
-      },
-      "why": {
-        "translation": "Hãy chờ bản dịch, hoặc sửa bản dịch, trước khi duyệt.",
-        "blockers": "Hãy xử lý các điểm chặn trước khi duyệt.",
-        "warnings": "Hãy quyết định về các cảnh báo trước khi duyệt.",
-        "status": "Hãy chờ kiểm tra xong.",
-        "confirm": "Hãy đánh dấu ô xác nhận."
-      },
-      "assignWhy": "Hãy duyệt mọi nhiệm vụ để giao bài."
-    },
-    "t13": {
-      "title": "Giao bài",
-      "lede": "Cả 5 nhiệm vụ đã được duyệt. Giao bài chỉ gửi bản đã khóa tới học sinh, không phải một lần duyệt nội dung nữa.",
-      "due": "Hạn nộp (không bắt buộc)",
-      "noTimer": "Học sinh chỉ thấy ngày hạn, không có đồng hồ đếm ngược.",
-      "message": "Lời nhắn cho học sinh (không bắt buộc)",
-      "version": "Bản sẽ giao",
-      "withReason": "Có lý do",
-      "pinned": "Lượt làm của học sinh luôn dùng đúng các phiên bản này."
+      }
     },
     "t14": {
       "title": "Kết quả lớp học",
@@ -466,10 +288,10 @@
       "firstWhyWrong": "Vì sao câu trả lời đầu tiên sai:"
     },
     "job": {
-      "read": "Đọc học liệu và ghi lại vị trí nguồn",
-      "claims": "Tách nhận định và căn cứ trong nguồn",
-      "issues": "Tìm điểm chưa rõ, thiếu thông tin, không khớp hoặc giả định ẩn",
-      "questions": "Hỏi thầy/cô về các điểm cần quyết định",
+      "read": "Đọc học liệu và ghi lại vị trí từng phần",
+      "claims": "Tách nhận định và căn cứ",
+      "issues": "Tìm điểm chưa rõ và thông tin còn thiếu",
+      "questions": "Liệt kê các điểm cần thầy/cô",
       "sufficiency": "Kiểm tra căn cứ cho từng nhiệm vụ",
       "drafts": "Soạn các nhiệm vụ",
       "checks": "Chạy kiểm tra chất lượng",
@@ -480,6 +302,145 @@
     "optionRef": {
       "statement": "nhận định {{letter}}",
       "card": "thẻ {{letter}}"
+    },
+    "stepGate": {
+      "approveMaterial": "Thầy/cô duyệt học liệu",
+      "approvedMaterial": "Thầy/cô đã duyệt học liệu",
+      "approveTasks": "Thầy/cô duyệt nhiệm vụ"
+    },
+    "check": {
+      "crumb": "Kiểm tra học liệu",
+      "title": "Kiểm tra học liệu",
+      "lede_one": "LOGINA tìm thấy {{count}} điểm có thể làm nhiệm vụ thiếu công bằng hoặc sai. Thầy/cô quyết định điểm này rồi duyệt học liệu.",
+      "lede": "LOGINA tìm thấy {{count}} điểm có thể làm nhiệm vụ thiếu công bằng hoặc sai. Thầy/cô quyết định từng điểm rồi duyệt học liệu.",
+      "ledeNone": "LOGINA không thấy điểm nào chưa rõ. Thầy/cô xem qua các dữ kiện rồi duyệt học liệu.",
+      "material": "Học liệu của thầy/cô",
+      "point": "Điểm {{n}}",
+      "pointLead": "Điểm {{n}}.",
+      "must": "Cần quyết định",
+      "worth": "Nên xem qua",
+      "answers": "Các cách xử lý điểm này",
+      "suggests": "LOGINA gợi ý cách này.",
+      "accept": "Dùng gợi ý",
+      "changeIt": "Sửa lại",
+      "leaveOut": "Bỏ điểm này",
+      "leftOutReason": "Giáo viên đã bỏ điểm này khỏi bài.",
+      "ownWords": "Nhiệm vụ nên nói thế nào",
+      "save": "Lưu",
+      "decided": "Đã quyết định.",
+      "leftOut": "Đã bỏ.",
+      "change": "Đổi",
+      "changePoint": "Đổi điểm {{n}}",
+      "facts_one": "{{count}} dữ kiện LOGINA dùng để soạn nhiệm vụ",
+      "facts": "{{count}} dữ kiện LOGINA dùng để soạn nhiệm vụ",
+      "allFound": "Đều có trong học liệu",
+      "notFound": "{{count}} chưa thấy trong học liệu",
+      "fact": "Dữ kiện",
+      "where": "Vị trí",
+      "noPlace": "Chưa thấy",
+      "factStatus": {
+        "CONTEXT_ONLY": "Chỉ làm bối cảnh.",
+        "INSUFFICIENT": "Chưa đủ căn cứ."
+      },
+      "readByAi": "LOGINA đã đọc tệp này bằng AI. Thầy/cô hãy đối chiếu đoạn trích và số liệu với bản gốc trước khi duyệt.",
+      "openOriginal": "Mở tệp gốc",
+      "left_one": "Còn {{count}} điểm cần thầy/cô quyết định.",
+      "left": "Còn {{count}} điểm cần thầy/cô quyết định.",
+      "allDecided_one": "Đã quyết định xong.",
+      "allDecided": "Đã quyết định cả {{count}} điểm.",
+      "lookThenApprove_one": "Thầy/cô xem qua {{count}} dữ kiện rồi duyệt.",
+      "lookThenApprove": "Thầy/cô xem qua {{count}} dữ kiện rồi duyệt.",
+      "cannotApprove": "Có dữ kiện chưa thấy trong học liệu nên chưa duyệt được.",
+      "approve": "Duyệt học liệu",
+      "approvedNote": "Thầy/cô đã duyệt học liệu này.",
+      "goTasks": "Đến các nhiệm vụ"
+    },
+    "tasks": {
+      "title": "5 nhiệm vụ của thầy/cô",
+      "lede": "LOGINA soạn các nhiệm vụ này từ học liệu và đã kiểm tra từng nhiệm vụ. Học sinh chỉ nhận nhiệm vụ sau khi thầy/cô duyệt.",
+      "approved": "Đã duyệt {{count}}/{{total}}",
+      "approveClean_one": "Duyệt {{count}} nhiệm vụ không có vấn đề",
+      "approveClean": "Duyệt {{count}} nhiệm vụ không có vấn đề",
+      "found": "LOGINA thấy gì",
+      "actions": "Thao tác",
+      "state": {
+        "approved": "Thầy/cô đã duyệt",
+        "choice": "Cần thầy/cô chọn",
+        "failed": "Chưa hoàn thành",
+        "fix_one": "{{count}} điểm cần sửa",
+        "fix": "{{count}} điểm cần sửa",
+        "look_one": "{{count}} điểm nên xem",
+        "look": "{{count}} điểm nên xem",
+        "kept": "Thầy/cô giữ nguyên",
+        "ready": "Đã kiểm tra, không có vấn đề"
+      },
+      "working": {
+        "DRAFTING": "Đang soạn…",
+        "CHECKING": "Đang kiểm tra…",
+        "TRANSLATING": "Đang dịch…"
+      },
+      "bothLanguages": "Đã kiểm tra cả tiếng Anh và tiếng Việt.",
+      "view": "Xem",
+      "viewSlot": "Xem {{slot}}",
+      "open": "Mở {{slot}}",
+      "approve": "Duyệt",
+      "approveSlot": "Duyệt {{slot}}",
+      "choiceFor": "Lựa chọn cho {{slot}}",
+      "choice": {
+        "REFOCUS": "Dùng những gì học liệu đã có",
+        "ADD_SOURCE": "Dùng học liệu có căn cứ này"
+      },
+      "choiceNote": {
+        "REFOCUS": "LOGINA soạn lại nhiệm vụ theo hướng đó.",
+        "ADD_SOURCE": "LOGINA đọc một tệp cho mỗi bài, nên thầy/cô hãy bổ sung vào tệp và tạo bộ bài mới."
+      },
+      "rewrite": "Soạn lại {{slot}}",
+      "newLesson": "Tạo bộ bài mới"
+    },
+    "task": {
+      "title": "{{slot}}, {{name}}",
+      "question": "Câu hỏi học sinh thấy",
+      "right": "Đáp án đúng",
+      "wrong": "Đáp án sai",
+      "lookHere": "Nên xem câu này",
+      "sideLabel": "Duyệt {{slot}}",
+      "editStatement": "Sửa nhận định {{letter}}",
+      "seePrompts": "Xem các câu hỏi",
+      "seeTranslation": "Xem bản dịch",
+      "keep": "Giữ nguyên",
+      "keptReason": "Giáo viên giữ nguyên.",
+      "translationFailed": "Bản dịch chưa xong. Thầy/cô hãy dịch lại trước khi duyệt.",
+      "clear": {
+        "ready": "Không có gì cần sửa.",
+        "kept": "Thầy/cô đã giữ nguyên.",
+        "approved": "Thầy/cô đã duyệt nhiệm vụ này.",
+        "working": "LOGINA vẫn đang xử lý."
+      },
+      "hint": {
+        "editing": "Thầy/cô hãy lưu hoặc hủy phần đang sửa trước.",
+        "ready": "Học sinh nhận đúng những gì thầy/cô thấy ở đây.",
+        "fix": "Thầy/cô duyệt được {{slot}} sau khi sửa.",
+        "look": "Thầy/cô sửa hoặc giữ nguyên, rồi duyệt {{slot}}.",
+        "failed": "Thầy/cô duyệt được {{slot}} khi kiểm tra xong.",
+        "working": "Thầy/cô duyệt được {{slot}} khi kiểm tra xong.",
+        "approved": "Nếu sửa, thầy/cô cần duyệt lại."
+      },
+      "backToTasks": "Quay lại các nhiệm vụ",
+      "more": "Thêm: xem toàn bộ kiểm tra",
+      "moreRules": "Thêm: xem toàn bộ kiểm tra và quy tắc đáp án",
+      "rules": "Xem quy tắc đáp án"
+    },
+    "assign": {
+      "class": "Lớp",
+      "oneClass": "Lớp: {{name}}",
+      "ready": "Đã duyệt cả 5. Có thể giao bài.",
+      "waiting": "Duyệt cả 5 nhiệm vụ để giao bài.",
+      "send": "Giao cho lớp",
+      "extras": "Hạn nộp và lời nhắn cho học sinh",
+      "optional": "Không bắt buộc",
+      "due": "Hạn nộp",
+      "noTimer": "Học sinh chỉ thấy ngày hạn, không có đồng hồ đếm ngược.",
+      "message": "Lời nhắn cho học sinh"
     }
   },
   "errors": {
@@ -495,8 +456,8 @@
     "TRANSLATION_MIXED": "Có nhiệm vụ chưa có bản dịch được duyệt. Thầy/cô hãy duyệt bản dịch của mọi nhiệm vụ trước.",
     "NOT_AN_UPLOAD": "Bài mẫu đã có sẵn hai ngôn ngữ.",
     "TRANSLATION_NOT_RETRYABLE": "Bản dịch này không cần dịch lại.",
-    "TIMED_OUT": "Việc này mất quá lâu nên đã dừng lại. Các bản nháp đã xong vẫn được lưu. Thầy/cô hãy chọn một mục bên dưới để soạn tiếp.",
-    "AI_FAILED": "Có nhiệm vụ chưa soạn được. Các bản nháp đã xong vẫn được lưu. Thầy/cô hãy chọn một mục bên dưới để thử lại.",
+    "TIMED_OUT": "Việc này mất quá lâu nên đã dừng lại. Phần đã xong vẫn được lưu. Thầy/cô hãy bấm Thử lại cho phần còn lại.",
+    "AI_FAILED": "Có phần chưa hoàn thành. Phần đã xong vẫn được lưu. Thầy/cô hãy bấm Thử lại cho phần còn lại.",
     "AI_BUSY": "Dịch vụ AI đang quá tải nên việc này đã dừng. Phần đã xong vẫn được lưu. Thầy/cô hãy thử lại sau một phút.",
     "NOT_FOUND": "Không tìm thấy nội dung này.",
     "VERSION_CONFLICT": "Đã có phiên bản mới hơn. Thầy/cô hãy tải lại để xem.",
@@ -562,7 +523,8 @@
       "system": "Theo thiết bị"
     },
     "langFailed": "Chưa đổi được ngôn ngữ. Em thử lại nhé.",
-    "resetDemo": "Đặt lại bản dùng thử"
+    "resetDemo": "Đặt lại bản dùng thử",
+    "tasksTitle": "Nhiệm vụ"
   },
   "demo": {
     "jumpSampleOnly": "Chỉ cho bộ bài mẫu",
@@ -851,11 +813,11 @@
     "new": "Tạo bộ bài",
     "empty": "Chưa có bộ bài nào.",
     "stage": {
-      "CREATE": "Tạo & tải lên",
-      "CLARIFY": "Làm rõ học liệu",
-      "SOURCE_REVIEW": "Duyệt nguồn",
-      "GENERATE_PREVIEW": "Tạo & xem trước",
-      "APPROVE_ASSIGN": "Duyệt 2 & giao",
+      "CREATE": "Thêm học liệu",
+      "CLARIFY": "Kiểm tra học liệu",
+      "SOURCE_REVIEW": "Kiểm tra học liệu",
+      "GENERATE_PREVIEW": "Nhiệm vụ",
+      "APPROVE_ASSIGN": "Nhiệm vụ",
       "ASSIGNED": "Đã giao"
     },
     "uploaded": "Tệp của thầy/cô",

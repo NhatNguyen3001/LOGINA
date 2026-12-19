@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate, useParams } from '@tanstack/react-router';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Fold } from '@/components/logina/Fold';
 import { AiBusyNote } from '@/components/logina/AiBusyNote';
 import { ThoughtsBox } from '@/components/logina/ThoughtsBox';
 import { LoadingSkeleton } from '@/components/logina/LoadingSkeleton';
@@ -30,8 +31,8 @@ const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds
 function Thoughts({ thoughts }: { thoughts: Thought[] }) {
   return (
     <ol className="thoughts" lang="en">
-      {thoughts.map(({ at, title, text }) => (
-        <li key={`${at}-${title}`}>
+      {thoughts.map(({ step, at, title, text }) => (
+        <li key={`${step}-${at}-${title}`}>
           <time className="num">{clock(at)}</time>
           <div>
             {title ? <b>{title}</b> : null}
@@ -64,6 +65,21 @@ function StepThoughts({ step }: { step: JobDTO['steps'][number] & { thoughts: Th
   );
 }
 
+/** Once the reading is done, every note sits in one fold that starts closed. The box measures itself, so it waits until it shows. */
+function AllThoughts({ thoughts }: { thoughts: Thought[] }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  return (
+    <Fold look="line" title={t(open ? 'teacher.t02.allHide' : 'teacher.t02.allShow', { count: thoughts.length })} open={open} onOpenChange={setOpen}>
+      {open ? (
+        <ThoughtsBox label={t('teacher.t02.allThoughts')} follow={false} count={thoughts.length}>
+          <Thoughts thoughts={thoughts} />
+        </ThoughtsBox>
+      ) : null}
+    </Fold>
+  );
+}
+
 function StepIcon({ status }: { status: JobDTO['steps'][number]['status'] }) {
   const { t } = useTranslation();
   if (status === 'DONE') return <span className="ok">{'✓'}</span>;
@@ -92,10 +108,10 @@ export function AnalyzePage() {
 
   /** The teacher reads the result first, then moves on when ready. */
   const review = useQuery({ queryKey: qk.sourceReview(id), queryFn: () => getSourceReview(id), enabled: finished });
-  const nextStep = review.data ? (review.data.issues.length > 0 ? 'clarify' : 'source') : null;
+  const undecided = review.data?.issues.filter((issue) => issue.state === 'UNRESOLVED').length;
   const goOn = async () => {
     await queryClient.invalidateQueries({ queryKey: qk.lesson(id) });
-    await navigate({ to: nextStep === 'clarify' ? '/t/lessons/$id/clarify' : '/t/lessons/$id/source', params: { id } });
+    await navigate({ to: '/t/lessons/$id/check', params: { id } });
   };
 
   const stop = useMutation({
@@ -121,6 +137,8 @@ export function AnalyzePage() {
   const percent = steps.length ? Math.round((done / steps.length) * 100) : 0;
   const question = job.data?.question;
   const unreadable = lesson.isError || job.isError;
+  const trace = job.data?.trace ?? [];
+  const finishedLede = undecided === undefined ? null : undecided > 0 ? t('teacher.t02.foundPoints', { count: undecided }) : t('teacher.t02.foundNone');
 
   return (
     <>
@@ -132,7 +150,7 @@ export function AnalyzePage() {
       <Stepper current={1} />
       <div className="stack">
         <h1 className="h1">{t(finished ? 'teacher.t02.finished' : 'teacher.t02.title')}</h1>
-        <p className="lede">{t(finished ? 'teacher.t02.finishedLede' : 'teacher.t02.lede')}</p>
+        <p className="lede">{finished ? finishedLede : t('teacher.t02.lede')}</p>
       </div>
       {question ? (
         <div className={cardVariants({ edge: 'accent' })}>
@@ -159,7 +177,7 @@ export function AnalyzePage() {
       {!job.data && !unreadable ? <LoadingSkeleton /> : null}
       {job.data ? <div className={cardVariants()}>
         <div className="row">
-          <h3 className="s15 b">{t('teacher.t02.progress')}</h3>
+          <h2 className="s15 b">{t(finished ? 'teacher.t02.did' : 'teacher.t02.progress')}</h2>
           <span className="sp" />
           <span className="s13 sec num">{t('teacher.t02.steps', { done, total: steps.length })}</span>
         </div>
@@ -171,11 +189,12 @@ export function AnalyzePage() {
               <div className="grow stack step-body">
                 <span className="m">{t(`teacher.job.${step.label}`, { defaultValue: step.label })}</span>
                 {waitOf(step.label) ? <AiBusyNote wait={waitOf(step.label)!} /> : null}
-                <StepThoughts step={{ ...step, thoughts: job.data?.trace?.filter((thought) => thought.step === step.label) ?? [] }} />
+                {finished ? null : <StepThoughts step={{ ...step, thoughts: trace.filter((thought) => thought.step === step.label) }} />}
               </div>
             </div>
           ))}
         </div>
+        {finished && trace.length > 0 ? <AllThoughts thoughts={trace} /> : null}
         {finished ? null : <div className="row">
           <span className="s13 sec grow">
             {t('teacher.t02.timing')}
@@ -187,7 +206,7 @@ export function AnalyzePage() {
       {finished ? (
         <div className="row">
           <span className="sp" />
-          <button type="button" className={buttonVariants()} aria-busy={!nextStep} disabled={!nextStep} onClick={() => void goOn()}>{t(nextStep === 'source' ? 'teacher.t02.toSource' : 'teacher.t02.toClarify')}</button>
+          <button type="button" className={buttonVariants()} onClick={() => void goOn()}>{t('teacher.t02.continue')}</button>
         </div>
       ) : null}
     </>

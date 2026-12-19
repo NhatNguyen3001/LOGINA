@@ -47,8 +47,8 @@ LOGINA turns a lesson source into a set of five reasoning tasks. AI reads the ma
 ### For teachers
 
 1. **Upload** a PDF or DOCX, up to 20 MB and 10 pages, or use the sample material.
-2. **Review the source.** AI reads the material, and the teacher resolves anything it flags. This ends in Approval 1.
-3. **Review the tasks.** AI drafts tasks Q1 to Q5, each with its student prompts, and every evidence quote is checked word for word against the approved source. AI also translates each task into the other language, English or Vietnamese, and a separate check compares the two versions. The teacher reviews both languages side by side. This ends in Approval 2.
+2. **Check the material.** AI reads the material, and the teacher decides every point it flags, then approves the material.
+3. **Review the tasks.** AI drafts tasks Q1 to Q5, each with its student prompts, and every evidence quote is checked word for word against the approved source. AI also translates each task into the other language, English or Vietnamese, and a separate check compares the two versions. The teacher reviews both languages side by side. The teacher approves each task before any student can get it.
 4. **Assign** the set to a class. Assigning distributes the tasks; it approves nothing.
 5. **Track** how students answered. Each answer has one of four outcomes: was right and stayed right, was wrong then got it right, was right then got it wrong, or was wrong and stayed wrong. Class results show the four outcomes, the common mistakes and the students who need follow-up, with a trace for each student. Students see their own outcomes on their results page.
 
@@ -80,7 +80,7 @@ Every screen has a light and a dark theme. GitHub shows the one that matches you
 
 | Choose a side, with no sign-in | Review what AI flagged in the material |
 |---|---|
-| <picture> <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/entry-dark.png" /> <img src="docs/screenshots/entry-light.png" alt="Entry page with cards to try LOGINA as a teacher or a student" /> </picture> | <picture> <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/teacher-clarify-dark.png" /> <img src="docs/screenshots/teacher-clarify-light.png" alt="Clarify material screen showing the source beside the points to resolve" /> </picture> |
+| <picture> <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/entry-dark.png" /> <img src="docs/screenshots/entry-light.png" alt="Entry page with cards to try LOGINA as a teacher or a student" /> </picture> | <picture> <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/teacher-check-dark.png" /> <img src="docs/screenshots/teacher-check-light.png" alt="Check material screen showing the material beside the points to decide" /> </picture> |
 
 | Answer on your own | Think again with one approved prompt |
 |---|---|
@@ -93,7 +93,7 @@ Every screen has a light and a dark theme. GitHub shows the one that matches you
   <img src="docs/screenshots/teacher-tracking-light.png" alt="Tracking dashboard with keep or revise counts and confidence from first to final answer for each task" />
 </picture>
 
-Light: [entry](docs/screenshots/entry-light.png), [clarify](docs/screenshots/teacher-clarify-light.png), [answer](docs/screenshots/student-answer-light.png), [think again](docs/screenshots/student-think-again-light.png), [tracking](docs/screenshots/teacher-tracking-light.png). Dark: [entry](docs/screenshots/entry-dark.png), [clarify](docs/screenshots/teacher-clarify-dark.png), [answer](docs/screenshots/student-answer-dark.png), [think again](docs/screenshots/student-think-again-dark.png), [tracking](docs/screenshots/teacher-tracking-dark.png).
+Light: [entry](docs/screenshots/entry-light.png), [check material](docs/screenshots/teacher-check-light.png), [answer](docs/screenshots/student-answer-light.png), [think again](docs/screenshots/student-think-again-light.png), [tracking](docs/screenshots/teacher-tracking-light.png). Dark: [entry](docs/screenshots/entry-dark.png), [check material](docs/screenshots/teacher-check-dark.png), [answer](docs/screenshots/student-answer-dark.png), [think again](docs/screenshots/student-think-again-dark.png), [tracking](docs/screenshots/teacher-tracking-dark.png).
 
 ## Architecture
 

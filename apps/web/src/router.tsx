@@ -1,20 +1,17 @@
 import { Toast } from '@/components/logina/Toast';
-import { Outlet, createRootRoute, createRoute, createRouter, useParams } from '@tanstack/react-router';
+import { Navigate, Outlet, createRootRoute, createRoute, createRouter, useParams } from '@tanstack/react-router';
 import { Suspense, useEffect, type ComponentType } from 'react';
 import { lazyScreen } from '@/lib/lazy-screen';
 import { UpdateBar } from '@/components/logina/UpdateBar';
 import { CrashScreen, NotFoundScreen } from '@/components/logina/CrashScreen';
 import { startUpdateChecks } from '@/lib/app-version';
 import { LoadingSkeleton } from '@/components/logina/LoadingSkeleton';
-import { useSessionLocale } from '@/lib/use-session-locale';
 import { EntryPage } from '@/features/entry/EntryPage';
 
 const screen = lazyScreen;
 
 const TeacherShell = screen(() => import('@/components/logina/TeacherShell'), 'TeacherShell');
 const LegalPage = screen(() => import('@/features/legal/LegalPage'), 'LegalPage');
-const ApprovePage = screen(() => import('@/features/approve/ApprovePage'), 'ApprovePage');
-const AssignPage = screen(() => import('@/features/approve/AssignPage'), 'AssignPage');
 const AnalyzePage = screen(() => import('@/features/lessons/AnalyzePage'), 'AnalyzePage');
 const CreateLesson = screen(() => import('@/features/lessons/CreateLesson'), 'CreateLesson');
 const LessonRedirect = screen(() => import('@/features/lessons/LessonRedirect'), 'LessonRedirect');
@@ -25,8 +22,7 @@ const LogicPage = screen(() => import('@/features/tasks/LogicPage'), 'LogicPage'
 const PreviewPage = screen(() => import('@/features/tasks/PreviewPage'), 'PreviewPage');
 const TasksPage = screen(() => import('@/features/tasks/TasksPage'), 'TasksPage');
 const SourceEditPage = screen(() => import('@/features/source/SourceEditPage'), 'SourceEditPage');
-const ClarifyPage = screen(() => import('@/features/source/ClarifyPage'), 'ClarifyPage');
-const SourcePage = screen(() => import('@/features/source/SourcePage'), 'SourcePage');
+const CheckPage = screen(() => import('@/features/source/CheckPage'), 'CheckPage');
 const Consent = screen(() => import('@/features/student/ConsentRoute'), 'ConsentRoute');
 const OpenAssignment = screen(() => import('@/features/student/OpenAssignment'), 'OpenAssignment');
 const ResultDetail = screen(() => import('@/features/student/ResultSet'), 'ResultDetail');
@@ -71,10 +67,12 @@ const teacher = (path: string, Screen: Screen) =>
     );
   });
 
-function PreviewWithSession() {
-  useSessionLocale();
-  return <PreviewPage />;
-}
+/** Addresses from before the three-step path, so old links and bookmarks still open the right step. */
+const moved = (path: string, to: '/t/lessons/$id/check' | '/t/lessons/$id/tasks') =>
+  page(path, () => {
+    const { id } = useParams({ strict: false }) as { id: string };
+    return <Navigate to={to} params={{ id }} replace />;
+  });
 
 const routeTree = rootRoute.addChildren([
   page('/', EntryPage),
@@ -88,14 +86,15 @@ const routeTree = rootRoute.addChildren([
   teacher('/t/lessons/new', () => <CreateLesson />),
   teacher('/t/lessons/$id', LessonRedirect),
   teacher('/t/lessons/$id/analyze', AnalyzePage),
-  teacher('/t/lessons/$id/clarify', ClarifyPage),
-  teacher('/t/lessons/$id/source', SourcePage),
+  teacher('/t/lessons/$id/check', CheckPage),
+  moved('/t/lessons/$id/clarify', '/t/lessons/$id/check'),
+  moved('/t/lessons/$id/source', '/t/lessons/$id/check'),
   teacher('/t/lessons/$id/source/edit', SourceEditPage),
   teacher('/t/lessons/$id/tasks', TasksPage),
-  page('/t/lessons/$id/tasks/$slot', PreviewWithSession),
+  teacher('/t/lessons/$id/tasks/$slot', PreviewPage),
   teacher('/t/lessons/$id/tasks/$slot/logic', LogicPage),
-  teacher('/t/lessons/$id/approve', ApprovePage),
-  teacher('/t/lessons/$id/assign', AssignPage),
+  moved('/t/lessons/$id/approve', '/t/lessons/$id/tasks'),
+  moved('/t/lessons/$id/assign', '/t/lessons/$id/tasks'),
   page('/t/assignments/$id', () => {
     const { id } = useParams({ strict: false }) as { id: string };
     return (

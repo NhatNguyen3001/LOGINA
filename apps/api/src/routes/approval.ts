@@ -72,6 +72,12 @@ async function buildRelease(db: Firestore, lessonId: string, draftId: string, dr
   };
 }
 
+/** A task with no draft or no finished check is left out of the list; any other failure still counts. */
+const notReadyYet = (error: unknown): undefined => {
+  if (error instanceof AppError && error.code === 'TASKS_NOT_READY') return undefined;
+  throw error;
+};
+
 const isAccepted = (finding: DocumentData, dispositions: DocumentData[]): boolean =>
   dispositions.some((d) => d.gateId === 'TRANSLATION' && d.findingCode === finding.findingCode && d.decision === 'TEACHER_ACCEPT_WITH_REASON');
 
@@ -146,9 +152,10 @@ export function approvalRoutes({ db, enqueue }: AppDeps): Hono<AppEnv> {
     const lessonId = lesson.id as string;
     const releases = (await db.collection(`lessons/${lessonId}/taskReleases`).get()).docs.map((d) => d.data());
 
+    const loaded = await Promise.all(SLOTS.map(async (slot) => ({ slot, task: await loadTask(lesson, slot).catch(notReadyYet) })));
+    const ready = loaded.flatMap(({ slot, task }) => (task ? [{ slot, ...task }] : []));
     const tasks = await Promise.all(
-      SLOTS.map(async (slot) => {
-        const { draftId, draft, report, dispositions, translation } = await loadTask(lesson, slot);
+      ready.map(async ({ slot, draftId, draft, report, dispositions, translation }) => {
         const release = releases.find((r) => r.taskDraftId === draftId);
         const seen = await previewViewsRepo.get(db, schoolId, uid, draftId);
         const accepted = dispositions.filter((d) => d.decision === 'TEACHER_ACCEPT_WITH_REASON');
@@ -185,7 +192,7 @@ export function approvalRoutes({ db, enqueue }: AppDeps): Hono<AppEnv> {
     return respond(c, TaskApprovalDTO, {
       tasks,
       contentManifestHash: '',
-      canApprove: tasks.every((t) => t.status === 'MACHINE_PASS' || t.status === 'REVIEW_REQUIRED' || t.status === 'APPROVED'),
+      canApprove: tasks.length === SLOTS.length && tasks.every((t) => t.status === 'MACHINE_PASS' || t.status === 'REVIEW_REQUIRED' || t.status === 'APPROVED'),
     } as never);
   });
 

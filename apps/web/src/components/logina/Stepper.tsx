@@ -1,29 +1,30 @@
-import { Check, ShieldCheck } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
-const STAGES = [0, 1, 2, 3, 4] as const;
-/** Which steps are approvals, and their number. There are exactly two. */
-const APPROVALS: Partial<Record<number, number>> = { 2: 1, 4: 2 };
+const STEPS = [0, 1, 2] as const;
+export type Step = (typeof STEPS)[number];
 
-export function Stepper({ current }: { current: 0 | 1 | 2 | 3 | 4 }) {
+/** Steps 2 and 3 each end with the teacher's approval, and they say so. There are exactly two. */
+const approvalOf = (step: Step, current: Step): string | null => {
+  if (step === 0) return null;
+  if (step === 2) return 'approveTasks';
+  return current > step ? 'approvedMaterial' : 'approveMaterial';
+};
+
+export function Stepper({ current }: { current: Step }) {
   const { t } = useTranslation();
   return (
     <div className="steps">
       <ol>
-        {STAGES.map((stage) => {
-          const approval = APPROVALS[stage];
-          const classes = [stage < current ? 'done' : '', stage === current ? 'on' : '', approval ? 'gate' : ''];
+        {STEPS.map((step) => {
+          const approval = approvalOf(step, current);
+          const classes = [step < current ? 'done' : '', step === current ? 'on' : '', approval ? 'gate' : ''];
           return (
-            <li key={stage} className={classes.filter(Boolean).join(' ')} {...(stage === current ? { 'aria-current': 'step' as const } : {})}>
-              <span className="n" aria-hidden="true">{stage < current ? <Check className="ico" /> : stage + 1}</span>
-              {stage < current ? <span className="vh">{t('common.done')}</span> : null}
-              <span className="name">{t(`teacher.stepper.${stage}`)}</span>
-              {approval ? (
-                <span className="gi">
-                  <ShieldCheck className="ico" aria-hidden="true" />
-                  {t('teacher.approvalBadge', { n: approval })}
-                </span>
-              ) : null}
+            <li key={step} className={classes.filter(Boolean).join(' ')} {...(step === current ? { 'aria-current': 'step' as const } : {})}>
+              <span className="n" aria-hidden="true">{step < current ? <Check className="ico" /> : step + 1}</span>
+              {step < current ? <span className="vh">{t('common.done')}</span> : null}
+              <span className="name">{t(`teacher.stepper.${step}`)}</span>
+              {approval ? <span className="gi">{t(`teacher.stepGate.${approval}`)}</span> : null}
             </li>
           );
         })}

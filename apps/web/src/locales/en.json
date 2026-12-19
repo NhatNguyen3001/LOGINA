@@ -6,60 +6,52 @@
     },
     "t01": {
       "guide": {
-        "title": "What works best",
-        "pages": "One lesson, up to 10 pages",
-        "formats": "PDF or Word file",
-        "languages": "English or Vietnamese",
-        "content": "Facts, figures or tables students can reason about"
+        "title": "Works best with",
+        "content": "Material that has facts, figures or a table students can reason about.",
+        "structure": "Every lesson gets the same 5 kinds of task, so results can be compared."
       },
       "refusal": {
         "title": "We can't use this file yet",
-        "pages": "{{count}} pages",
         "chooseAnother": "Choose another file"
       },
       "crumb": "Create new",
-      "title": "Create a lesson set from your material",
-      "lede": "LOGINA reads your material first, asks you about anything unclear, and only then drafts 5 tasks. You approve the source once and the tasks once before assigning.",
-      "material": "1. Material",
+      "title": "Add your material",
+      "lede": "LOGINA reads it, asks you about anything unclear, then writes 5 tasks for you to approve.",
       "chooseFile": "Choose file",
-      "useSample": "Use sample material (pre-filled)",
-      "fileHint": "PDF or Word, up to 20 MB",
-      "sampleChosen": "Sample material ready. Every step is pre-filled with example answers, so you can check each one and continue.",
-      "sourceTitle": "Source title",
-      "required": "(required)",
-      "requiredError": "This field is required.",
-      "language": "Material language",
-      "languageHint": "Tasks and Think-again prompts are written in the material's language. For an uploaded file, LOGINA also drafts a translation for you to approve at Approval 2.",
-      "goalTitle": "2. Lesson goal",
-      "goal": "Reasoning goal",
-      "lessonInfo": "3. Lesson",
-      "lessonTitle": "Lesson set title",
+      "useSample": "Use the sample lesson",
+      "fileHint": "One lesson, up to 10 pages and 20 MB. English or Vietnamese.",
+      "sampleChosen": "Sample lesson ready",
+      "requiredError": "Give the lesson a title.",
+      "language": "Language of the material",
+      "languageHint": "LOGINA writes the tasks in this language. For your own file it also writes a translation for you to approve.",
+      "goal": "What should students practise?",
+      "lessonTitle": "Lesson title",
       "subject": "Subject",
       "topic": "Topic",
-      "structureTitle": "The 5 tasks",
-      "structureNote": "The structure is fixed, so tasks can be compared across lessons.",
-      "analyze": "Analyze material",
-      "noMaterial": "Choose a file or use the sample material."
+      "analyze": "Read my material",
+      "noMaterial": "Choose a file or use the sample lesson.",
+      "drop": "Drop a PDF or Word file here",
+      "sampleNote": "The fields are filled in for you. You can change them, or go straight on.",
+      "more": "More options (goal, subject, topic, language)",
+      "optional": "Optional",
+      "goalExample": "For example: use figures from the lesson to support a claim",
+      "subjectExample": "For example: Geography",
+      "topicExample": "For example: Labor and employment"
     },
     "t02": {
       "thoughtsLabel": "AI thoughts for {{step}}",
-      "jumpLatest": "Jump to latest",
       "jumpNew": "{{count}} new · Jump to latest",
-      "finished": "Analysis finished",
-      "finishedLede": "LOGINA has read and cross-checked the source. Look over what it found, then continue.",
-      "toClarify": "Continue: Clarify material →",
-      "toSource": "Continue: Source review →",
-      "liveTiming": "New material can take a few minutes to read. You can leave and come back.",
+      "finished": "LOGINA has read your material",
       "language": {
         "question": "Your file looks like {{detected}}. Use {{detected}} for this lesson?",
         "useDetected": "Use {{lang}}",
         "keepChosen": "Keep {{lang}}"
       },
-      "title": "Analyzing material…",
-      "crumb": "Analyze material",
-      "lede": "At this step LOGINA only reads and cross-checks the source; it does not write tasks yet.",
+      "title": "LOGINA is reading your material…",
+      "crumb": "Reading your material",
+      "lede": "It is only reading and checking now. It writes the tasks after you approve the material.",
       "progress": "Progress",
-      "steps": "{{done}}/{{total}} steps",
+      "steps": "{{done}} of {{total}} steps",
       "running": "Running",
       "timing": "An uploaded file can take up to 6 minutes.",
       "stop": "Stop analysis",
@@ -71,49 +63,23 @@
       "showThoughts_one": "Show {{count}} thought",
       "showThoughts": "Show {{count}} thoughts",
       "hideThoughts_one": "Hide {{count}} thought",
-      "hideThoughts": "Hide {{count}} thoughts"
+      "hideThoughts": "Hide {{count}} thoughts",
+      "foundPoints_one": "It found {{count}} point that needs your decision before it writes the tasks.",
+      "foundPoints": "It found {{count}} points that need your decision before it writes the tasks.",
+      "foundNone": "Nothing needs your decision. Have a look at the facts, then approve the material.",
+      "did": "What LOGINA did",
+      "continue": "Continue",
+      "allThoughts": "What LOGINA was thinking",
+      "allShow_one": "Show what LOGINA was thinking ({{count}} note)",
+      "allShow": "Show what LOGINA was thinking ({{count}} notes)",
+      "allHide_one": "Hide what LOGINA was thinking ({{count}} note)",
+      "allHide": "Hide what LOGINA was thinking ({{count}} notes)"
     },
-    "t05": {
-      "readByAiNotice": "LOGINA read this file with AI. Check the quoted text and figures against your original before approving.",
-      "readByAi": "Read by AI",
-      "openOriginal": "Open original page",
-      "locator": {
-        "page": "Page {{n}}",
-        "section": "Section {{n}}"
-      },
-      "title": "Source review",
-      "claims": "Claims from the source",
-      "claim": "Claim",
-      "evidence": "Evidence in the source",
-      "location": "Location",
-      "status": "Status",
-      "decisions": "Your decisions",
-      "decisionsFrom": "From the Clarify material step",
-      "openLimit": "Limit: {{bounds}}",
-      "ready": "Ready to approve",
-      "blockers_one": "{{count}} blocker in review scope",
-      "blockers": "{{count}} blockers in review scope",
-      "located": "Every claim has a location in the source",
-      "approve": "Approve source (Approval 1)",
-      "note": "Only after approval does LOGINA write the 5 tasks from this source version. Editing the source later creates a new version for you to approve again.",
-      "back": "← Back to Clarify material",
-      "keepOpenTag": "Keep open",
-      "excludedTag": "Excluded",
-      "claimStatus": {
-        "VERIFIED": "Verified",
-        "CONTEXT_ONLY": "Context only",
-        "INSUFFICIENT": "Not enough evidence",
-        "EXCLUDED": "Excluded"
-      }
-    },
-    "approvalBadge": "Approval {{n}}",
-    "stepNow": "Step {{n}} of 5: {{name}}",
+    "stepNow": "Step {{n}} of 3: {{name}}",
     "stepper": {
-      "0": "Upload",
-      "1": "Clarify",
-      "2": "Check source",
-      "3": "Review tasks",
-      "4": "Approve & assign"
+      "0": "Add material",
+      "1": "Check material",
+      "2": "Tasks"
     },
     "pairs": {
       "corner": "Statement x Card"
@@ -128,64 +94,11 @@
       "opensNewTab": "opens in a new tab"
     },
     "taskType": {
-      "Q1": "Statement + evidence",
+      "Q1": "Statement and evidence",
       "Q2": "Rank cards",
       "Q3": "Trade-off",
       "Q4": "Counterargument",
       "Q5": "Finish the sentences"
-    },
-    "t03": {
-      "crumb": "Clarify material",
-      "title": "Clarify material",
-      "lede_one": "LOGINA found {{count}} point that could make an answer or the lesson goal wrong. Resolve or exclude every blocker before approving the source.",
-      "lede": "LOGINA found {{count}} points that could make an answer or the lesson goal wrong. Resolve or exclude every blocker before approving the source.",
-      "blockers_one": "{{count}} unresolved blocker",
-      "blockers": "{{count}} unresolved blockers",
-      "review_one": "{{count}} needs review",
-      "review": "{{count}} need review",
-      "resolved": "{{count}} resolved",
-      "alwaysShown": "Blockers are always shown, never collapsed.",
-      "material": "Original material",
-      "unchanged": "The original material always stays unchanged. Your decisions are saved separately, with a history.",
-      "point": "Point {{n}}",
-      "severity": {
-        "BLOCKER": "BLOCKER",
-        "REVIEW": "NEEDS REVIEW"
-      },
-      "resolvedTag": "RESOLVED",
-      "current": "Current reading:",
-      "confirm": "Confirm current reading",
-      "useSuggestion": "Use selected suggestion",
-      "suggestions": "AI suggestions, with evidence from the source",
-      "adjust": "Adjust myself",
-      "or": "Or:",
-      "keepOpen": "Keep open (bounded)",
-      "exclude": "Exclude",
-      "reopen": "Reopen",
-      "save": "Save",
-      "adjustLabel": "Your wording",
-      "teacherReading": "Saved as: teacher's reading",
-      "bounds": "What the lesson may say",
-      "why": "Why it stays open",
-      "excludeReason": "Why exclude this?",
-      "excludeConfirm": "Exclude this point",
-      "resolvedBy": "Saved by {{who}} at {{when}}",
-      "continue": "Continue: Source review →",
-      "blocked": "Resolve or exclude every blocker to continue.",
-      "next": "Go to the next blocker"
-    },
-    "goApproval": "Go to Approval 2",
-    "status": {
-      "NONE": "Not drafted",
-      "GENERATING": "Drafting",
-      "VALIDATING": "Rechecking",
-      "STALE": "Outdated",
-      "BLOCKED": "Blocked",
-      "REVIEW_REQUIRED": "Needs review",
-      "MACHINE_PASS": "Passed machine checks",
-      "APPROVED": "Approved",
-      "FAILED": "Check failed",
-      "SUPERSEDED": "Replaced"
     },
     "gateName": {
       "QG1": "Teaching goal",
@@ -197,7 +110,6 @@
       "TRANSLATION": "Translation"
     },
     "sourceRef": {
-      "label": "Source",
       "page": "Page {{n}}",
       "pages": "Pages {{n}}",
       "paragraph": "paragraph {{n}}",
@@ -212,48 +124,12 @@
       "BLOCKER": "Blocked"
     },
     "t06": {
-      "title": "Evidence sufficiency and task generation",
-      "lede": "Each task is checked on its own: does the source support the correct answer, ruling out the wrong options, and the Think-again prompt?",
-      "count": "5 tasks",
-      "ready": "{{ready}}/{{total}} drafts ready",
-      "enough": "Enough evidence",
-      "draft": "Draft",
-      "paused": "Paused, waiting for you",
-      "approvalWhy": "You can go to Approval 2 once all 5 drafts are ready.",
-      "drafting": "Drafting…",
-      "checking": "Checking…",
-      "notChecked": "Not checked",
       "wait": "Drafting and translating from your own file can take up to 15 minutes. Finished drafts appear here as they're ready.",
-      "elapsed": "Running for {{minutes}} min {{seconds}} s",
-      "progress": {
-        "DRAFTING": "Drafting…",
-        "CHECKING": "Checking…",
-        "TRANSLATING": "Translating…",
-        "FAILED": "Could not finish",
-        "READY": "Ready"
-      },
-      "sufficiency": {
-        "SUFFICIENT": "Enough",
-        "UNCERTAIN": "Uncertain",
-        "INSUFFICIENT": "Not enough"
-      },
-      "needsDecision": "{{slot}} needs your decision",
-      "othersContinue": "Other tasks are still being drafted",
-      "choice": {
-        "REFOCUS": "Change the rebuttal focus",
-        "ADD_SOURCE": "Add a source on labor productivity",
-        "LEAVE_EMPTY": "Leave Q4 empty in this set"
-      },
-      "choiceNote": {
-        "REFOCUS": "Use what the source already has.",
-        "ADD_SOURCE": "Go back to the source step; Source review is needed again.",
-        "LEAVE_EMPTY": "The lesson set won't have 5 tasks, so it can't be assigned yet."
-      },
-      "regenerate": "Regenerate {{slot}} with this choice"
+      "elapsed": "Running for {{minutes}} min {{seconds}} s"
     },
     "t07": {
-      "tryCase": "Try a case",
-      "tryHint": "Choose as a student would to see which Think-again prompt appears",
+      "tryCase": "Try it as a student",
+      "tryHint": "Pick an answer to see which question appears",
       "statement": "Statement",
       "card": "Evidence card",
       "tryRun": "Show the prompt",
@@ -263,25 +139,18 @@
       "saveRecheck": "Save and recheck",
       "statements": "{{count}} statements",
       "cards": "{{count}} evidence cards",
-      "version": "Draft v{{version}}",
-      "question": "Question",
-      "thinkAgain": "Think again",
-      "oneEach": "Each student sees one of these after locking in an answer.",
+      "thinkAgain": "“Think again” questions",
+      "thinkAgainCount_one": "{{count}} “Think again” question",
+      "thinkAgainCount": "{{count}} “Think again” questions",
+      "oneEach": "Each student sees one after locking in",
       "studentsSee": "Students will also see",
       "supportedReason": "The source supports this reason",
       "editPrompt": "Edit {{label}}",
-      "checksTitle": "Checks",
-      "allPassed": "All checks passed",
-      "needReview_one": "{{count}} check needs your review",
-      "needReview": "{{count}} checks need your review",
-      "showAll": "Show all checks",
-      "hideAll": "Hide all checks",
       "tryStatement": "Statement {{letter}}",
       "tryCard": "Card {{letter}}"
     },
     "t08": {
-      "title": "Q1 logic check",
-      "back": "← Matching Preview",
+      "title": "Q1 answer rules",
       "advanced": "Advanced, optional",
       "tab": {
         "pairs": "16-pair evaluation",
@@ -293,12 +162,12 @@
       "invalidates": "Saving creates a new draft, marks the preview as outdated, and rechecks the affected pairs and prompts."
     },
     "t09": {
-      "title": "The preview is outdated because you just edited it.",
-      "body": "LOGINA is rechecking the affected parts. Q2 to Q5 keep their status, and the approved source stays the same."
+      "title": "LOGINA is checking your change.",
+      "body": "The other tasks stay as they are."
     },
     "t10": {
       "title": "Edit source",
-      "tag": "Approval 1 again, source v{{version}}",
+      "tag": "You approve this again, version {{version}}",
       "lede": "Editing here creates a new source version. The earlier version and assigned tasks stay as they are.",
       "claim": "Claim being edited",
       "impact": "Impact of the change",
@@ -306,7 +175,7 @@
       "after": "After approval",
       "yes": "Yes, {{refs}}",
       "no": "No",
-      "regenerate": "Regenerate, recheck, Approval 2 again",
+      "regenerate": "Written and checked again, then you approve it again",
       "keeps": "Stays as it is",
       "assigned": "Assigned versions do not change: {{releases}}.",
       "approve": "Approve source v{{version}}",
@@ -316,7 +185,6 @@
       "refusedTitle": "Couldn't save Quick edit",
       "refused": "The new sentence includes something that isn't in the approved source. Quick edit is for wording only, not for adding new facts.",
       "keepWording": "Remove the figure, keep the wording",
-      "editSource": "Edit source (Approval 1 again)",
       "revert": "Revert to the previous wording",
       "conflictTitle": "Someone else saved first",
       "conflict": "Someone else saved changes first. Your changes weren't saved so they don't overwrite that version.",
@@ -324,37 +192,9 @@
       "copy": "Copy your wording",
       "failedTitle": "Recheck didn't finish",
       "failed": "LOGINA couldn't finish checking this version. An earlier Pass isn't reused.",
-      "cantApprove": "{{slot}} can't be approved yet"
+      "seeMaterial": "Look at your material"
     },
     "t12": {
-      "title": "Task approval",
-      "tag": "Approval 2 / 2",
-      "lede": "Approve each task exactly as students will receive it. Blockers must be fixed. Teaching warnings can be fixed or accepted with a reason.",
-      "approved": "{{count}}/5 approved",
-      "results": "Check results",
-      "preview": "Preview",
-      "approval": "Approval",
-      "decided": "Decided",
-      "openToFix": "Open to fix",
-      "notReady": "Every task needs a draft before Approval 2.",
-      "backToTasks": "Back to the tasks",
-      "acceptWithReason": "Accept with a reason",
-      "acceptWarning": "Accept warning, give a reason",
-      "stillSays": "The machine result still says “Needs review”, not “Pass”. The decision is saved with your name and the time.",
-      "saveDecision": "Save decision",
-      "fix": "Fix and recheck",
-      "view": "View task",
-      "approve": "Approve",
-      "approveSlot": "Approve {{slot}}",
-      "review": "Review {{slot}}",
-      "changes": "CHANGES SINCE YOUR LAST PREVIEW",
-      "noBlockers": "No blockers",
-      "warningsDecided": "Warnings have decisions",
-      "confirm": "I have reviewed {{slot}} exactly as students will receive it.",
-      "assignCount": "Assign ({{count}}/5)",
-      "change": {
-        "PREVIEW_CHANGED": "This task changed since you last viewed it."
-      },
       "translation": {
         "title": "{{slot}}: both languages",
         "save": "Save and recheck",
@@ -372,25 +212,7 @@
           "BLOCKED": "Must be fixed",
           "FAILED": "Failed"
         }
-      },
-      "why": {
-        "translation": "Wait for the translation, or fix it, before you approve.",
-        "blockers": "Fix the blockers before you approve.",
-        "warnings": "Decide on the warnings before you approve.",
-        "status": "Wait for the checks to finish.",
-        "confirm": "Tick the box to confirm."
-      },
-      "assignWhy": "Approve every task to assign."
-    },
-    "t13": {
-      "title": "Assign",
-      "lede": "All 5 tasks are approved. Assigning only sends the locked version to students; it is not another content approval.",
-      "due": "Due date (optional)",
-      "noTimer": "Students only see the due date. There is no countdown timer.",
-      "message": "Message to students (optional)",
-      "version": "Version to assign",
-      "withReason": "With reason",
-      "pinned": "Student attempts always use exactly these versions."
+      }
     },
     "t14": {
       "title": "Class results",
@@ -466,10 +288,10 @@
       "firstWhyWrong": "Why the first answer was wrong:"
     },
     "job": {
-      "read": "Read the material and record source locations",
-      "claims": "Separate claims and evidence in the source",
-      "issues": "Find unclear points, missing information, mismatches or hidden assumptions",
-      "questions": "Ask you about points that need a decision",
+      "read": "Read the material and note where each part is",
+      "claims": "Separate the claims from the evidence",
+      "issues": "Look for unclear points and missing information",
+      "questions": "List the points that need you",
       "sufficiency": "Check evidence for each task",
       "drafts": "Draft the tasks",
       "checks": "Run the quality checks",
@@ -480,6 +302,145 @@
     "optionRef": {
       "statement": "statement {{letter}}",
       "card": "card {{letter}}"
+    },
+    "stepGate": {
+      "approveMaterial": "You approve the material",
+      "approvedMaterial": "You approved the material",
+      "approveTasks": "You approve the tasks"
+    },
+    "check": {
+      "crumb": "Check material",
+      "title": "Check your material",
+      "lede_one": "LOGINA found {{count}} point that could make a task unfair or wrong. Decide it, then approve the material.",
+      "lede": "LOGINA found {{count}} points that could make a task unfair or wrong. Decide each one, then approve the material.",
+      "ledeNone": "LOGINA found nothing unclear. Have a look at the facts, then approve the material.",
+      "material": "Your material",
+      "point": "Point {{n}}",
+      "pointLead": "Point {{n}}.",
+      "must": "Must decide",
+      "worth": "Worth a look",
+      "answers": "Ways to settle this point",
+      "suggests": "LOGINA suggests this.",
+      "accept": "Accept suggestion",
+      "changeIt": "Change it",
+      "leaveOut": "Leave this out",
+      "leftOutReason": "The teacher left this out of the lesson.",
+      "ownWords": "What the tasks should say",
+      "save": "Save",
+      "decided": "Decided.",
+      "leftOut": "Left out.",
+      "change": "Change",
+      "changePoint": "Change point {{n}}",
+      "facts_one": "The {{count}} fact LOGINA will build tasks from",
+      "facts": "The {{count}} facts LOGINA will build tasks from",
+      "allFound": "All found in your material",
+      "notFound": "{{count}} not found in your material",
+      "fact": "Fact",
+      "where": "Where it is",
+      "noPlace": "Not found",
+      "factStatus": {
+        "CONTEXT_ONLY": "Background only.",
+        "INSUFFICIENT": "Not enough evidence."
+      },
+      "readByAi": "LOGINA read this file with AI. Check the quoted text and figures against your original before you approve.",
+      "openOriginal": "Open the original file",
+      "left_one": "{{count}} point still needs your decision.",
+      "left": "{{count}} points still need your decision.",
+      "allDecided_one": "The point is decided.",
+      "allDecided": "All {{count}} points decided.",
+      "lookThenApprove_one": "Have a look at the {{count}} fact, then approve.",
+      "lookThenApprove": "Have a look at the {{count}} facts, then approve.",
+      "cannotApprove": "Some facts could not be found in the material, so it cannot be approved yet.",
+      "approve": "Approve the material",
+      "approvedNote": "You approved this material.",
+      "goTasks": "Go to your tasks"
+    },
+    "tasks": {
+      "title": "Your 5 tasks",
+      "lede": "LOGINA wrote these from your material and checked each one. Students only get a task after you approve it.",
+      "approved": "{{count}} of {{total}} approved",
+      "approveClean_one": "Approve the {{count}} with no problems",
+      "approveClean": "Approve the {{count}} with no problems",
+      "found": "What LOGINA found",
+      "actions": "Actions",
+      "state": {
+        "approved": "Approved by you",
+        "choice": "Needs your choice",
+        "failed": "Could not finish",
+        "fix_one": "{{count}} thing to fix",
+        "fix": "{{count}} things to fix",
+        "look_one": "{{count}} thing to look at",
+        "look": "{{count}} things to look at",
+        "kept": "You kept it as it is",
+        "ready": "Checked, no problems"
+      },
+      "working": {
+        "DRAFTING": "Writing…",
+        "CHECKING": "Checking…",
+        "TRANSLATING": "Translating…"
+      },
+      "bothLanguages": "English and Vietnamese are both checked.",
+      "view": "View",
+      "viewSlot": "View {{slot}}",
+      "open": "Open {{slot}}",
+      "approve": "Approve",
+      "approveSlot": "Approve {{slot}}",
+      "choiceFor": "Your choice for {{slot}}",
+      "choice": {
+        "REFOCUS": "Use what the material already has",
+        "ADD_SOURCE": "Use material that has this evidence"
+      },
+      "choiceNote": {
+        "REFOCUS": "LOGINA rewrites the task around it.",
+        "ADD_SOURCE": "LOGINA reads one file per lesson, so add it to your file and start a new lesson set."
+      },
+      "rewrite": "Rewrite {{slot}}",
+      "newLesson": "New lesson set"
+    },
+    "task": {
+      "title": "{{slot}}, {{name}}",
+      "question": "Question students see",
+      "right": "Right answer",
+      "wrong": "Wrong answer",
+      "lookHere": "Look at this one",
+      "sideLabel": "Approve {{slot}}",
+      "editStatement": "Edit statement {{letter}}",
+      "seePrompts": "See the questions",
+      "seeTranslation": "See the translation",
+      "keep": "Keep it as it is",
+      "keptReason": "The teacher kept this as it is.",
+      "translationFailed": "The translation did not finish. Try it again before you approve.",
+      "clear": {
+        "ready": "Nothing to fix.",
+        "kept": "You kept this as it is.",
+        "approved": "You approved this task.",
+        "working": "LOGINA is still working on this."
+      },
+      "hint": {
+        "editing": "Save or cancel your change first.",
+        "ready": "Students get exactly what you see here.",
+        "fix": "You can approve {{slot}} once this is fixed.",
+        "look": "Change it or keep it, then approve {{slot}}.",
+        "failed": "You can approve {{slot}} once the check is finished.",
+        "working": "You can approve {{slot}} once the check is finished.",
+        "approved": "If you change it, you approve it again."
+      },
+      "backToTasks": "Back to tasks",
+      "more": "More: see the full checks",
+      "moreRules": "More: see the full checks and answer rules",
+      "rules": "See the answer rules"
+    },
+    "assign": {
+      "class": "Class",
+      "oneClass": "Class: {{name}}",
+      "ready": "All 5 approved. Ready to assign.",
+      "waiting": "Approve all 5 tasks to assign.",
+      "send": "Assign to class",
+      "extras": "Due date and message to students",
+      "optional": "Optional",
+      "due": "Due date",
+      "noTimer": "Students only see the due date. There is no countdown timer.",
+      "message": "Message to students"
     }
   },
   "errors": {
@@ -495,8 +456,8 @@
     "TRANSLATION_MIXED": "Some tasks have no approved translation. Approve the translation for every task first.",
     "NOT_AN_UPLOAD": "The sample lesson already comes in both languages.",
     "TRANSLATION_NOT_RETRYABLE": "This translation doesn't need a retry.",
-    "TIMED_OUT": "This took too long, so it stopped. Finished drafts are saved. Choose an option below to draft the rest.",
-    "AI_FAILED": "Some tasks couldn't be drafted. Finished drafts are saved. Choose an option below to try again.",
+    "TIMED_OUT": "This took too long, so it stopped. What is finished is saved. Use Try again on the rest.",
+    "AI_FAILED": "Some of this couldn't be finished. What is finished is saved. Use Try again on the rest.",
     "AI_BUSY": "The AI service was too busy, so this stopped. Your finished work is saved. Try again in a minute.",
     "NOT_FOUND": "We can't find that page or item.",
     "VERSION_CONFLICT": "Someone else saved a newer version. Reload to see it.",
@@ -562,7 +523,8 @@
       "system": "Same as device"
     },
     "langFailed": "The language could not be changed. Try again.",
-    "resetDemo": "Reset the demo"
+    "resetDemo": "Reset the demo",
+    "tasksTitle": "Tasks"
   },
   "demo": {
     "jumpSampleOnly": "Sample lesson only",
@@ -851,11 +813,11 @@
     "new": "New lesson set",
     "empty": "No lesson sets yet.",
     "stage": {
-      "CREATE": "Create & upload",
-      "CLARIFY": "Clarify material",
-      "SOURCE_REVIEW": "Source review",
-      "GENERATE_PREVIEW": "Generate & preview",
-      "APPROVE_ASSIGN": "Approval 2 & assign",
+      "CREATE": "Add material",
+      "CLARIFY": "Check material",
+      "SOURCE_REVIEW": "Check material",
+      "GENERATE_PREVIEW": "Tasks",
+      "APPROVE_ASSIGN": "Tasks",
       "ASSIGNED": "Assigned"
     },
     "uploaded": "Your file",

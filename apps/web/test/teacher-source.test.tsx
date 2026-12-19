@@ -4,9 +4,9 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnalyzePage } from '@/features/lessons/AnalyzePage';
 import { clearKeptLesson, CreateLesson } from '@/features/lessons/CreateLesson';
-import { ClarifyPage } from '@/features/source/ClarifyPage';
-import { SourcePage } from '@/features/source/SourcePage';
+import { CheckPage } from '@/features/source/CheckPage';
 import * as api from '@/lib/api';
+import { hasUnsavedText } from '@/lib/unsaved';
 import { renderWithI18n } from './utils';
 
 const navigate = vi.fn();
@@ -61,11 +61,11 @@ const review = (over: Partial<SourceReviewDTO> = {}) =>
     ...over,
   }) as SourceReviewDTO;
 
-const fillForm = () => {
-  for (const [label, value] of [[/Source title/, 'Book'], [/Reasoning goal/, 'Goal'], [/Lesson set title/, 'Title'], [/Subject/, 'Geo'], [/Topic/, 'Labor']] as const) {
-    fireEvent.change(screen.getByLabelText(label), { target: { value } });
-  }
-};
+const readButton = () => screen.getByRole('button', { name: 'Read my material' });
+const ready = () => waitFor(() => expect(readButton()).toBeEnabled());
+const useSample = () => fireEvent.click(screen.getByRole('button', { name: 'Use the sample lesson' }));
+const type = (label: RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
+const pdf = (name = 'lesson.pdf', mime = 'application/pdf') => new File(['x'], name, { type: mime });
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -79,72 +79,92 @@ beforeEach(() => {
   vi.mocked(api.getLesson).mockResolvedValue({ id: 'l1', aiMode: 'LIVE', contentLocale: 'en' } as LessonDTO);
 });
 
-describe('T1', () => {
-  it('a missing title shows an error under the field', async () => {
+describe('Add material', () => {
+  it('only the title is required, and its error sits under the field', async () => {
     await render(<CreateLesson sampleAllowed />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Analyze material' })).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: 'Analyze material' }));
-    expect((await screen.findAllByText('This field is required.')).length).toBeGreaterThan(0);
+    await ready();
+    fireEvent.click(readButton());
+    expect(await screen.findByText('Give the lesson a title.')).toBeInTheDocument();
+    expect(screen.getByText('Choose a file or use the sample lesson.')).toBeInTheDocument();
     expect(api.createLesson).not.toHaveBeenCalled();
   });
 
-  it('shows the fixed Q1 to Q5 structure read-only, and no class name', async () => {
+  it('a file and a title are enough, and the title names the material too', async () => {
+    vi.mocked(api.getUploadUrl).mockResolvedValue({ uploadId: 'u', url: 'https://upload.test' } as never);
+    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: true })));
     await render(<CreateLesson />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Analyze material' })).toBeEnabled());
-    expect(screen.queryByText('12A3')).toBeNull();
-    expect(screen.getByText('Counterargument')).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: /add|remove/i })).toBeNull();
+    await ready();
+    fireEvent.drop(screen.getByTestId('drop'), { dataTransfer: { files: [pdf()] } });
+    expect(await screen.findByText('lesson.pdf')).toBeInTheDocument();
+    type(/Lesson title/, 'Volcanoes');
+    fireEvent.click(readButton());
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/t/lessons/$id/analyze', params: { id: 'l1' } }));
+    expect(api.createLesson).toHaveBeenCalledWith(expect.objectContaining({ title: 'Volcanoes', subject: '', topic: '', objective: '' }), expect.any(String));
+    expect(api.registerMaterial).toHaveBeenCalledWith('l1', { uploadId: 'u', title: 'Volcanoes' }, expect.any(String));
+    vi.unstubAllGlobals();
   });
 
-  it('the language defaults to the interface language and is sent as contentLocale', async () => {
+  it('a dropped file LOGINA cannot read is refused at once', async () => {
+    await render(<CreateLesson />);
+    await ready();
+    fireEvent.drop(screen.getByTestId('drop'), { dataTransfer: { files: [pdf('photo.png', 'image/png')] } });
+    expect(await screen.findByText('LOGINA reads PDF or Word files.')).toBeInTheDocument();
+    expect(screen.queryByText('photo.png')).toBeNull();
+  });
+
+  it('goal, subject, topic and language start folded', async () => {
+    await render(<CreateLesson />);
+    const fold = screen.getByRole('button', { name: /More options/ });
+    expect(fold).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(fold);
+    expect(fold).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByLabelText(/Subject/)).toBeInTheDocument();
+  });
+
+  it('the language defaults to the interface language', async () => {
     await render(<CreateLesson sampleAllowed />, 'vi');
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Phân tích học liệu' })).toBeEnabled());
-    expect(screen.getByRole('combobox', { name: /Ngôn ngữ học liệu/ })).toHaveTextContent('tiếng Việt');
+    fireEvent.click(screen.getByRole('button', { name: /Tùy chọn thêm/ }));
+    expect(screen.getByRole('combobox', { name: /Ngôn ngữ của học liệu/ })).toHaveTextContent('tiếng Việt');
   });
 
-  it('the Create lesson dropdowns open, pick with the keyboard and keep their label', async () => {
+  it('the sample fills every field in the chosen language, which is sent as contentLocale', async () => {
     await render(<CreateLesson sampleAllowed />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Analyze material' })).toBeEnabled());
-    const language = screen.getByRole('combobox', { name: /Material language/ });
+    await ready();
+    useSample();
+    expect(screen.getByLabelText(/Lesson title/)).toHaveValue('Lesson 8: Labor and employment');
+    fireEvent.click(screen.getByRole('button', { name: /More options/ }));
+    expect(screen.getByLabelText(/Subject/)).toHaveValue('Geography');
+    expect(screen.getByLabelText(/Topic/)).toHaveValue('Labor and employment');
+    expect(screen.getByLabelText(/What should students practise/)).toHaveValue('Students judge whether a statement about the shift in employment structure is fully supported by evidence.');
+    const language = screen.getByRole('combobox', { name: /Language of the material/ });
     expect(language).toHaveAttribute('data-slot', 'select-trigger');
     fireEvent.keyDown(language, { key: 'Enter' });
     fireEvent.keyDown(await screen.findByRole('option', { name: 'Vietnamese' }), { key: 'Enter' });
-    expect(language).toHaveTextContent('Vietnamese');
-    fireEvent.click(screen.getByRole('button', { name: 'Use sample material (pre-filled)' }));
-    fillForm();
-    fireEvent.click(screen.getByRole('button', { name: 'Analyze material' }));
-    await waitFor(() => expect(api.createLesson).toHaveBeenCalledWith(expect.objectContaining({ contentLocale: 'vi' }), expect.any(String)));
-  });
-
-  it('Use sample material fills every field from the sample, in the chosen material language', async () => {
-    await render(<CreateLesson sampleAllowed />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Analyze material' })).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: 'Use sample material (pre-filled)' }));
-    expect(screen.getByLabelText(/Source title/)).toHaveValue('Sample material · Labor and Employment');
-    expect(screen.getByLabelText(/Lesson set title/)).toHaveValue('Lesson 8: Labor and employment');
-    expect(screen.getByLabelText(/Subject/)).toHaveValue('Geography');
-    expect(screen.getByLabelText(/Topic/)).toHaveValue('Labor and employment');
-    expect(screen.getByLabelText(/Reasoning goal/)).toHaveValue('Students judge whether a statement about the shift in employment structure is fully supported by evidence.');
-    expect(screen.getByText(/Every step is pre-filled/)).toBeInTheDocument();
-    const language = screen.getByRole('combobox', { name: /Material language/ });
-    fireEvent.keyDown(language, { key: 'Enter' });
-    fireEvent.keyDown(await screen.findByRole('option', { name: 'Vietnamese' }), { key: 'Enter' });
-    expect(screen.getByLabelText(/Lesson set title/)).toHaveValue('Bài 8: Lao động và việc làm');
-    fireEvent.click(screen.getByRole('button', { name: 'Analyze material' }));
+    expect(screen.getByLabelText(/Lesson title/)).toHaveValue('Bài 8: Lao động và việc làm');
+    fireEvent.click(readButton());
     await waitFor(() => expect(api.createLesson).toHaveBeenCalledWith(expect.objectContaining({ title: 'Bài 8: Lao động và việc làm', contentLocale: 'vi' }), expect.any(String)));
   });
 
-  it('Use sample material appears only in demo mode', async () => {
-    await render(<CreateLesson sampleAllowed={false} />);
-    expect(screen.queryByRole('button', { name: 'Use sample material (pre-filled)' })).toBeNull();
+  it('choosing a file after the sample clears the words that belong to the sample', async () => {
+    await render(<CreateLesson sampleAllowed />);
+    await ready();
+    useSample();
+    type(/Topic/, 'My own topic');
+    fireEvent.drop(screen.getByTestId('drop'), { dataTransfer: { files: [pdf()] } });
+    expect(screen.getByLabelText(/Lesson title/)).toHaveValue('');
+    expect(screen.getByLabelText(/Topic/)).toHaveValue('My own topic');
   });
 
-  it('Use sample material sends sample true, skips the upload and goes to analyze', async () => {
+  it('the sample appears only in demo mode', async () => {
+    await render(<CreateLesson sampleAllowed={false} />);
+    expect(screen.queryByRole('button', { name: 'Use the sample lesson' })).toBeNull();
+  });
+
+  it('the sample skips the upload and goes straight to reading', async () => {
     await render(<CreateLesson sampleAllowed />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Analyze material' })).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: 'Use sample material (pre-filled)' }));
-    fillForm();
-    fireEvent.click(screen.getByRole('button', { name: 'Analyze material' }));
+    await ready();
+    useSample();
+    fireEvent.click(readButton());
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/t/lessons/$id/analyze', params: { id: 'l1' } }));
     expect(api.registerMaterial).toHaveBeenCalledWith('l1', { sample: true }, expect.any(String));
     expect(api.getUploadUrl).not.toHaveBeenCalled();
@@ -153,14 +173,14 @@ describe('T1', () => {
   it('a refusal keeps the inputs, explains why, and does not create a second lesson', async () => {
     vi.mocked(api.registerMaterial).mockRejectedValueOnce(new api.ApiError(422, 'TOO_MANY_PAGES'));
     await render(<CreateLesson sampleAllowed />);
-    await waitFor(() => expect(screen.getByRole('button', { name: 'Analyze material' })).toBeEnabled());
-    fireEvent.click(screen.getByRole('button', { name: 'Use sample material (pre-filled)' }));
-    fillForm();
-    fireEvent.click(screen.getByRole('button', { name: 'Analyze material' }));
+    await ready();
+    useSample();
+    type(/Lesson title/, 'My title');
+    fireEvent.click(readButton());
     expect(await screen.findByText(/longer than 10 pages/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Choose another file' })).toBeInTheDocument();
-    expect(screen.getByLabelText(/Source title/)).toHaveValue('Book');
-    fireEvent.click(screen.getByRole('button', { name: 'Analyze material' }));
+    expect(screen.getByLabelText(/Lesson title/)).toHaveValue('My title');
+    fireEvent.click(readButton());
     await waitFor(() => expect(navigate).toHaveBeenCalled());
     expect(api.createLesson).toHaveBeenCalledTimes(1);
   });
@@ -176,7 +196,7 @@ describe('T2', () => {
   it('resumes from the current job step', async () => {
     vi.mocked(api.getJob).mockResolvedValue(job({}));
     await render(<AnalyzePage />);
-    expect(await screen.findByText('2/3 steps')).toBeInTheDocument();
+    expect(await screen.findByText('2 of 3 steps')).toBeInTheDocument();
     expect(screen.getByRole('img', { name: 'Running' })).toBeInTheDocument();
   });
 
@@ -210,39 +230,50 @@ describe('T2', () => {
     vi.mocked(api.getJob).mockResolvedValue(job({}));
     vi.mocked(api.cancelJob).mockResolvedValue(job({ status: 'CANCELLED' }));
     await render(<AnalyzePage />);
-    await screen.findByText('2/3 steps');
+    await screen.findByText('2 of 3 steps');
     fireEvent.click(screen.getByRole('button', { name: 'Stop analysis' }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/t/lessons/new' }));
   });
 
-  it('a finished job stays on the page and Continue goes to clarify', async () => {
+  it('a finished job stays on the page, counts the points, and Continue opens Check material', async () => {
     vi.mocked(api.getJob).mockResolvedValue(job({ status: 'DONE', steps: [{ label: 'One', status: 'DONE' }] } as Partial<JobDTO>));
+    vi.mocked(api.getSourceReview).mockResolvedValue(review({ issues: [issue('iss1'), issue('iss2'), issue('iss3', { state: 'EXCLUDED' })] }));
     await render(<AnalyzePage />);
-    expect(await screen.findByRole('heading', { name: 'Analysis finished' })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'LOGINA has read your material' })).toBeInTheDocument();
+    expect(await screen.findByText(/It found 2 points that need your decision/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Stop analysis' })).toBeNull();
-    const next = await screen.findByRole('button', { name: 'Continue: Clarify material →' });
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(navigate).not.toHaveBeenCalled();
-    fireEvent.click(next);
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/t/lessons/$id/clarify', params: { id: 'l1' } }));
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/t/lessons/$id/check', params: { id: 'l1' } }));
   });
 
-  it('a finished job without issues offers Continue to source review', async () => {
+  it('with nothing to decide the page says so', async () => {
     vi.mocked(api.getJob).mockResolvedValue(job({ status: 'DONE' }));
     vi.mocked(api.getSourceReview).mockResolvedValue(review({ issues: [] }));
     await render(<AnalyzePage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Continue: Source review →' }));
-    await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/t/lessons/$id/source', params: { id: 'l1' } }));
+    expect(await screen.findByText(/Nothing needs your decision/)).toBeInTheDocument();
+  });
+
+  it('once finished, every thought sits in one fold that starts closed', async () => {
+    const trace = [{ step: 'One', at: 12, title: 'Reading', text: 'Page one.' }, { step: 'Three', at: 75, title: 'Comparing', text: 'The shares add up.' }];
+    vi.mocked(api.getJob).mockResolvedValue(job({ status: 'DONE', trace }));
+    await render(<AnalyzePage />);
+    const fold = await screen.findByRole('button', { name: 'Show what LOGINA was thinking (2 notes)' });
+    expect(screen.queryByText('Comparing')).toBeNull();
+    fireEvent.click(fold);
+    expect(screen.getByText('Reading')).toBeVisible();
+    expect(screen.getByText('Comparing')).toBeVisible();
   });
 
   it('the finished page stays put when the lesson no longer has a job running', async () => {
     vi.mocked(api.getJob).mockResolvedValue(job({ status: 'DONE' }));
     await render(<AnalyzePage />);
-    await screen.findByRole('button', { name: 'Continue: Clarify material →' });
+    await screen.findByRole('button', { name: 'Continue' });
     vi.mocked(api.getLesson).mockResolvedValue({ id: 'l1', stage: 'CLARIFY' } as LessonDTO);
     await queryClientFor().invalidateQueries();
     await new Promise((resolve) => setTimeout(resolve, 50));
-    expect(screen.getByRole('heading', { name: 'Analysis finished' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'LOGINA has read your material' })).toBeInTheDocument();
   });
 
   it('a failed job shows the reason and Try again', async () => {
@@ -264,152 +295,134 @@ describe('a lesson with no job', () => {
   it('a lesson that never finished analysis offers to start again', async () => {
     vi.mocked(api.getLesson).mockResolvedValue({ id: 'l1', stage: 'CREATE' } as LessonDTO);
     await render(<AnalyzePage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Analyze material' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Read my material' }));
     await waitFor(() => expect(api.startAnalyze).toHaveBeenCalledWith('l1', expect.any(String)));
   });
 
-  it('clarify with no analysis behind it offers the same, not a blank page', async () => {
+  it('Check material with no analysis behind it offers the same, not a blank page', async () => {
     vi.mocked(api.getSourceReview).mockRejectedValue(new api.ApiError(404, 'NOT_FOUND'));
-    await render(<ClarifyPage />);
-    expect(await screen.findByRole('button', { name: 'Analyze material' })).toBeInTheDocument();
+    await render(<CheckPage />);
+    expect(await screen.findByRole('button', { name: 'Read my material' })).toBeInTheDocument();
   });
 });
 
-describe('T3 and T4', () => {
-  it('on the sample lesson, point 1 opens Keep open with the sample bounds and reason filled in', async () => {
-    vi.mocked(api.getLesson).mockResolvedValue({ id: 'l1', aiMode: 'SEEDED', contentLocale: 'en' } as LessonDTO);
-    await render(<ClarifyPage />);
-    expect(await screen.findByDisplayValue('Shares only')).toBeInTheDocument();
-    expect(screen.getByDisplayValue('The table gives no totals')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
-    await waitFor(() => expect(api.resolveIssue).toHaveBeenCalledWith('l1', 'iss1', expect.objectContaining({ action: 'KEEP_OPEN', keepOpenBounds: 'Shares only' }), expect.any(String)));
+describe('Check material', () => {
+  const two = [{ id: 'sug1', text: 'A suggestion', sourceRef: 'p. 8' }, { id: 'sug2', text: 'Another', sourceRef: 'p. 9' }];
+  const resolved = (action: object) => waitFor(() => expect(api.resolveIssue).toHaveBeenCalledWith('l1', 'iss1', { ...action, baseVersion: 4 }, expect.any(String)));
+
+  it('each point says how much it matters, and every one shows', async () => {
+    vi.mocked(api.getSourceReview).mockResolvedValue(review({ issues: ['iss1', 'iss2', 'iss3', 'iss4', 'iss5'].map((id) => issue(id, id === 'iss5' ? { severity: 'REVIEW' } : {})) }));
+    await render(<CheckPage />);
+    expect(await screen.findAllByText(/^Bubble iss/)).toHaveLength(5);
+    expect(screen.getAllByText('Must decide')).toHaveLength(4);
+    expect(screen.getAllByText('Worth a look')).toHaveLength(1);
+    expect(screen.getByText('5 points still need your decision.')).toBeInTheDocument();
   });
 
-  it('an uploaded lesson starts every point empty', async () => {
-    await render(<ClarifyPage />);
-    await screen.findByText('Bubble iss1');
-    expect(screen.queryByDisplayValue('Shares only')).toBeNull();
-  });
-
-  it('Clarify suggestions are a radio group that the arrow keys move through', async () => {
-    vi.mocked(api.getSourceReview).mockResolvedValue(review({ issues: [issue('iss1', { suggestions: [{ id: 'sug1', text: 'A suggestion', sourceRef: 'p. 8' }, { id: 'sug2', text: 'Another', sourceRef: 'p. 9' }] })] }));
-    await render(<ClarifyPage />);
-    const group = await screen.findByRole('radiogroup', { name: 'AI suggestions, with evidence from the source' });
-    const radios = within(group).getAllByRole('radio');
-    expect(radios).toHaveLength(2);
-    expect(radios[0]).toHaveAttribute('data-slot', 'radio-group-item');
+  it('Accept suggestion sends the picked suggestion; the arrow keys move between them', async () => {
+    vi.mocked(api.getSourceReview).mockResolvedValue(review({ issues: [issue('iss1', { suggestions: two })] }));
+    await render(<CheckPage />);
+    const radios = within(await screen.findByRole('radiogroup')).getAllByRole('radio');
     expect(radios[0]).toBeChecked();
+    expect(screen.getAllByText(/LOGINA suggests this/)).toHaveLength(1);
     act(() => radios[0]!.focus());
     fireEvent.keyDown(radios[0]!, { key: 'ArrowDown' });
     await waitFor(() => expect(radios[1]).toBeChecked());
+    fireEvent.click(screen.getByRole('button', { name: 'Accept suggestion' }));
+    await resolved({ action: 'USE_SUGGESTION', suggestionId: 'sug2' });
   });
 
-  it('Confirm sends CONFIRM with the review version', async () => {
-    await render(<ClarifyPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Confirm current reading' }));
-    await waitFor(() => expect(api.resolveIssue).toHaveBeenCalledWith('l1', 'iss1', { action: 'CONFIRM', baseVersion: 4 }, expect.any(String)));
+  it('a point with no suggestion shows how LOGINA reads it, and accepting confirms that', async () => {
+    vi.mocked(api.getSourceReview).mockResolvedValue(review({ issues: [issue('iss1', { suggestions: [] })] }));
+    await render(<CheckPage />);
+    expect(await screen.findByText('Shares only')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Accept suggestion' }));
+    await resolved({ action: 'CONFIRM' });
   });
 
-  it('Use suggestion sends USE_SUGGESTION', async () => {
-    await render(<ClarifyPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Use selected suggestion' }));
-    await waitFor(() => expect(api.resolveIssue).toHaveBeenCalledWith('l1', 'iss1', { action: 'USE_SUGGESTION', suggestionId: 'sug1', baseVersion: 4 }, expect.any(String)));
+  it('Change it starts from the picked suggestion and saves the words of the teacher', async () => {
+    await render(<CheckPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Change it' }));
+    const box = screen.getByLabelText('What the tasks should say');
+    expect(box).toHaveValue('A suggestion');
+    expect(hasUnsavedText()).toBe(false);
+    fireEvent.change(box, { target: { value: 'New wording' } });
+    expect(hasUnsavedText()).toBe(true);
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+    await resolved({ action: 'EDIT', text: 'New wording' });
   });
 
-  it('Exclude asks for a reason before sending', async () => {
-    await render(<ClarifyPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Exclude' }));
-    const confirm = screen.getByRole('button', { name: 'Exclude this point' });
-    expect(confirm).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Why exclude this?'), { target: { value: 'Out of scope' } });
-    fireEvent.click(confirm);
-    await waitFor(() => expect(api.resolveIssue).toHaveBeenCalledWith('l1', 'iss1', { action: 'EXCLUDE', excludeReason: 'Out of scope', baseVersion: 4 }, expect.any(String)));
+  it('Leave this out takes one click', async () => {
+    await render(<CheckPage />);
+    fireEvent.click(await screen.findByRole('button', { name: 'Leave this out' }));
+    await resolved({ action: 'EXCLUDE', excludeReason: 'The teacher left this out of the lesson.' });
   });
 
-  it('keep open requires bounds and a reason', async () => {
-    await render(<ClarifyPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Keep open (bounded)' }));
-    const save = screen.getByRole('button', { name: 'Save' });
-    expect(save).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('What the lesson may say'), { target: { value: 'Shares' } });
-    expect(save).toBeDisabled();
-    fireEvent.change(screen.getByLabelText('Why it stays open'), { target: { value: 'No totals' } });
-    expect(save).toBeEnabled();
+  it('a decided point folds to one line with what was decided, and Change opens it again', async () => {
+    vi.mocked(api.getSourceReview).mockResolvedValue(review({ issues: [issue('iss1', { state: 'CONFIRMED', resolution: { text: 'use shares only' } as never }), issue('iss2', { state: 'EXCLUDED' })] }));
+    await render(<CheckPage />);
+    expect(await screen.findByText('Decided.')).toBeInTheDocument();
+    expect(screen.getByText('Use shares only')).toBeInTheDocument();
+    expect(screen.getByText('Left out.')).toBeInTheDocument();
+    expect(screen.queryByRole('article')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Change point 1' }));
+    await resolved({ action: 'REOPEN' });
   });
 
-  it('adjust shows the change before saving, as the teacher reading', async () => {
-    await render(<ClarifyPage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Adjust myself' }));
-    fireEvent.change(screen.getByLabelText('Your wording'), { target: { value: 'New wording' } });
-    expect(screen.getByText('New wording', { selector: 'ins' })).toBeInTheDocument();
-    expect(screen.getByText("Saved as: teacher's reading")).toBeInTheDocument();
-  });
-
-  it('every blocker renders even with more than three', async () => {
-    vi.mocked(api.getSourceReview).mockResolvedValue(review({ issues: ['iss1', 'iss2', 'iss3', 'iss4', 'iss5'].map((id) => issue(id)), blockersRemaining: 5 }));
-    await render(<ClarifyPage />);
-    expect(await screen.findAllByText(/^Bubble iss/)).toHaveLength(5);
-  });
-
-  it('hovering a card highlights its source paragraph', async () => {
-    await render(<ClarifyPage />);
+  it('pointing at a card lights its passage', async () => {
+    await render(<CheckPage />);
     fireEvent.mouseEnter((await screen.findByText('Bubble iss1')).closest('article')!);
     expect(screen.getByTestId('paragraph-p1')).toHaveClass('lit');
   });
 
-  it('a resolved card shows who and can be reopened', async () => {
-    vi.mocked(api.getSourceReview).mockResolvedValue(review({ issues: [issue('iss1', { state: 'CONFIRMED', resolvedBy: 'Ms. Lan', resolvedAt: '2026-10-31T00:00:00.000Z' })], blockersRemaining: 0 }));
-    await render(<ClarifyPage />);
-    expect(await screen.findByText(/Saved by Ms. Lan/)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Reopen' }));
-    await waitFor(() => expect(api.resolveIssue).toHaveBeenCalledWith('l1', 'iss1', { action: 'REOPEN', baseVersion: 4 }, expect.any(String)));
+  it('approval waits for every point, not only the ones that must be decided', async () => {
+    vi.mocked(api.getSourceReview).mockResolvedValue(review({ issues: [issue('iss1', { severity: 'REVIEW' })], approveReady: true }));
+    await render(<CheckPage />);
+    expect(await screen.findByText('1 point still needs your decision.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Approve the material' })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /The 1 fact/ })).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('continue is disabled with blockers and says why', async () => {
-    await render(<ClarifyPage />);
-    expect(await screen.findByRole('button', { name: 'Continue: Source review →' })).toBeDisabled();
-    expect(screen.getByText('Resolve or exclude every blocker to continue.')).toBeInTheDocument();
-  });
-});
+  const decided = (over: Partial<SourceReviewDTO> = {}) => review({ issues: [issue('iss1', { state: 'CONFIRMED' })], approveReady: true, blockersRemaining: 0, ...over });
 
-describe('T5', () => {
-  it('approve is blocked until ready', async () => {
-    await render(<SourcePage />);
-    expect(await screen.findByRole('button', { name: 'Approve source (Approval 1)' })).toBeDisabled();
-  });
-
-  it('the location check reflects the claims, not a fixed tick', async () => {
-    const claim = { id: 'c1', wording: 'The share fell.', evidenceSnippet: 'it fell', locator: '', status: 'VERIFIED' };
-    vi.mocked(api.getSourceReview).mockResolvedValue(review({ summaryClaims: [claim] } as never));
-    await render(<SourcePage />);
-    const row = (await screen.findByText('Every claim has a location in the source')).parentElement!;
-    expect(row).toHaveTextContent('✕');
-  });
-
-  it('approval sends the version and moves to tasks', async () => {
-    vi.mocked(api.getSourceReview).mockResolvedValue(review({ approveReady: true, blockersRemaining: 0 }));
+  it('once every point is decided the facts open and the material can be approved', async () => {
+    vi.mocked(api.getSourceReview).mockResolvedValue(decided());
     vi.mocked(api.approveSource).mockResolvedValue({ sourceModelVersionId: 's', version: 1, jobId: 'j' });
-    await render(<SourcePage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Approve source (Approval 1)' }));
+    vi.mocked(api.getLesson).mockResolvedValue({ id: 'l1', stage: 'SOURCE_REVIEW' } as LessonDTO);
+    await render(<CheckPage />);
+    expect(await screen.findByText('The share fell.')).toBeVisible();
+    expect(screen.getByText('All found in your material')).toBeInTheDocument();
+    const before = vi.mocked(api.getLesson).mock.calls.length;
+    fireEvent.click(screen.getByRole('button', { name: 'Approve the material' }));
     await waitFor(() => expect(navigate).toHaveBeenCalledWith({ to: '/t/lessons/$id/tasks', params: { id: 'l1' } }));
     expect(api.approveSource).toHaveBeenCalledWith('l1', 4, expect.any(String));
+    /** The running job is loaded before the Tasks page opens. */
+    expect(vi.mocked(api.getLesson).mock.calls.length).toBeGreaterThan(before);
+    expect(vi.mocked(api.getLesson).mock.invocationCallOrder.at(-1)!).toBeLessThan(navigate.mock.invocationCallOrder[0]!);
   });
 
-  it('the running job is loaded before the wait screen opens', async () => {
-    vi.mocked(api.getSourceReview).mockResolvedValue(review({ approveReady: true, blockersRemaining: 0 }));
-    vi.mocked(api.approveSource).mockResolvedValue({ sourceModelVersionId: 's', version: 1, jobId: 'j' });
-    vi.mocked(api.getLesson).mockResolvedValue({ id: 'l1', stage: 'GENERATE_PREVIEW', activeJobId: 'j' } as LessonDTO);
-    await render(<SourcePage />);
-    fireEvent.click(await screen.findByRole('button', { name: 'Approve source (Approval 1)' }));
-    await waitFor(() => expect(navigate).toHaveBeenCalled());
-    expect(api.getLesson).toHaveBeenCalledWith('l1');
-    expect(vi.mocked(api.getLesson).mock.invocationCallOrder[0]!).toBeLessThan(navigate.mock.invocationCallOrder[0]!);
+  it('a fact with no place in the material is counted, and approval says why it waits', async () => {
+    vi.mocked(api.getSourceReview).mockResolvedValue(decided({ approveReady: false, summaryClaims: [{ id: 'c1', wording: 'The share fell.', evidenceSnippet: 'it fell', locator: '', status: 'VERIFIED' }] as never }));
+    await render(<CheckPage />);
+    expect(await screen.findByText('1 not found in your material')).toBeInTheDocument();
+    expect(screen.getByText(/cannot be approved yet/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Approve the material' })).toBeDisabled();
   });
 
-  it('material read by AI shows the notice and the original link', async () => {
-    vi.mocked(api.getSourceReview).mockResolvedValue(review({ readByAI: true }));
-    await render(<SourcePage />);
+  it('an approved material is read only and leads to the tasks', async () => {
+    vi.mocked(api.getLesson).mockResolvedValue({ id: 'l1', stage: 'GENERATE_PREVIEW' } as LessonDTO);
+    vi.mocked(api.getSourceReview).mockResolvedValue(decided());
+    await render(<CheckPage />);
+    expect(await screen.findByRole('link', { name: 'Go to your tasks' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Change point 1' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Approve the material' })).toBeNull();
+  });
+
+  it('material read by AI shows the notice, the quoted words and the original file', async () => {
+    vi.mocked(api.getSourceReview).mockResolvedValue(decided({ readByAI: true }));
+    await render(<CheckPage />);
     expect(await screen.findByText(/LOGINA read this file with AI/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Open original page' })).toBeInTheDocument();
+    expect(screen.getByText('it fell')).toBeVisible();
+    expect(screen.getByRole('button', { name: 'Open the original file' })).toBeInTheDocument();
   });
 });

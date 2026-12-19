@@ -6,13 +6,10 @@ import { qk } from './query';
 type Locale = LessonDTO['contentLocale'];
 
 export interface SamplePrefill {
-  lesson: { sourceTitle: string; title: string; subject: string; topic: string; objective: string };
-  /** Clarify answers by issue: the same choices as the scripted demo path (tools/seed/demo-path.ts). */
-  issues: Record<string, { keepOpen?: { bounds: string; reason: string }; suggestionId?: string }>;
+  lesson: { title: string; subject: string; topic: string; objective: string };
   /** Quick edits by option ID, and prompt rewrites by challenge ID, from the sample's scripted-edits fixture. */
   optionText: Record<string, string>;
   promptText: Record<string, string>;
-  acceptReason: string;
   messageToStudents: string;
 }
 
@@ -20,36 +17,24 @@ export interface SamplePrefill {
 export const SAMPLE_PREFILL: Record<Locale, SamplePrefill> = {
   en: {
     lesson: {
-      sourceTitle: 'Sample material · Labor and Employment',
       title: 'Lesson 8: Labor and employment',
       subject: 'Geography',
       topic: 'Labor and employment',
       objective: 'Students judge whether a statement about the shift in employment structure is fully supported by evidence.',
     },
-    issues: {
-      iss1: { keepOpen: { bounds: 'Shares only', reason: 'The table gives no totals' } },
-      iss2: { suggestionId: 'sug2' },
-    },
     optionText: { A4: 'The share of workers in services decreased, giving way to industry and construction.' },
     promptText: { TN2: 'What else would you need to know before saying that agriculture is weaker?' },
-    acceptReason: 'Fits this class',
     messageToStudents: 'Work through the five tasks on your own. After each answer you can think again once.',
   },
   vi: {
     lesson: {
-      sourceTitle: 'Học liệu mẫu · Lao động và việc làm',
       title: 'Bài 8: Lao động và việc làm',
       subject: 'Địa lí',
       topic: 'Lao động và việc làm',
       objective: 'HS đánh giá một nhận định về chuyển dịch cơ cấu lao động có được căn cứ hỗ trợ đầy đủ không.',
     },
-    issues: {
-      iss1: { keepOpen: { bounds: 'Chỉ nói về tỉ trọng', reason: 'Bảng không có tổng số' } },
-      iss2: { suggestionId: 'sug2' },
-    },
     optionText: { A4: 'Tỉ trọng lao động dịch vụ giảm, nhường chỗ cho công nghiệp – xây dựng.' },
     promptText: { TN2: 'Em cần biết thêm điều gì trước khi nói nông nghiệp suy yếu?' },
-    acceptReason: 'Phù hợp với lớp này',
     messageToStudents: 'Các em tự làm năm bài. Sau mỗi câu trả lời, em được suy nghĩ lại một lần.',
   },
 };
