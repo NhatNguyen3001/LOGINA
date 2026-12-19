@@ -34,7 +34,7 @@ export function EvidenceView({ evidence }: { evidence: DisplayEvidence }) {
   }
   return (
     <figure className="study-card study-evidence">
-      {failedImage === evidence.src ? <p>{studyText('study.task.imageFailed') + '. ' + evidence.alt}</p> : (
+      {failedImage === evidence.src ? <p data-study-asset-failed>{studyText('study.task.imageFailed') + '. ' + evidence.alt}</p> : (
         <img src={evidence.src} alt={evidence.alt} onError={() => setFailedImage(evidence.src)} />
       )}
       {evidence.caption && <figcaption className="study-muted">{evidence.caption}</figcaption>}
