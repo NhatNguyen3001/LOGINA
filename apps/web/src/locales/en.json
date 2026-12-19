@@ -75,7 +75,6 @@
       "allHide_one": "Hide what LOGINA was thinking ({{count}} note)",
       "allHide": "Hide what LOGINA was thinking ({{count}} notes)"
     },
-    "stepNow": "Step {{n}} of 3: {{name}}",
     "stepper": {
       "0": "Add material",
       "1": "Check material",
@@ -85,7 +84,6 @@
       "corner": "Statement x Card"
     },
     "shell": {
-      "lessons": "Lesson sets",
       "openStudentView": "Open student view",
       "privacy": "Privacy",
       "terms": "Terms",
@@ -305,7 +303,6 @@
     },
     "stepGate": {
       "approveMaterial": "You approve the material",
-      "approvedMaterial": "You approved the material",
       "approveTasks": "You approve the tasks"
     },
     "check": {
@@ -524,7 +521,9 @@
     },
     "langFailed": "The language could not be changed. Try again.",
     "resetDemo": "Reset the demo",
-    "tasksTitle": "Tasks"
+    "tasksTitle": "Tasks",
+    "more": "More",
+    "progress": "Your progress"
   },
   "demo": {
     "jumpSampleOnly": "Sample lesson only",
@@ -602,9 +601,7 @@
       "resetTitle": "Start over?",
       "resetConfirm": "Yes, start over",
       "resetCancel": "Cancel",
-      "logoHome": "logina Home",
-      "more": "More",
-      "progress": "Your progress"
+      "logoHome": "logina Home"
     },
     "home": {
       "title": "Your lesson sets",

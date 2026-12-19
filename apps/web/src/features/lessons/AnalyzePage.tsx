@@ -8,7 +8,6 @@ import { AiBusyNote } from '@/components/logina/AiBusyNote';
 import { ThoughtsBox } from '@/components/logina/ThoughtsBox';
 import { LoadingSkeleton } from '@/components/logina/LoadingSkeleton';
 import { Note } from '@/components/logina/Note';
-import { Stepper } from '@/components/logina/Stepper';
 import { errorKey } from '@/i18n';
 import { answerJob, cancelJob, getLesson, getSourceReview, newKey, startAnalyze } from '@/lib/api';
 import { qk, useJobPolling } from '@/lib/query';
@@ -147,7 +146,6 @@ export function AnalyzePage() {
         <span>/</span>
         <span>{t('teacher.t02.crumb')}</span>
       </nav>
-      <Stepper current={1} />
       <div className="stack">
         <h1 className="h1">{t(finished ? 'teacher.t02.finished' : 'teacher.t02.title')}</h1>
         <p className="lede">{finished ? finishedLede : t('teacher.t02.lede')}</p>

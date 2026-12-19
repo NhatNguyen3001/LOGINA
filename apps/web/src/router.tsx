@@ -7,6 +7,7 @@ import { CrashScreen, NotFoundScreen } from '@/components/logina/CrashScreen';
 import { startUpdateChecks } from '@/lib/app-version';
 import { LoadingSkeleton } from '@/components/logina/LoadingSkeleton';
 import { EntryPage } from '@/features/entry/EntryPage';
+import type { Step } from '@/components/logina/TeacherTracker';
 
 const screen = lazyScreen;
 
@@ -56,12 +57,12 @@ const page = (path: string, Content: Screen) =>
     ),
   });
 
-/** Wraps a screen in the teacher shell; a lesson route passes its ID so the side switch opens that lesson. */
-const teacher = (path: string, Screen: Screen) =>
+/** Wraps a screen in the teacher shell. A lesson route passes its ID, for the lesson's name and its student view, and its step of the three. */
+const teacher = (path: string, Screen: Screen, step?: Step) =>
   page(path, () => {
     const { id } = useParams({ strict: false }) as { id?: string };
     return (
-      <TeacherShell {...(id && path.startsWith('/t/lessons/') ? { lessonId: id } : {})}>
+      <TeacherShell step={step} {...(id && path.startsWith('/t/lessons/') ? { lessonId: id } : {})}>
         <Screen />
       </TeacherShell>
     );
@@ -83,16 +84,16 @@ const routeTree = rootRoute.addChildren([
   page('/accessibility', () => <LegalPage doc="accessibility" />),
   page('/tro-nang', () => <LegalPage doc="accessibility" />),
   teacher('/t/lessons', LessonsHome),
-  teacher('/t/lessons/new', () => <CreateLesson />),
+  teacher('/t/lessons/new', () => <CreateLesson />, 0),
   teacher('/t/lessons/$id', LessonRedirect),
-  teacher('/t/lessons/$id/analyze', AnalyzePage),
-  teacher('/t/lessons/$id/check', CheckPage),
+  teacher('/t/lessons/$id/analyze', AnalyzePage, 1),
+  teacher('/t/lessons/$id/check', CheckPage, 1),
   moved('/t/lessons/$id/clarify', '/t/lessons/$id/check'),
   moved('/t/lessons/$id/source', '/t/lessons/$id/check'),
-  teacher('/t/lessons/$id/source/edit', SourceEditPage),
-  teacher('/t/lessons/$id/tasks', TasksPage),
-  teacher('/t/lessons/$id/tasks/$slot', PreviewPage),
-  teacher('/t/lessons/$id/tasks/$slot/logic', LogicPage),
+  teacher('/t/lessons/$id/source/edit', SourceEditPage, 1),
+  teacher('/t/lessons/$id/tasks', TasksPage, 2),
+  teacher('/t/lessons/$id/tasks/$slot', PreviewPage, 2),
+  teacher('/t/lessons/$id/tasks/$slot/logic', LogicPage, 2),
   moved('/t/lessons/$id/approve', '/t/lessons/$id/tasks'),
   moved('/t/lessons/$id/assign', '/t/lessons/$id/tasks'),
   page('/t/assignments/$id', () => {

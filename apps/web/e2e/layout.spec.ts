@@ -263,18 +263,26 @@ test('progress shows only what was submitted, even when a task is opened by URL'
   await expect(page.locator('.sb-mini > li.done')).toHaveCount(0);
 });
 
-test('the teacher phone header is short and opens a menu', async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 760 });
+test('the teacher has the same top bar as the student, at every width', async ({ page }) => {
   await openTeacher(page);
-  const height = await page.locator('.side').evaluate((header) => header.getBoundingClientRect().height);
-  expect(height).toBeLessThanOrEqual(80);
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await expect(page.getByRole('button', { name: /Open student view/ })).toBeVisible();
-});
-
-test('the teacher sidebar cannot be collapsed', async ({ page }) => {
-  await openTeacher(page);
-  await expect(page.getByRole('button', { name: /collapse/i })).toHaveCount(0);
+  const bar = page.locator('header.sb-top');
+  const barHeight = () => bar.evaluate((header) => header.getBoundingClientRect().height);
+  await expect(page.locator('aside')).toHaveCount(0);
+  await page.goto('/t/lessons/new');
+  await expect(bar.locator('.sb-mini > li')).toHaveCount(3);
+  await expect(bar.locator('.sb-mini > li.on')).toContainText('Add material');
+  for (const width of [1366, 1024, 375, 320]) {
+    await page.setViewportSize({ width, height: 760 });
+    expect(await barHeight()).toBeLessThanOrEqual(60);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+    await expect(bar.getByRole('button', { name: 'Explore the demo' })).toBeInViewport({ ratio: 1 });
+    await expect(bar.getByRole('button', { name: 'More' })).toBeInViewport({ ratio: 1 });
+  }
+  await bar.getByRole('button', { name: 'More' }).click();
+  await expect(page.getByRole('menuitem', { name: /Open student view/ })).toBeVisible();
+  await expect(page.getByRole('menuitemradio', { name: 'Tiếng Việt' })).toBeVisible();
+  await page.getByRole('menuitem', { name: 'Lesson sets' }).click();
+  await expect(page).toHaveURL(/\/t\/lessons$/);
 });
 
 test('the tab has the logo', async ({ page, request }) => {

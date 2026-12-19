@@ -29,7 +29,7 @@ describe('translation keys', () => {
       'teacher.task.clear': ['ready', 'kept', 'approved', 'working'],
       'teacher.task.hint': ['editing', 'ready', 'fix', 'look', 'failed', 'working', 'approved'],
       'teacher.stepper': ['0', '1', '2'],
-      'teacher.stepGate': ['approveMaterial', 'approvedMaterial', 'approveTasks'],
+      'teacher.stepGate': ['approveMaterial', 'approveTasks'],
       'teacher.job': ['read', 'claims', 'issues', 'questions', 'sufficiency', 'drafts', 'checks', 'recheck'],
       'teacher.gate': ['PASS', 'REVIEW_REQUIRED', 'BLOCKER'],
       'teacher.gateName': ['QG1', 'QG2', 'QG3', 'QG4', 'QG5', 'QG6', 'TRANSLATION'],

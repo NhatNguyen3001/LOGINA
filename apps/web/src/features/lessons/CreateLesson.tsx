@@ -9,7 +9,6 @@ import { useTranslation } from 'react-i18next';
 import { z } from 'zod';
 import { Fold } from '@/components/logina/Fold';
 import { Note } from '@/components/logina/Note';
-import { Stepper } from '@/components/logina/Stepper';
 import { ApiError, createLesson, getMe, getUploadUrl, newKey, registerMaterial, startAnalyze } from '@/lib/api';
 import { errorText } from '@/lib/errors';
 import { qk } from '@/lib/query';
@@ -130,7 +129,6 @@ export function CreateLesson({ sampleAllowed = import.meta.env.VITE_DEMO_MODE ==
         <span>/</span>
         <span>{t('teacher.t01.crumb')}</span>
       </nav>
-      <Stepper current={0} />
       <div className="stack">
         <h1 className="h1">{t('teacher.t01.title')}</h1>
         <p className="lede">{t('teacher.t01.lede')}</p>

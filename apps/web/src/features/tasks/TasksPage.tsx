@@ -7,7 +7,6 @@ import { ErrorNote } from '@/components/logina/ErrorNote';
 import { LoadFailed } from '@/components/logina/LoadFailed';
 import { LoadingSkeleton } from '@/components/logina/LoadingSkeleton';
 import { Note } from '@/components/logina/Note';
-import { Stepper } from '@/components/logina/Stepper';
 import { buttonVariants } from '@/components/ui/button';
 import { cardVariants } from '@/components/ui/card';
 import { Table, TableBody, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -56,7 +55,6 @@ export function TasksPage() {
         <span>/</span>
         <span>{t('common.tasksTitle')}</span>
       </nav>
-      <Stepper current={2} />
       <div className="stack">
         <div className="row">
           <h1 className="h1">{t('teacher.tasks.title')}</h1>

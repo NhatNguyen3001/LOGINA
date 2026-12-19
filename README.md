@@ -90,7 +90,7 @@ Every screen has a light and a dark theme. GitHub shows the one that matches you
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/teacher-tracking-dark.png" />
-  <img src="docs/screenshots/teacher-tracking-light.png" alt="Tracking dashboard with keep or revise counts and confidence from first to final answer for each task" />
+  <img src="docs/screenshots/teacher-tracking-light.png" alt="Class results with the four outcomes and how each student did on each task" />
 </picture>
 
 Light: [entry](docs/screenshots/entry-light.png), [check material](docs/screenshots/teacher-check-light.png), [answer](docs/screenshots/student-answer-light.png), [think again](docs/screenshots/student-think-again-light.png), [tracking](docs/screenshots/teacher-tracking-light.png). Dark: [entry](docs/screenshots/entry-dark.png), [check material](docs/screenshots/teacher-check-dark.png), [answer](docs/screenshots/student-answer-dark.png), [think again](docs/screenshots/student-think-again-dark.png), [tracking](docs/screenshots/teacher-tracking-dark.png).

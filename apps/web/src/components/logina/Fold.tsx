@@ -28,7 +28,7 @@ export function Fold({ title, hint, startOpen = false, open, onOpenChange, look 
   return (
     <Accordion type="single" collapsible value={isOpen ? 'fold' : ''} onValueChange={change} className={line ? 'fold-line' : undefined}>
       <AccordionItem value="fold" className={line ? 'border-0 bg-transparent' : undefined}>
-        <AccordionTrigger heading={heading} className={cn(line && 'flex-none justify-start gap-1.5 px-0 py-1 text-sm text-accent-ink hover:bg-transparent hover:underline')}>
+        <AccordionTrigger heading={heading} className={cn(line && 'flex-initial justify-start gap-1.5 px-0 py-1 text-sm text-accent-ink hover:bg-transparent hover:underline')}>
           {hint ? (
             <span className="fold-title">
               <span>{title}</span>

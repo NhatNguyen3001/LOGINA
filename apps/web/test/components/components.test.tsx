@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { ConfidenceSlider } from '@/components/logina/ConfidenceSlider';
 import { Pick } from '@/components/logina/Pick';
 import { StatusTag } from '@/components/logina/StatusTag';
-import { Stepper } from '@/components/logina/Stepper';
+import { TeacherTracker } from '@/components/logina/TeacherTracker';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { renderWithI18n } from '../utils';
@@ -102,17 +102,21 @@ describe('ConfidenceSlider', () => {
   });
 });
 
-describe('Stepper', () => {
-  it('marks the current step, ticks the finished ones, and names both approvals', async () => {
-    const { container } = await renderWithI18n(<Stepper current={1} />);
+describe('TeacherTracker', () => {
+  it('spells out the current step with its approval, ticks the finished one and names the next', async () => {
+    const { container } = await renderWithI18n(<TeacherTracker current={1} />);
     const items = screen.getAllByRole('listitem');
-    expect(items).toHaveLength(3);
+    expect(items.map((item) => item.className)).toEqual(['done', 'on', '']);
+    expect(items[0]).toHaveTextContent('Add material, Done');
     expect(items[1]).toHaveAttribute('aria-current', 'step');
     expect(items[1]).toHaveTextContent('Check material');
-    expect(screen.getAllByText('Done')).toHaveLength(1);
-    expect(screen.getByText('You approve the material')).toBeInTheDocument();
-    expect(screen.getByText('You approve the tasks')).toBeInTheDocument();
-    expect(container.querySelector('.steps-now')).toHaveTextContent('Step 2 of 3: Check material');
+    expect(items[2]).toHaveTextContent('Tasks');
+    expect(container.querySelector('.stepname')).toHaveTextContent('You approve the material');
+  });
+
+  it('adding material asks for no approval', async () => {
+    const { container } = await renderWithI18n(<TeacherTracker current={0} />);
+    expect(container.querySelector('.stepname')).toBeNull();
   });
 });
 

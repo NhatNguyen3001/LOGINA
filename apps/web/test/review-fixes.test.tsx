@@ -1,14 +1,8 @@
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { screen } from '@testing-library/react';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { PhoneMenu } from '@/components/logina/MenuButton';
-import { renderWithI18n } from './utils';
+import { describe, expect, it } from 'vitest';
 
 const src = (path: string) => readFileSync(resolve(process.cwd(), 'src', path), 'utf8');
-
-afterEach(() => vi.unstubAllGlobals());
 
 describe('final review fixes', () => {
   it('keyboard focus shows a visible ring on accordion rows, checkboxes and radio cards', () => {
@@ -16,17 +10,6 @@ describe('final review fixes', () => {
       expect(src(file), file).toMatch(/focus-visible:ring-accent(?![\w-])/);
       expect(src(file), file).not.toMatch(/focus-visible:ring-accent-bg/);
     }
-  });
-
-  it('on a phone the menu content stays mounted while closed, so the first-visit tour is never trapped inside it', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('max-width'), media: query, addEventListener: () => {}, removeEventListener: () => {} }));
-    await renderWithI18n(
-      <QueryClientProvider client={new QueryClient()}>
-        <PhoneMenu><button type="button">Inside the menu</button></PhoneMenu>
-      </QueryClientProvider>,
-    );
-    expect(screen.getByRole('button', { name: 'Menu' })).toBeInTheDocument();
-    expect(screen.getByText('Inside the menu', { selector: 'button' })).toBeInTheDocument();
   });
 
   it('the dim layer behind panels and dialogs stays dark in dark mode', () => {
