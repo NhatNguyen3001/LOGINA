@@ -1,10 +1,10 @@
-import type { CommitReq, EventAck, SessionView, SkipReq } from '@logina/contracts/study';
+import type { ClientActionTime, CommitReq, EventAck, SessionView, SkipReq } from '@logina/contracts/study';
 import type { z } from 'zod';
 import type { Allocation, QuestionContent, ServerEvent, StudyBundle } from '@logina/contracts/study/internal';
 import { newId } from '@logina/db';
-import { allocations, attempts, type StoredAttempt, type StoredSession } from '@logina/db/study';
+import { allocations, attempts, type StoredAttempt, type StoredSession, type StudyTx } from '@logina/db/study';
 import { canonicalHash } from '@logina/domain';
-import { endSession } from '@logina/domain/study';
+import { endSession, type GuardFailure, type ROUTE_GUARDS } from '@logina/domain/study';
 import type { Firestore } from 'firebase-admin/firestore';
 import { StudyError } from '../errors.js';
 import { namedBy } from '../events/ingest.js';
@@ -29,16 +29,28 @@ export interface CommitResult {
   replay: boolean;
 }
 
-export interface TaskContext {
+/** What any request that moves the session and may carry events has in its body. */
+export interface EventRequest {
+  baseVersion: number;
+  attemptId?: string;
+  actionTime: ClientActionTime | null;
+  /** Absent for resume, which carries none and does not count against the event rate limit. */
+  pendingEvents?: unknown[];
+}
+
+export interface SessionContext {
   db: Firestore;
   content: StudyBundle;
   session: StoredSession;
-  allocation: Allocation;
-  attempt: StoredAttempt;
-  question: QuestionContent;
   now: Date;
   /** Made before the transaction, so a Firestore retry writes the same documents. */
   ids: { event: string; secondEvent: string; commit: string; assignment: string };
+}
+
+export interface TaskContext extends SessionContext {
+  allocation: Allocation;
+  attempt: StoredAttempt;
+  question: QuestionContent;
 }
 
 /** T12: the next attempt opens, or the session ends COMPLETED after the last one (T13). */
@@ -64,20 +76,30 @@ export const eventOn = (ctx: TaskContext, event: Pick<ServerEvent, 'eventType'> 
   ...event,
 });
 
-/** The frame of lock, submit and skip: the transition plus the events the request carries. */
-export async function commitTask(
+export interface TransitionOptions<Extra> {
+  /** Extra reads, before any write. */
+  load: (tx: StudyTx, ctx: Omit<SessionContext, 'session'> & { session: StoredSession }) => Promise<Extra>;
+  check?: (content: StudyBundle, extra: Extra) => GuardFailure | null;
+  change: (ctx: SessionContext, extra: Extra) => Change;
+}
+
+/** A transition together with the events its request carries. */
+export async function eventTransition<Extra>(
   deps: SessionDeps,
-  route: 'lock' | 'submit' | 'skip',
-  input: CommitInput<SkipBody>,
-  options: { allowed?: (content: StudyBundle) => boolean; change: (ctx: TaskContext) => Change },
+  route: keyof typeof ROUTE_GUARDS,
+  input: CommitInput<EventRequest>,
+  options: TransitionOptions<Extra>,
 ): Promise<CommitResult> {
   const { db, env } = deps;
   const { body } = input;
+  const pendingEvents = body.pendingEvents ?? [];
   const { sessionId } = await ownIdentity(deps, input.uid);
   const { studyId, studyVersion } = await requireSession(db, sessionId);
   const content = await deps.content.getVersion(studyId, studyVersion);
   const now = deps.now();
-  await consumeRate(db, 'STUDY_EVENTS', { perUid: env.STUDY_RATE_EVENTS }, { studyId: env.STUDY_ID, uid: input.uid, now });
+  if (body.pendingEvents) {
+    await consumeRate(db, 'STUDY_EVENTS', { perUid: env.STUDY_RATE_EVENTS }, { studyId: env.STUDY_ID, uid: input.uid, now });
+  }
   const ids = { event: newId('ssv'), secondEvent: newId('ssv'), commit: newId('sco'), assignment: newId('sca') };
 
   let ack: EventAck = { acceptedIds: [], duplicateIds: [], rejected: [] };
@@ -87,32 +109,19 @@ export async function commitTask(
     sessionId,
     idempotencyKey: input.idempotencyKey,
     requestHash: canonicalHash({ route, body }),
-    attemptId: body.attemptId,
+    attemptId: body.attemptId ?? null,
     baseVersion: body.baseVersion,
     now,
     operationTtlDays: env.STUDY_OPERATION_TTL_DAYS,
-    load: async (tx) => {
-      const attempt = await attempts.get(db, [sessionId, body.attemptId], tx);
-      const allocation = await allocations.get(db, [sessionId], tx);
-      named = await readNamed(tx, db, sessionId, body.pendingEvents);
-      return { attempt, allocation };
+    load: async (tx, session) => {
+      const extra = await options.load(tx, { db, content, session, now, ids });
+      named = await readNamed(tx, db, sessionId, pendingEvents);
+      return extra;
     },
-    check: () => (options.allowed && !options.allowed(content) ? { code: 'INVALID_PHASE' } : null),
-    apply: (session, { attempt, allocation }) => {
-      const question = content.questions.find((q) => q.questionId === attempt?.questionId);
-      if (!attempt || !allocation || !question) throw new StudyError('INTERNAL', 'Something went wrong. Please try again.');
-      const change = options.change({ db, content, session, allocation, attempt, question, now, ids });
-      const events = planEvents({
-        env,
-        db,
-        before: session,
-        session,
-        raw: body.pendingEvents,
-        named,
-        reported: body.actionTime,
-        now,
-        via: 'COMMIT',
-      });
+    check: (_, extra) => options.check?.(content, extra) ?? null,
+    apply: (session, extra) => {
+      const change = options.change({ db, content, session, now, ids }, extra);
+      const events = planEvents({ env, db, before: session, session, raw: pendingEvents, named, reported: body.actionTime, now, via: 'COMMIT' });
       ack = events.ack;
       return {
         patch: { ...change.patch, events: events.sessionEvents },
@@ -124,8 +133,30 @@ export async function commitTask(
 
   if (result.replay) {
     // Only what is stored is acknowledged; the outbox sends anything else again by batch.
-    const duplicateIds = namedBy(body.pendingEvents).eventIds.filter((id) => named.existing.has(id));
+    const duplicateIds = namedBy(pendingEvents).eventIds.filter((id) => named.existing.has(id));
     ack = { acceptedIds: [], duplicateIds, rejected: [] };
   }
   return { session: await viewOf(deps, result.session), eventAck: ack, replay: result.replay };
+}
+
+/** The frame of the requests about one attempt: lock, submit, skip and evaluation submit. */
+export function commitTask(
+  deps: SessionDeps,
+  route: 'lock' | 'submit' | 'skip' | 'submitEvaluation',
+  input: CommitInput<EventRequest & { attemptId: string }>,
+  options: { allowed?: (content: StudyBundle) => boolean; change: (ctx: TaskContext) => Change },
+): Promise<CommitResult> {
+  const { attemptId } = input.body;
+  return eventTransition(deps, route, input, {
+    load: async (tx, { db, session }) => ({
+      attempt: await attempts.get(db, [session.sessionId, attemptId], tx),
+      allocation: await allocations.get(db, [session.sessionId], tx),
+    }),
+    check: (content) => (options.allowed && !options.allowed(content) ? { code: 'INVALID_PHASE' } : null),
+    change: (ctx, { attempt, allocation }) => {
+      const question = ctx.content.questions.find((q) => q.questionId === attempt?.questionId);
+      if (!attempt || !allocation || !question) throw new StudyError('INTERNAL', 'Something went wrong. Please try again.');
+      return options.change({ ...ctx, allocation, attempt, question });
+    },
+  });
 }

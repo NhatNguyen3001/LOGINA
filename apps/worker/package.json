@@ -26,6 +26,7 @@
     "@logina/db": "workspace:*",
     "@logina/domain": "workspace:*",
     "firebase-admin": "^14.5.0",
+    "google-auth-library": "^10.5.0",
     "hono": "^4.13.14",
     "mammoth": "^1.13.0",
     "zod": "^4.6.7"

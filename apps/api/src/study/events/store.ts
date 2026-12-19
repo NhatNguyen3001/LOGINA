@@ -30,7 +30,8 @@ export interface EventsInput {
   session: StoredSession;
   raw: readonly unknown[];
   named: NamedEvents;
-  reported: { sequenceEpochId: string; lastAllocatedSequence: number };
+  /** Null only when the client has no clock yet (exit before Start). */
+  reported: { sequenceEpochId: string; lastAllocatedSequence: number } | null;
   now: Date;
   via: 'BATCH' | 'COMMIT';
 }
@@ -42,7 +43,9 @@ export function planEvents(input: EventsInput): {
   writes: Array<(tx: StudyTx) => void>;
 } {
   const { env, db, session, named } = input;
-  const lastAllocatedSequence = raisedMarks(input.before, input.reported.sequenceEpochId, input.reported.lastAllocatedSequence);
+  const lastAllocatedSequence = input.reported
+    ? raisedMarks(input.before, input.reported.sequenceEpochId, input.reported.lastAllocatedSequence)
+    : input.before.events.lastAllocatedSequence;
   const events = { ...session.events, lastAllocatedSequence };
   const { writes, ack, counters } = ingestEvents(input.raw, {
     session: { ...session, events },

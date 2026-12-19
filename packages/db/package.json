@@ -23,6 +23,7 @@
   },
   "dependencies": {
     "@logina/contracts": "workspace:^",
+    "@logina/domain": "workspace:^",
     "firebase-admin": "^14.5.0",
     "ulid": "^3.0.2",
     "zod": "^4.6.7"

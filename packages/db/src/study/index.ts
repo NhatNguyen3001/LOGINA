@@ -1,5 +1,6 @@
 export * as paths from './paths.js';
 export * from './deletion-targets.js';
+export * from './end-session.js';
 export * from './repos/base.js';
 export * from './repos/identity.js';
 export * from './repos/study.js';

@@ -1,21 +1,23 @@
-import type { ServerEvent, StudyErrorCode } from '@logina/contracts/study/internal';
+import type { StudyErrorCode } from '@logina/contracts/study/internal';
 import { newId } from '@logina/db';
 import {
-  allocations,
-  attempts,
-  evaluations,
+  applyChange,
+  expireSession,
   operations,
+  readEnd,
   runStudyTx,
-  serverEvents,
   sessions,
+  type Change,
   type StoredSession,
   type StudyTx,
 } from '@logina/db/study';
-import { applyExpiry, checkGuards, endSession, ROUTE_GUARDS, type GuardFailure, type SessionState } from '@logina/domain/study';
+import { applyExpiry, checkGuards, ROUTE_GUARDS, type GuardFailure, type SessionState } from '@logina/domain/study';
 import type { Firestore } from 'firebase-admin/firestore';
 import { StudyError } from './errors.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
+
+export { applyChange, type Change };
 
 export const toSessionState = (s: StoredSession): SessionState => ({
   status: s.status,
@@ -28,69 +30,9 @@ export const toSessionState = (s: StoredSession): SessionState => ({
   expiresAt: s.expiresAt,
 });
 
-type NewEvent = Pick<ServerEvent, 'eventId' | 'eventType'> &
-  Partial<Pick<ServerEvent, 'attemptId' | 'attemptPhase' | 'attemptOutcome' | 'assignmentId' | 'commitId' | 'clientActionTime' | 'endReason'>>;
-
-/** One transition: the session fields it changes, the server events it records and its other writes. */
-export interface Change {
-  patch: Partial<StoredSession>;
-  events: NewEvent[];
-  writes: Array<(tx: StudyTx) => void>;
-}
-
-/** Writes a transition. `stateVersion` rises once; `serverSequence` once per event. */
-export function applyChange(tx: StudyTx, db: Firestore, session: StoredSession, change: Change, now: Date): StoredSession {
-  const sid = session.sessionId;
-  const stateVersion = session.stateVersion + 1;
-  const serverSequence = session.serverSequence + change.events.length;
-  const patch = { ...change.patch, stateVersion, serverSequence };
-  const next: StoredSession = { ...session, ...patch };
-  for (const write of change.writes) write(tx);
-  change.events.forEach((event, i) => {
-    serverEvents.create(tx, db, [sid, event.eventId], {
-      attemptId: null,
-      attemptPhase: null,
-      attemptOutcome: null,
-      assignmentId: null,
-      commitId: null,
-      clientActionTime: null,
-      endReason: null,
-      ...event,
-      sessionId: sid,
-      serverSequence: session.serverSequence + 1 + i,
-      stateVersion,
-      status: next.status,
-      stage: next.stage,
-      committedAt: now.toISOString(),
-    });
-  });
-  sessions.update(tx, db, [sid], patch);
-  return next;
-}
-
-/** T13 by expiry. Reads every attempt and evaluation, so call it before the transaction's first write. */
+/** T13 by expiry, or null. Call it before the transaction's first write. */
 async function readExpiry(tx: StudyTx, db: Firestore, session: StoredSession, now: Date, eventId: string): Promise<Change | null> {
-  const reason = applyExpiry(session, now);
-  if (!reason) return null;
-  const sid = session.sessionId;
-  const ids = (await allocations.get(db, [sid], tx))?.attempts.map((a) => a.attemptId) ?? [];
-  const open = await Promise.all(ids.map((id) => attempts.get(db, [sid, id], tx)));
-  const pending = await Promise.all(ids.map((id) => evaluations.get(db, [sid, id], tx)));
-  const end = endSession(
-    session,
-    open.filter((a) => a !== null),
-    pending.filter((e) => e !== null),
-    reason,
-    now,
-  );
-  return {
-    patch: end.session,
-    events: [{ eventId, eventType: 'SESSION_ENDED', endReason: reason }],
-    writes: [
-      ...end.attempts.map(({ attemptId, patch }) => (t: StudyTx) => attempts.update(t, db, [sid, attemptId], patch)),
-      ...end.evaluations.map(({ attemptId, patch }) => (t: StudyTx) => evaluations.update(t, db, [sid, attemptId], patch)),
-    ],
-  };
+  return applyExpiry(session, now) ? readEnd(tx, db, session, 'EXPIRED', now, eventId) : null;
 }
 
 export async function requireSession(db: Firestore, sessionId: string, tx?: StudyTx): Promise<StoredSession> {
@@ -102,12 +44,7 @@ export async function requireSession(db: Firestore, sessionId: string, tx?: Stud
 /** Reads apply expiry too, so what they return is current (APP-FLOW section 3). */
 export async function expireIfDue(db: Firestore, session: StoredSession, now: Date): Promise<StoredSession> {
   if (!applyExpiry(session, now)) return session;
-  const eventId = newId('ssv');
-  return runStudyTx(db, async (tx) => {
-    const fresh = await requireSession(db, session.sessionId, tx);
-    const end = await readExpiry(tx, db, fresh, now, eventId);
-    return end ? applyChange(tx, db, fresh, end, now) : fresh;
-  });
+  return (await expireSession(db, session.sessionId, now, newId('ssv'))).session ?? session;
 }
 
 const MESSAGES: Partial<Record<StudyErrorCode, string>> = {
