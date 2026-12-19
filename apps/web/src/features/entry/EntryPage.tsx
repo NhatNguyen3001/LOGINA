@@ -20,17 +20,17 @@ const HOW = [
   { step: 'think', who: 'students' },
 ] as const;
 
-const STEPS = [0, 1, 2, 3, 4] as const;
+const STEPS = [0, 1, 2] as const;
 
-/** A small, still picture of the teacher side: the five steps, two already done. */
+/** A small, still picture of the teacher side: the three steps, one already done. */
 function TeacherPreview() {
   const { t } = useTranslation();
   return (
     <div className="role-preview" aria-hidden="true">
       <ol className="mini-steps">
         {STEPS.map((index) => (
-          <li key={index} className={index < 2 ? 'done' : index === 2 ? 'on' : undefined}>
-            <span className="mini-n">{index < 2 ? <Check className="size-3" /> : index + 1}</span>
+          <li key={index} className={index < 1 ? 'done' : index === 1 ? 'on' : undefined}>
+            <span className="mini-n">{index < 1 ? <Check className="size-3" /> : index + 1}</span>
             <span className="mini-l">{t(`teacher.stepper.${index}`)}</span>
           </li>
         ))}

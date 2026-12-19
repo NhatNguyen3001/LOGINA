@@ -79,6 +79,12 @@ describe('entry', () => {
     expect(api.demoReset).not.toHaveBeenCalled();
   });
 
+  it('the picture of the teacher side names the three steps, with no raw text keys', async () => {
+    const { container } = await renderWithI18n(withQuery(<EntryPage />));
+    expect([...container.querySelectorAll('.mini-l')].map((name) => name.textContent)).toEqual(['Add material', 'Check material', 'Tasks']);
+    expect(container.textContent).not.toMatch(/\b(teacher|student|entry|common)\.\w+/);
+  });
+
   it('says in one line under the logo what LOGINA is', async () => {
     await renderWithI18n(withQuery(<EntryPage />));
     const line = screen.getByText("LOGINA turns a teacher's own lesson material into five reasoning tasks, and shows how students' answers change when they think again.");
