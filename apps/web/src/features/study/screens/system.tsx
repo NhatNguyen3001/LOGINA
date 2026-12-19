@@ -46,7 +46,7 @@ export function SkipDialog({ evaluation = false, disabled, onSkip }: { evaluatio
   );
 }
 
-export function SystemScreen({ state, savedTime, onRetry, standalone = false }: { state: State; savedTime?: string; onRetry?: () => void; standalone?: boolean }) {
+export function SystemScreen({ state, savedTime, onRetry, standalone = false, contact }: { state: State; savedTime?: string; onRetry?: () => void; standalone?: boolean; contact?: string }) {
   const studyText = useStudyText();
   if (state === 'loading') {
     return (
@@ -73,7 +73,8 @@ export function SystemScreen({ state, savedTime, onRetry, standalone = false }: 
       {state === 'otherTab' && <PanelsTopLeft aria-hidden />}
       <h1>{studyText(`study.state.${state}`)}</h1>
       {state === 'otherTab' && <><p>{studyText('study.state.otherTabHint')}</p><Button variant="secondary" onClick={onRetry}>{studyText('study.state.useTab')}</Button></>}
-      {state === 'identity' && <><p>{studyText('study.state.identityHint')}</p><p>{studyText('study.state.identityCode')}</p></>}
+      {state === 'identity' && <><p>{studyText('study.state.identityHint')}</p><p>{studyText('study.state.identityCode')}</p>
+        {contact && <p>{studyText('study.common.contact', { contact })}</p>}</>}
       {state === 'closed' && <p>{studyText('study.landing.thanks')}.</p>}
       {(state === 'identity' || state === 'closed') && <Link to="/study/about">{studyText('study.common.about')}</Link>}
       {state === 'notFound' && <Link to="/study">{studyText('study.state.back')}</Link>}

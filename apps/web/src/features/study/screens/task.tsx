@@ -1,5 +1,5 @@
 import { GripVertical, LoaderCircle, X } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import { useStudyText } from '../i18n';
 import { Button } from '@/components/ui/button';
 import { Pick } from '@/components/logina/Pick';
@@ -229,7 +229,7 @@ export function ReconsiderationScreen(props: ReconsiderationProps & { feedback: 
   return <Q5Screen {...props} />;
 }
 
-export function EvaluationScreen({ number, question, feedback, prompt, options, explanationLimit, initialChoice, initialExplanation = '', save, onSend, onSkip }: {
+export function EvaluationScreen({ number, question, feedback, prompt, options, explanationLimit, initialChoice, initialExplanation = '', save, onSend, onSkip, onIntent, onExplanation, onExplanationBlur, disabled, skipControl }: {
   number: number;
   question: string;
   feedback: string;
@@ -241,10 +241,24 @@ export function EvaluationScreen({ number, question, feedback, prompt, options, 
   save?: SaveStatus;
   onSend?: () => void;
   onSkip?: () => void;
+  onIntent?: (id: string) => void;
+  onExplanation?: (value: string) => void;
+  onExplanationBlur?: () => void;
+  disabled?: boolean;
+  skipControl?: ReactNode;
 }) {
   const studyText = useStudyText();
   const [selected, setSelected] = useState(initialChoice);
   const [explanation, setExplanation] = useState(initialExplanation);
+  const [composing, setComposing] = useState(false);
+  const last = useRef(initialExplanation);
+  function updateExplanation(text: string) {
+    const next = text.slice(0, explanationLimit);
+    setExplanation(next);
+    if (next === last.current) return;
+    last.current = next;
+    onExplanation?.(next);
+  }
   return (
     <>
       <section className="study-card">
@@ -252,23 +266,28 @@ export function EvaluationScreen({ number, question, feedback, prompt, options, 
         <p>{question}</p>
         <FeedbackPanel>{feedback}</FeedbackPanel>
       </section>
-      <Choices prompt={prompt} options={options} initialChoice={initialChoice} onChange={setSelected} />
-      {explanationLimit !== undefined && (
-        <label className="study-stack">
-          <strong>{studyText('study.evaluation.explanation')}</strong>
-          <textarea maxLength={explanationLimit} value={explanation} onChange={({ target }) => setExplanation(target.value)} />
-          <span className="study-muted">{studyText('study.evaluation.count', { length: explanation.length, max: explanationLimit })}</span>
-        </label>
-      )}
+      <fieldset className="study-stack" disabled={disabled}>
+        <Choices prompt={prompt} options={options} initialChoice={initialChoice} onChange={(id) => { setSelected(id); onIntent?.(id); }} />
+        {explanationLimit !== undefined && (
+          <label className="study-stack">
+            <strong>{studyText('study.evaluation.explanation')}</strong>
+            <textarea maxLength={explanationLimit} value={explanation} onCompositionStart={() => setComposing(true)}
+              onCompositionEnd={(event) => { setComposing(false); updateExplanation(event.currentTarget.value); }}
+              onChange={({ target }) => composing ? setExplanation(target.value) : updateExplanation(target.value)}
+              onBlur={onExplanationBlur} />
+            <span className="study-muted">{studyText('study.evaluation.count', { length: explanation.length, max: explanationLimit })}</span>
+          </label>
+        )}
+      </fieldset>
       <ActionDock state={save}>
-        <Button variant="secondary" onClick={onSkip}>{studyText('study.evaluation.skip')}</Button>
-        <Button disabled={!selected} onClick={onSend}>{studyText('study.evaluation.send')}</Button>
+        {skipControl ?? <Button variant="secondary" onClick={onSkip}>{studyText('study.evaluation.skip')}</Button>}
+        <Button disabled={disabled || composing || !selected} onClick={onSend}>{studyText('study.evaluation.send')}</Button>
       </ActionDock>
     </>
   );
 }
 
-export function PausedScreen({ code, time, onResume, onExit }: { code: string; time: string; onResume?: () => void; onExit?: () => void }) {
+export function PausedScreen({ code, time, onResume, onExit, disabled }: { code: string; time: string; onResume?: () => void; onExit?: () => void; disabled?: boolean }) {
   const studyText = useStudyText();
   return (
     <>
@@ -279,8 +298,8 @@ export function PausedScreen({ code, time, onResume, onExit }: { code: string; t
       </section>
       <CodeCard code={code} compact />
       <div className="study-actions">
-        <Button onClick={onResume}>{studyText('study.paused.resume')}</Button>
-        <ExitDialogScreen onExit={onExit} />
+        <Button disabled={disabled} onClick={onResume}>{studyText('study.paused.resume')}</Button>
+        <ExitDialogScreen disabled={disabled} onExit={onExit} />
       </div>
     </>
   );

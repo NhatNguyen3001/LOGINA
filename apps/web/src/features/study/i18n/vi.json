@@ -106,6 +106,12 @@
       "hint": "Thời gian làm bài vẫn được tính trong khi tạm dừng. Bạn có thể đóng trang và quay lại trên trình duyệt này.",
       "resume": "Tiếp tục làm bài"
     },
+    "time": {
+      "minutes": "Còn {{count}} phút",
+      "minutesOnly": "{{count}} phút",
+      "hoursAndMinutes": "{{hours}} giờ {{minutes}} phút",
+      "warning": "Thời gian còn lại không quá {{count}} phút."
+    },
     "exit": {
       "title": "Thoát khỏi phần làm bài?",
       "cannotContinue": "Bạn sẽ không làm tiếp được các câu còn lại.",

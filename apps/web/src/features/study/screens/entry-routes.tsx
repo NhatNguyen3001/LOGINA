@@ -1,3 +1,4 @@
+import { IdentityNotice } from './identity';
 import { useMutation, useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useContext, useState } from 'react';
@@ -19,7 +20,7 @@ export function contactText(contact: Contact) {
 
 export function ResourceState({ query }: { query: Pick<UseQueryResult, 'isPending' | 'error' | 'refetch'> }) {
   if (query.isPending) return <SystemScreen state="loading" standalone />;
-  return <SystemScreen state={query.error instanceof StudyIdentityLost ? 'identity' : 'error'} onRetry={() => void query.refetch()} />;
+  return query.error instanceof StudyIdentityLost ? <IdentityNotice /> : <SystemScreen state="error" onRetry={() => void query.refetch()} />;
 }
 
 export function useInformation() {
@@ -85,7 +86,7 @@ export function ConsentRoute() {
   });
   const code = mutation.error instanceof StudyApiError ? mutation.error.body.code : undefined;
   if (code === 'COLLECTION_CLOSED') return <StudyLayout><SystemScreen state="closed" /></StudyLayout>;
-  if (mutation.error instanceof StudyIdentityLost) return <StudyLayout><SystemScreen state="identity" /></StudyLayout>;
+  if (mutation.error instanceof StudyIdentityLost) return <StudyLayout><IdentityNotice /></StudyLayout>;
   if (!forms.data || !info.data) return <StudyLayout><ResourceState query={!forms.data ? forms : info} /></StudyLayout>;
   return (
     <StudyLayout>
@@ -111,7 +112,7 @@ export function InstructionsRoute() {
   const leave = useMutation({ mutationFn: () => exit.run({ baseVersion: session!.stateVersion, actionTime: null, pendingEvents: [] }) });
   const failure = begin.error ?? leave.error;
   if (failure instanceof StudyApiError && failure.body.code === 'COLLECTION_CLOSED') return <StudyLayout><SystemScreen state="closed" /></StudyLayout>;
-  if (failure instanceof StudyIdentityLost) return <StudyLayout><SystemScreen state="identity" /></StudyLayout>;
+  if (failure instanceof StudyIdentityLost) return <StudyLayout><IdentityNotice /></StudyLayout>;
   if (!code.data) return <StudyLayout><ResourceState query={code} /></StudyLayout>;
   return (
     <StudyLayout footer={false}>

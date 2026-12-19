@@ -29,6 +29,7 @@ export function useStudySession() {
     queryKey: studySessionKey,
     queryFn: () => fetchStudySession(api, renew),
     retry: false,
+    staleTime: 5000,
     structuralSharing: (previous, next) => {
       const old = previous as SessionView | null | undefined;
       const current = next as SessionView | null;

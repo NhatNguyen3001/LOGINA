@@ -3,6 +3,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { routeFor, type SessionView } from '@logina/contracts/study';
 import { StudyLayout } from '../layout/StudyLayout';
 import { SystemScreen } from '../screens/system';
+import { IdentityNotice } from '../screens/identity';
 import { useStudySession } from './session';
 import { StudyIdentityLost } from './study-api';
 
@@ -28,7 +29,9 @@ export function StudyRouteGuard({ children }: { children: ReactNode }) {
   const { eligibility } = useContext(EntryContext);
   const session = useStudySession();
   if (session.isPending) return <StudyLayout><SystemScreen state="loading" standalone /></StudyLayout>;
-  if (session.isError) return <StudyLayout><SystemScreen state={session.error instanceof StudyIdentityLost ? 'identity' : 'error'} onRetry={() => void session.refetch()} /></StudyLayout>;
-  const redirect = redirectForStudy(path, session.data, eligibility);
+  if (session.error instanceof StudyIdentityLost || (session.isError && session.data === undefined)) {
+    return <StudyLayout>{session.error instanceof StudyIdentityLost ? <IdentityNotice /> : <SystemScreen state="error" onRetry={() => void session.refetch()} />}</StudyLayout>;
+  }
+  const redirect = redirectForStudy(path, session.data ?? null, eligibility);
   return redirect ? <Navigate to={redirect} replace /> : children;
 }

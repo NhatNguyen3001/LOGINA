@@ -1,10 +1,11 @@
+import { IdentityNotice } from '../screens/identity';
 import { useEffect, useRef, useState } from 'react';
 import type { ParticipantQuestion } from '@logina/contracts/study';
 import { useStudyAction } from '../api/actions';
 import { StudyIdentityLost } from '../api/study-api';
 import { studyConfig } from '../config';
 import { PendingScreen } from '../screens/task';
-import { SkipDialog, SystemScreen } from '../screens/system';
+import { SkipDialog } from '../screens/system';
 
 function lockedAnswer(question: ParticipantQuestion) {
   const { interaction, draft: { answer } } = question;
@@ -14,7 +15,7 @@ function lockedAnswer(question: ParticipantQuestion) {
   if (interaction.type === 'Q5' && answer.type === 'Q5') return interaction.segments.map((segment) => segment.type === 'TEXT' ? segment.text : answer.responses[segment.id]).join('');
 }
 
-export function ChallengePending({ question, onSkip, busy }: { question: ParticipantQuestion; onSkip: () => void; busy: boolean }) {
+export function ChallengePending({ question, onSkip, busy, onDeliveryBusy }: { question: ParticipantQuestion; onSkip: () => void; busy: boolean; onDeliveryBusy?: (busy: boolean) => void }) {
   const { run, busy: waiting } = useStudyAction('challenge');
   const runRef = useRef(run);
   useEffect(() => { runRef.current = run; }, [run]);
@@ -27,10 +28,11 @@ export function ChallengePending({ question, onSkip, busy }: { question: Partici
   function request() {
     if (deliver.current) return;
     deliver.current = true;
+    onDeliveryBusy?.(true);
     void runRef.current({ attemptId: question.attemptId }, { key, maxRetries: 0 }).catch((error: unknown) => {
       if (error instanceof StudyIdentityLost) setIdentityLost(true);
       else if (!(error instanceof DOMException && error.name === 'AbortError')) setFailures((value) => value + 1);
-    }).finally(() => { deliver.current = false; });
+    }).finally(() => { deliver.current = false; onDeliveryBusy?.(false); });
   }
   const requestRef = useRef(request);
   useEffect(() => { requestRef.current = request; }, [request]);
@@ -44,7 +46,7 @@ export function ChallengePending({ question, onSkip, busy }: { question: Partici
     return () => { mounted = false; };
   }, []);
 
-  if (identityLost) return <SystemScreen state="identity" />;
+  if (identityLost) return <IdentityNotice />;
   return <PendingScreen prompt={question.questionText} answer={lockedAnswer(question)}
     failed={failures > 0 && !waiting} canSkip={failures >= studyConfig.challengeRetryLimit} onRetry={busy ? undefined : request}
     skipControl={<SkipDialog onSkip={onSkip} disabled={busy || waiting} />} />;

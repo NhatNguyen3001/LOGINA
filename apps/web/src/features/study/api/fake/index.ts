@@ -321,6 +321,7 @@ export function createFakeStudyApi(scenarioName = 'happy', storage?: Storage): S
 
   function wrap<N extends keyof StudyApi>(name: N) {
     return async (request: RequestFor<N>, key?: string) => {
+      if (storage && typeof navigator !== 'undefined' && !navigator.onLine) throw new TypeError('Offline');
       if (scenario === 'slow') await new Promise((resolve) => setTimeout(resolve, 1500));
       load();
       return structuredClone(await api[name](request, key));

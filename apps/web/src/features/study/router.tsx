@@ -5,6 +5,8 @@ import { SystemScreen } from './screens/system';
 import { StudyRouteGuard } from './api/guard';
 import { ConsentRoute, InstructionsRoute, LandingRoute } from './screens/entry-routes';
 import { TaskRoute } from './task/TaskRoute';
+import { EvaluationRoute } from './lifecycle/EvaluationRoute';
+import { PausedRoute } from './lifecycle/PausedRoute';
 
 function Unavailable() {
   return <StudyLayout><SystemScreen state="closed" /></StudyLayout>;
@@ -26,8 +28,8 @@ export function createStudyRouter({ history }: { history?: RouterHistory } = {})
     '/study/consent': ConsentRoute,
     '/study/instructions': InstructionsRoute,
     '/study/task': TaskRoute,
-    '/study/evaluation': Unavailable,
-    '/study/paused': Unavailable,
+    '/study/evaluation': EvaluationRoute,
+    '/study/paused': PausedRoute,
     '/study/debrief': Unavailable,
     '/study/final-consent': Unavailable,
     '/study/complete': Unavailable,

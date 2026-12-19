@@ -1,3 +1,4 @@
+import { IdentityNotice } from '../screens/identity';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Answer, type Draft, type Evidence, type ParticipantQuestion, type SessionView } from '@logina/contracts/study';
@@ -6,6 +7,8 @@ import { useStudyApi } from '../api/provider';
 import { applySession, studySessionKey, useStudySession } from '../api/session';
 import { StudyApiError, StudyIdentityLost } from '../api/study-api';
 import { useStudyText } from '../i18n';
+import { useOnline } from '../lifecycle/countdown';
+import { StudyWorkLayout } from '../lifecycle/StudyWorkLayout';
 import { EditBursts } from '../events/bursts';
 import { readStudyClock } from '../events/clock';
 import { useStudyDisplay } from '../events/display';
@@ -45,7 +48,7 @@ export function TaskRoute() {
         if (applySession(queryClient, result.session) === 'stale') void queryClient.invalidateQueries({ queryKey: studySessionKey });
         return result;
       } catch (error) {
-        if (error instanceof StudyApiError && [409, 410].includes(error.status)) void queryClient.invalidateQueries({ queryKey: studySessionKey });
+        if (error instanceof StudyApiError && [401, 409, 410].includes(error.status)) void queryClient.invalidateQueries({ queryKey: studySessionKey });
         throw error;
       }
     },
@@ -63,11 +66,16 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
   const lock = useStudyAction('lock');
   const submit = useStudyAction('submit');
   const skip = useStudyAction('skip');
+  const save = useStudyAction('saveDraft');
+  const pause = useStudyAction('pause');
+  const exit = useStudyAction('exit');
+  const online = useOnline();
   const initial = useRef(question.draft);
   const view = useRef<HTMLDivElement>(null);
   const committing = useRef(false);
   const composing = useRef(new Set<string>());
   const [compositionActive, setCompositionActive] = useState(false);
+  const [deliveryBusy, setDeliveryBusy] = useState(question.phase === 'CHALLENGE_PENDING');
   const events = useStudyEvents(session.sessionId);
   const phase = question.phase === 'RECONSIDERATION' ? 'RECONSIDERATION' : 'INITIAL';
   const feedback = question.phase === 'RECONSIDERATION' ? question.challenge?.text : undefined;
@@ -80,16 +88,18 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
   useEffect(() => () => bursts.clear(), [bursts]);
   const drafts = useDraft(initial.current, question.draftSeq, (draft, draftSeq) => {
     if (question.phase === 'CHALLENGE_PENDING') throw new Error('Study draft is read-only');
-    return api.saveDraft({ attemptId: question.attemptId, phase: question.phase, draftSeq, draft });
+    return save.run({ attemptId: question.attemptId, phase: question.phase, draftSeq, draft });
   });
   const mutation = useMutation({
-    mutationFn: async ({ time, skipping }: { time: ReturnType<typeof readStudyClock>; skipping: boolean }) => {
+    mutationFn: async ({ time, kind }: { time: ReturnType<typeof readStudyClock>; kind: 'answer' | 'skip' | 'pause' | 'exit' }) => {
       const prepared = await events.outbox.prepare(question.attemptId, time);
       try {
         await drafts.flush();
         const req = { ...prepared, attemptId: question.attemptId, baseVersion: session.stateVersion };
         let response;
-        if (skipping) response = await skip.run(req);
+        if (kind === 'skip') response = await skip.run(req);
+        else if (kind === 'pause') response = await pause.run(req);
+        else if (kind === 'exit') response = await exit.run(req);
         else {
           const draft = drafts.current.current;
           const answer = Answer.parse(draft.answer);
@@ -110,37 +120,38 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
   function change(patch: Partial<Draft>) {
     if (!committing.current) drafts.update({ ...drafts.current.current, ...patch });
   }
-  function transition(skipping: boolean) {
-    if (committing.current || composing.current.size) return;
+  function transition(kind: 'answer' | 'skip' | 'pause' | 'exit') {
+    if (committing.current || composing.current.size || deliveryBusy) return;
     committing.current = true;
     bursts.flushAll();
-    mutation.mutate({ time: readStudyClock(), skipping });
+    mutation.mutate({ time: readStudyClock(), kind });
   }
 
-  if (mutation.error instanceof StudyIdentityLost) return <StudyLayout><SystemScreen state="identity" /></StudyLayout>;
+  if (mutation.error instanceof StudyIdentityLost) return <StudyLayout><IdentityNotice /></StudyLayout>;
   const props: TaskProps = {
     prompt: question.questionText, additionalEvidence: question.evidence.map(displayEvidence),
     initialConfidence: initial.current.confidence ?? undefined, levels: question.confidenceLevels,
     save: drafts.status, disabled: mutation.isPending, feedback,
-    skipControl: <SkipDialog onSkip={() => transition(true)} disabled={mutation.isPending} />,
+    skipControl: <SkipDialog onSkip={() => transition('skip')} disabled={mutation.isPending} />,
     onConfidence: (confidence) => {
       const previousValue = drafts.current.current.confidence;
       if (previousValue === confidence || committing.current) return;
       void events.emit({ attemptId: question.attemptId, phase, eventType: 'CONFIDENCE_SELECTED', payload: { previousValue, value: confidence } });
       change({ confidence });
     },
-    onCommit: () => transition(false),
+    onCommit: () => transition('answer'),
   };
   const { interaction } = question;
   const answer = drafts.draft.answer;
   const editable = question.phase === 'INITIAL_ANSWERING' || feedback !== undefined;
-  const progress = studyText('study.common.progress', { current: question.questionIndex, total: question.totalQuestions });
   return (
-    <StudyLayout progress={progress} footer={false}>
+    <StudyWorkLayout session={session} index={question.questionIndex} total={question.totalQuestions} disabled={mutation.isPending || deliveryBusy || compositionActive}
+      onPause={() => transition('pause')} onExit={() => transition('exit')}>
       <div className="study-preview" ref={view}>
       {mutation.error && <StatusNote warning announce>{studyText('study.state.error')}</StatusNote>}
-      {(lock.retrying || submit.retrying || skip.retrying) && <StatusNote warning announce>{studyText('study.state.offline')}</StatusNote>}
-      {question.phase === 'CHALLENGE_PENDING' && <ChallengePending question={question} onSkip={() => transition(true)} busy={mutation.isPending} />}
+      {(!online || save.retrying || lock.retrying || submit.retrying || skip.retrying || pause.retrying || exit.retrying) && <StatusNote warning announce>{studyText('study.state.offline')}</StatusNote>}
+      {question.phase === 'CHALLENGE_PENDING' && <ChallengePending question={question} onSkip={() => transition('skip')} busy={mutation.isPending}
+        onDeliveryBusy={setDeliveryBusy} />}
       {question.phase === 'RECONSIDERATION' && !editable && <SystemScreen state="error" />}
       {editable && interaction.type === 'Q1' && initial.current.answer.type === 'Q1' && (
         <Q1Screen {...props} options={interaction.options.map(({ id, text }) => ({ id, label: text }))}
@@ -181,6 +192,6 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
         </TaskFrame>
       )}
       </div>
-    </StudyLayout>
+    </StudyWorkLayout>
   );
 }
