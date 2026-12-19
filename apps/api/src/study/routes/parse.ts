@@ -11,6 +11,12 @@ export function idempotencyKey(c: Context): string {
 
 export async function parseBody<T>(c: Context, schema: z.ZodType<T>): Promise<T> {
   const body = schema.safeParse(await c.req.json().catch(() => undefined));
-  if (!body.success) throw new StudyError('VALIDATION_FAILED', 'The request body does not fit.');
+  if (!body.success) {
+    // Only the answer is wrong (a repeated card, no blank): the client keeps its draft and says so.
+    if (body.error.issues.every((issue) => issue.path[0] === 'answer')) {
+      throw new StudyError('INVALID_ANSWER', 'The answer does not fit the question.');
+    }
+    throw new StudyError('VALIDATION_FAILED', 'The request body does not fit.');
+  }
   return body.data;
 }

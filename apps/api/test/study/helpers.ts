@@ -49,11 +49,12 @@ export function studyHarness() {
   const limitTimes = new Set([NOW.getTime()]);
   let studyId = '';
 
-  async function seedStudy(): Promise<string> {
+  /** `change` alters the content of an extra study, for cases the fixture does not have. */
+  async function seedStudy(change: (bundle: StudyBundle) => StudyBundle = (b) => b): Promise<string> {
     const { db } = studyFirestore();
     const id = uniqueStudyId();
     studyIds.push(id);
-    const bundle = { ...fixture, config: { ...fixture.config, studyId: id } };
+    const bundle = change({ ...fixture, config: { ...fixture.config, studyId: id } });
     await runStudyTx(db, async (tx) => {
       versions.create(tx, db, [id, VERSION], {
         config: bundle.config,
@@ -104,10 +105,10 @@ export function studyHarness() {
   }
   type App = ReturnType<typeof makeApp>;
 
-  const newUid = (): string => {
+  const newUid = (study = studyId): string => {
     const uid = `uid-${randomUUID()}`;
     uids.push(uid);
-    limitKeys.push({ studyId, uid });
+    limitKeys.push({ studyId: study, uid });
     return uid;
   };
 
@@ -139,7 +140,7 @@ export function studyHarness() {
 
   /** A new participant with a CREATED session. */
   const newSession = async (api: App) => {
-    const uid = newUid();
+    const uid = newUid(api.study);
     const res = await create(api, uid);
     return { uid, ...CreateSessionRes.parse(await res.json()) };
   };
@@ -182,6 +183,7 @@ export function studyHarness() {
     },
     limitKeys,
     limitTimes,
+    seedStudy,
     makeApp,
     newUid,
     newSession,
