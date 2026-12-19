@@ -620,20 +620,28 @@
       "Q4": "Q4 Counterargument",
       "Q5": "Q5 Sentences"
     },
-    "phase": {
-      "think": "Think again and final answer",
-      "answer": "Answer on your own",
-      "lock": "Lock in"
+    "track": {
+      "Q1": "Statement",
+      "Q2": "Rank cards",
+      "Q3": "Trade-off",
+      "Q4": "Counterargument",
+      "Q5": "Sentences"
+    },
+    "step": {
+      "answer": "Answer",
+      "lock": "Lock it in",
+      "think": "Think again",
+      "of": "step {{n}} of 3: {{name}}"
     },
     "shell": {
       "home": "Home",
       "runs": "My runs",
-      "reset": "Reset run",
+      "reset": "Start this run again",
       "resetTitle": "Start over?",
       "resetConfirm": "Yes, start over",
       "resetCancel": "Cancel",
       "logoHome": "logina Home",
-      "panel": "Your lesson set",
+      "more": "More",
       "progress": "Your progress"
     },
     "home": {

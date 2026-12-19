@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { LoadingSkeleton } from '@/components/logina/LoadingSkeleton';
 import { Note } from '@/components/logina/Note';
-import { StudentProgress } from '@/components/logina/StudentProgress';
+import { StudentTracker } from '@/components/logina/StudentTracker';
 import { StudentShell } from '@/components/logina/StudentShell';
 import { useSessionLocale } from '@/lib/use-session-locale';
 import { getFeedback, getMyAssignments, newKey, restartAttempt } from '@/lib/api';
@@ -52,7 +52,7 @@ export function ResultSet() {
   }).join('; ');
 
   return (
-    <StudentShell title={t('student.result.title')} lesson={lesson} progress={<StudentProgress slots={SLOTS.map((slot) => ({ slot, state: submitted.includes(slot) ? 'done' : 'todo' }))} />}>
+    <StudentShell title={t('student.result.title')} lesson={lesson} progress={<StudentTracker slots={SLOTS.map((slot) => ({ slot, state: submitted.includes(slot) ? 'done' : 'todo' }))} />}>
       {feedback.isPending ? <LoadingSkeleton /> : null}
       {feedback.isError ? <Note kind="info">{t(errorText(feedback.error))}</Note> : null}
       {feedback.data ? (
@@ -131,7 +131,7 @@ export function ResultDetail() {
   const sameReason = row ? row.initialVerdict.reasonKey === row.finalVerdict.reasonKey && JSON.stringify(row.initialVerdict.reasonParams ?? {}) === JSON.stringify(row.finalVerdict.reasonParams ?? {}) : false;
 
   return (
-    <StudentShell current={t(`student.progress.${slot}`)} lesson={lesson} progress={<StudentProgress slots={SLOTS.map((item) => ({ slot: item, state: item === slot ? 'on' : 'done' }))} />}>
+    <StudentShell lesson={lesson} progress={<StudentTracker slots={SLOTS.map((item) => ({ slot: item, state: item === slot ? 'on' : 'done' }))} />}>
       <Link to="/s/attempts/$id/results" params={{ id }} className="lnk">{t('student.result.back')}</Link>
       {feedback.isPending ? <LoadingSkeleton /> : null}
       {feedback.isError ? <Note kind="info">{t(errorText(feedback.error))}</Note> : null}

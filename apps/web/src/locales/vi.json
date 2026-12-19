@@ -620,10 +620,18 @@
       "Q4": "Q4 Phản biện",
       "Q5": "Q5 Hoàn thành câu"
     },
-    "phase": {
-      "think": "Thử nghĩ thêm và trả lời cuối",
-      "answer": "Tự trả lời",
-      "lock": "Chốt"
+    "track": {
+      "Q1": "Nhận định",
+      "Q2": "Xếp thẻ",
+      "Q3": "Đánh đổi",
+      "Q4": "Phản biện",
+      "Q5": "Hoàn thành câu"
+    },
+    "step": {
+      "answer": "Trả lời",
+      "lock": "Chốt",
+      "think": "Nghĩ thêm",
+      "of": "bước {{n}}/3: {{name}}"
     },
     "shell": {
       "home": "Trang chủ",
@@ -633,7 +641,7 @@
       "resetConfirm": "Có, làm lại",
       "resetCancel": "Hủy",
       "logoHome": "logina Trang chủ",
-      "panel": "Bộ bài của em",
+      "more": "Thêm",
       "progress": "Tiến độ của em"
     },
     "home": {

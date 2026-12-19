@@ -1,6 +1,12 @@
 import { expect, test, type Locator, type Page } from '@playwright/test';
 import { completeTask, consentShown, passConsent } from './helpers';
 
+/** The rare student actions live behind the More button in the top bar. */
+async function fromMore(page: Page, name: string) {
+  await page.getByRole('button', { name: 'More' }).click();
+  await page.getByRole('menuitem', { name }).click();
+}
+
 const startTasks = async (page: Page) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Try as student' }).click();
@@ -134,6 +140,8 @@ test('the task editor has the footer at the bottom', async ({ page }) => {
 });
 
 const dragOnto = async (page: Page, from: Locator, to: Locator) => {
+  // A drop target below the fold is scrolled to first, as a person would.
+  await to.scrollIntoViewIfNeeded();
   const start = (await from.boundingBox())!;
   const end = (await to.boundingBox())!;
   await page.mouse.move(start.x + start.width / 2, start.y + start.height / 2);
@@ -186,7 +194,7 @@ test('a finished student starts a new run, keeps the old one, and can always go 
   await expect(page.getByRole('button', { name: 'Continue →' })).toBeVisible();
 
   await page.setViewportSize({ width: 1280, height: 1400 });
-  await page.getByRole('link', { name: 'My runs' }).click();
+  await fromMore(page, 'My runs');
   await expect(page.getByRole('link', { name: /Run 1/ })).toBeVisible();
   await expectAtBottom(page, page.locator('.legal-foot'));
   await page.getByRole('link', { name: /Run 1/ }).click();
@@ -195,7 +203,7 @@ test('a finished student starts a new run, keeps the old one, and can always go 
   await expect(page.getByRole('button', { name: 'Start a new run' })).toHaveCount(0);
 });
 
-test('the first bar starts at 50, the final bar at the first confidence, and Reset run goes back to Q1', async ({ page }) => {
+test('the first bar starts at 50, the final bar at the first confidence, and starting the run again goes back to Q1', async ({ page }) => {
   await startTasks(page);
   await completeTask(page, 'Q1');
   await expect(page).toHaveURL(/\/Q2$/);
@@ -206,36 +214,40 @@ test('the first bar starts at 50, the final bar at the first confidence, and Res
   await expect(page.getByRole('slider')).toHaveAttribute('aria-valuenow', '60');
   await expect(page.locator('.knob')).toHaveCount(1);
 
-  await page.getByRole('button', { name: 'Reset run' }).click();
+  await fromMore(page, 'Start this run again');
   const popup = page.getByRole('alertdialog', { name: 'Start over?' });
   await expect(popup).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(popup).toHaveCount(0);
-  await page.getByRole('button', { name: 'Reset run' }).click();
+  await fromMore(page, 'Start this run again');
   await popup.getByRole('button', { name: 'Cancel' }).click();
   await expect(popup).toHaveCount(0);
   await expect(page).toHaveURL(/\/Q2$/);
-  await page.getByRole('button', { name: 'Reset run' }).click();
+  await fromMore(page, 'Start this run again');
   await popup.getByRole('button', { name: 'Yes, start over' }).click();
   await expect(page).toHaveURL(/\/Q1$/);
   await expect(page.getByRole('button', { name: 'Continue →' })).toBeDisabled();
 });
 
-test('the header menu is for phones: desktop shows its actions, a phone folds them away', async ({ page }) => {
+test('one top bar on every width: the More menu holds the rare actions', async ({ page }) => {
   await startTasks(page);
-  await expect(page.getByRole('button', { name: 'Menu' })).toBeHidden();
-  await expect(page.getByRole('link', { name: 'My runs' })).toBeVisible();
+  const bar = page.locator('header.sb-top');
+  const barHeight = () => bar.evaluate((header) => header.getBoundingClientRect().height);
+  await expect(page.locator('aside')).toHaveCount(0);
+  await expect(bar.getByRole('button', { name: 'More' })).toBeVisible();
+  await expect(bar.getByRole('group', { name: 'Language' })).toBeVisible();
+  expect(await barHeight()).toBeLessThanOrEqual(60);
   await expect(page).toHaveTitle('LOGINA');
 
   await page.setViewportSize({ width: 375, height: 760 });
-  await expect(page.getByRole('link', { name: 'My runs' })).toBeHidden();
-  await expect(page.getByRole('button', { name: 'Reset run' })).toBeHidden();
-  const height = await page.locator('.stu-phone').evaluate((header) => header.getBoundingClientRect().height);
-  expect(height).toBeLessThanOrEqual(60);
-  await page.getByRole('button', { name: 'Menu' }).click();
-  await expect(page.getByRole('button', { name: 'Reset run' })).toBeVisible();
+  await expect(bar.getByRole('group', { name: 'Language' })).toHaveCount(0);
+  expect(await barHeight()).toBeLessThanOrEqual(60);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
+  await bar.getByRole('button', { name: 'More' }).click();
+  await expect(page.getByRole('menuitem', { name: 'Start this run again' })).toBeVisible();
+  await expect(page.getByRole('menuitemradio', { name: 'Tiếng Việt' })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByRole('button', { name: 'Reset run' })).toBeHidden();
+  await expect(page.getByRole('menuitem', { name: 'Start this run again' })).toHaveCount(0);
 });
 
 test('the Continue bar stays in view on a long page and says why it waits', async ({ page }) => {
@@ -248,7 +260,7 @@ test('progress shows only what was submitted, even when a task is opened by URL'
   await startTasks(page);
   await page.goto(page.url().replace(/Q1$/, 'Q3'));
   await expect(page.getByRole('button', { name: 'Continue →' })).toBeVisible();
-  await expect(page.locator('.tasks > li.done')).toHaveCount(0);
+  await expect(page.locator('.sb-mini > li.done')).toHaveCount(0);
 });
 
 test('the teacher phone header is short and opens a menu', async ({ page }) => {

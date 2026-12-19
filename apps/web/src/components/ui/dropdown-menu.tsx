@@ -20,6 +20,20 @@ function DropdownMenuLabel({ className, ...props }: ComponentProps<typeof Dropdo
   return <DropdownMenuPrimitive.Label data-slot="dropdown-menu-label" className={cn('px-2.5 py-1.5 text-xs font-semibold text-ink-3', className)} {...props} />;
 }
 
+function DropdownMenuItem({ className, ...props }: ComponentProps<typeof DropdownMenuPrimitive.Item>) {
+  return (
+    <DropdownMenuPrimitive.Item
+      data-slot="dropdown-menu-item"
+      className={cn('flex min-h-11 cursor-pointer items-center gap-2.5 rounded-sm px-2.5 py-2 text-base text-ink no-underline outline-none select-none data-highlighted:bg-accent-bg data-highlighted:text-accent-ink [&_svg]:size-4', className)}
+      {...props}
+    />
+  );
+}
+
+function DropdownMenuSeparator({ className, ...props }: ComponentProps<typeof DropdownMenuPrimitive.Separator>) {
+  return <DropdownMenuPrimitive.Separator data-slot="dropdown-menu-separator" className={cn('mx-1 my-1 h-px bg-line', className)} {...props} />;
+}
+
 function DropdownMenuRadioItem({ className, children, ...props }: ComponentProps<typeof DropdownMenuPrimitive.RadioItem>) {
   return (
     <DropdownMenuPrimitive.RadioItem
@@ -35,4 +49,4 @@ function DropdownMenuRadioItem({ className, children, ...props }: ComponentProps
   );
 }
 
-export { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger };
+export { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuSeparator, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuTrigger };

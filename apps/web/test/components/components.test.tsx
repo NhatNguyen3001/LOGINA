@@ -2,13 +2,11 @@ import { fireEvent, screen } from '@testing-library/react';
 import { useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { ConfidenceSlider } from '@/components/logina/ConfidenceSlider';
-import { PhaseLine } from '@/components/logina/PhaseLine';
 import { Pick } from '@/components/logina/Pick';
 import { StatusTag } from '@/components/logina/StatusTag';
 import { Stepper } from '@/components/logina/Stepper';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { StudentProgress } from '@/components/logina/StudentProgress';
 import { renderWithI18n } from '../utils';
 
 function Controlled({ onChange }: { onChange: (value: number) => void }) {
@@ -118,18 +116,6 @@ describe('Stepper', () => {
   });
 });
 
-describe('PhaseLine', () => {
-  it('numbers the steps, ticks the finished ones and marks the current one', async () => {
-    const { container } = await renderWithI18n(<PhaseLine phase="CHALLENGED" />);
-    const items = screen.getAllByRole('listitem');
-    expect(items).toHaveLength(3);
-    expect(items[2]).toHaveAttribute('aria-current', 'step');
-    expect(items[2]).toHaveTextContent('3Think again and final answer');
-    expect(screen.getAllByText('Done')).toHaveLength(2);
-    expect(container.querySelectorAll('.done svg')).toHaveLength(2);
-  });
-});
-
 describe('Pick', () => {
   it('orig names the first answer', async () => {
     await renderWithI18n(<Pick name="a" value="2" state="orig" checked={false} onSelect={() => {}}>Two</Pick>);
@@ -141,12 +127,5 @@ describe('Pick', () => {
     await renderWithI18n(<Pick name="a" value="1" checked={false} onSelect={onSelect}>One</Pick>);
     fireEvent.click(screen.getByRole('radio', { name: 'One' }));
     expect(onSelect).toHaveBeenCalledWith('1');
-  });
-});
-
-describe('StudentProgress', () => {
-  it('names the current task', async () => {
-    await renderWithI18n(<StudentProgress slots={[{ slot: 'Q1', state: 'done' }, { slot: 'Q2', state: 'on' }]} />);
-    expect(screen.getByText('Q2 Rank cards').closest('[aria-current]')).toHaveAttribute('aria-current', 'step');
   });
 });

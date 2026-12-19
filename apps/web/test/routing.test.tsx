@@ -156,11 +156,11 @@ describe('teacher shell', () => {
 
 describe('reset run', () => {
   it('Reset asks before clearing and Cancel changes nothing', async () => {
-    await renderWithI18n(withQuery(<ResetRun attemptId="att1" />));
-    fireEvent.click(screen.getByRole('button', { name: 'Reset run' }));
+    const onOpenChange = vi.fn();
+    await renderWithI18n(withQuery(<ResetRun attemptId="att1" open onOpenChange={onOpenChange} />));
     const ask = await screen.findByRole('alertdialog', { name: 'Start over?' });
     fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
-    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false));
     expect(api.resetAttempt).not.toHaveBeenCalled();
   });
 });

@@ -142,20 +142,53 @@ describe('Q1 flow', () => {
     expect(await screen.findByText('Lesson 8')).toBeInTheDocument();
   });
 
-  it('the steps sit under the current task and follow the student', async () => {
+  it('the steps sit in the current task and follow the student', async () => {
     vi.mocked(api.getStudentTask).mockResolvedValue(q1({ draftArtifact: { slot: 'Q1', answerId: 'a1', evidenceId: 'e1' } }));
     const { container } = await render(<TaskRunner />);
     fireEvent.click(await screen.findByRole('button', { name: 'Continue →' }));
-    const steps = container.querySelector('.tasks > li.on .phase')!;
-    expect(steps.querySelector('[aria-current="step"]')).toHaveTextContent('Lock in');
-    expect(container.querySelectorAll('.phase')).toHaveLength(1);
+    const current = container.querySelector('.sb-mini > li[aria-current="step"]')!;
+    expect(current.querySelector('.stepname')).toHaveTextContent('Lock it in');
+    expect(container.querySelectorAll('.sb-dots')).toHaveLength(1);
   });
 
   it('progress marks only tasks really submitted as done', async () => {
     vi.mocked(api.getStudentTask).mockResolvedValue(q1({ submittedSlots: ['Q3'] }));
     const { container } = await render(<TaskRunner />);
     await screen.findByRole('button', { name: 'Continue →' });
-    expect([...container.querySelectorAll('.tasks > li')].map((step) => step.className)).toEqual(['on', '', 'done', '', '']);
+    expect([...container.querySelectorAll('.sb-mini > li')].map((step) => step.className)).toEqual(['on', '', 'done', '', '']);
+  });
+
+  it('there is no left panel: the lesson name and the tracker sit in the top bar', async () => {
+    vi.mocked(api.getStudentTask).mockResolvedValue(q1());
+    const { container } = await render(<TaskRunner />);
+    const bar = container.querySelector('header.sb-top') as HTMLElement;
+    expect(await within(bar).findByText('Lesson 8')).toBeInTheDocument();
+    expect(bar.querySelector('.sb-mini')).not.toBeNull();
+    expect(container.querySelector('aside')).toBeNull();
+  });
+
+  it('the More menu offers the runs, starting again and the teacher side', async () => {
+    vi.mocked(api.getStudentTask).mockResolvedValue(q1());
+    await render(<TaskRunner />);
+    await screen.findByRole('button', { name: 'Continue →' });
+    fireEvent.keyDown(screen.getByRole('button', { name: 'More' }), { key: 'Enter' });
+    expect(await screen.findByRole('menuitem', { name: 'My runs' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: 'Start this run again' })).toBeInTheDocument();
+    expect(screen.getByRole('menuitem', { name: /Open teacher view/ })).toBeInTheDocument();
+  });
+
+  it('starting again asks first, and Cancel leaves the page usable with focus back on More', async () => {
+    vi.mocked(api.getStudentTask).mockResolvedValue(q1());
+    await render(<TaskRunner />);
+    await screen.findByRole('button', { name: 'Continue →' });
+    const more = screen.getByRole('button', { name: 'More' });
+    fireEvent.keyDown(more, { key: 'Enter' });
+    fireEvent.click(await screen.findByRole('menuitem', { name: 'Start this run again' }));
+    const ask = await screen.findByRole('alertdialog', { name: 'Start over?' });
+    fireEvent.click(within(ask).getByRole('button', { name: 'Cancel' }));
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull());
+    await waitFor(() => expect(document.body.style.pointerEvents).not.toBe('none'));
+    await waitFor(() => expect(more).toHaveFocus());
   });
 
   it('the student sees when a draft is saved and when it is not', async () => {

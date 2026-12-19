@@ -8,10 +8,9 @@ import { ConfidenceSlider, DEFAULT_CONFIDENCE, onTenPointScale } from '@/compone
 import { LoadFailed } from '@/components/logina/LoadFailed';
 import { LoadingSkeleton } from '@/components/logina/LoadingSkeleton';
 import { Note } from '@/components/logina/Note';
-import { ResetRun } from '@/components/logina/ResetRun';
 import { SaveStatus } from '@/components/logina/SaveStatus';
 import { StickyActionBar } from '@/components/logina/StickyActionBar';
-import { StudentProgress } from '@/components/logina/StudentProgress';
+import { StudentTracker } from '@/components/logina/StudentTracker';
 import { StudentShell } from '@/components/logina/StudentShell';
 import { useSessionLocale } from '@/lib/use-session-locale';
 import { ApiError, getChallenge, getStudentTask, lockTask, newKey, saveDraft, submitTask } from '@/lib/api';
@@ -352,7 +351,7 @@ export function TaskRunner() {
   const wide = Boolean(task.data && task.data.phase !== 'SUBMITTED' && showsLessonBox(task.data.slot, task.data.taskBody));
 
   return (
-    <StudentShell wide={wide} lesson={lesson} current={t(`student.progress.${slot}`)} progress={<StudentProgress slots={progressFor(slot, task.data?.submittedSlots ?? [])} phase={task.data?.phase === 'SUBMITTED' ? 'SUBMITTED' : stepPhase} />} reset={<ResetRun attemptId={attemptId} />}>
+    <StudentShell wide={wide} lesson={lesson} progress={<StudentTracker slots={progressFor(slot, task.data?.submittedSlots ?? [])} phase={task.data?.phase === 'SUBMITTED' ? 'SUBMITTED' : stepPhase} />} resetAttemptId={attemptId}>
       <BusyNote side="student" />
       {!task.data ? <LoadingSkeleton /> : null}
       {task.data?.phase === 'SUBMITTED' ? (

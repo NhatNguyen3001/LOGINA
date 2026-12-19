@@ -5,7 +5,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuLabel, DropdownMenuRadio
 import { setTheme, useTheme, type Theme } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
-const THEMES: { theme: Theme; icon: LucideIcon }[] = [
+export const THEMES: { theme: Theme; icon: LucideIcon }[] = [
   { theme: 'light', icon: Sun },
   { theme: 'dark', icon: Moon },
   { theme: 'system', icon: Monitor },
