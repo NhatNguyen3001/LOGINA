@@ -137,6 +137,8 @@ test('tracking after Jump to T14 shows the class and a trace', async ({ page }) 
   await expect(page.getByRole('link', { name: /^Q1 / })).toHaveAttribute('aria-current', 'page');
   await expect(page.getByRole('heading', { level: 3, name: /^First answer, / })).toBeVisible();
   await expect(page.getByText(/^Why it is (right|wrong):$/).first()).toBeVisible();
+  // The message fades out about now; half-faded text has no contrast worth measuring.
+  await expect(page.getByText(/Jumped to T14/)).toHaveCount(0);
   await expectAccessible(page, 'T15');
   await expectNoSideScroll(page);
   await page.setViewportSize({ width: 390, height: 800 });
