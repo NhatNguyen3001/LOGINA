@@ -217,6 +217,8 @@ describe('POST /events/batch', () => {
     // Once ended, a batch cannot raise the mark for itself, and another epoch has none.
     const raised = [event(attemptId, 7), event(attemptId, 1, { sequenceEpochId: randomUUID() })];
     expect((await ack(post(api, uid, batch(raised, 99)))).rejected.map((r) => r.code)).toEqual(['EVENT_TOO_LATE', 'EVENT_TOO_LATE']);
+    // What it reports is kept beside the mark, so the export sees that the tail is missing.
+    expect((await sessionOf(sessionId)).events).toMatchObject({ lastAllocatedSequence: { [EPOCH]: 6 }, reportedAfterEnd: { [EPOCH]: 99 } });
 
     at(10_801 + 3600);
     expect((await ack(post(api, uid, batch([event(attemptId, 3)])))).acceptedIds).toHaveLength(1);
@@ -283,7 +285,7 @@ describe('reported marks', () => {
   it('B-07.6 a session keeps a bounded number of epochs', () => {
     const marks = Object.fromEntries(Array.from({ length: MAX_EPOCHS }, (_, i) => [`epoch-${i}`, 1]));
     const session = { status: 'ACTIVE', events: { lastAllocatedSequence: marks } } as unknown as Parameters<typeof raisedMarks>[0];
-    expect(Object.keys(raisedMarks(session, 'one-more', 5))).toHaveLength(MAX_EPOCHS);
-    expect(raisedMarks(session, 'epoch-0', 5)['epoch-0']).toBe(5);
+    expect(Object.keys(raisedMarks(session, 'one-more', 5).lastAllocatedSequence)).toHaveLength(MAX_EPOCHS);
+    expect(raisedMarks(session, 'epoch-0', 5).lastAllocatedSequence['epoch-0']).toBe(5);
   });
 });

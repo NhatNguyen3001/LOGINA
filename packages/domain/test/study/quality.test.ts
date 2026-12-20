@@ -99,6 +99,55 @@ describe('quality flags', () => {
     expect(flagsOf({ ...main(), rejectedCap: 1 }).session).toEqual(['EVENT_CAP_REACHED']);
   });
 
+  it('B-10.3 a reported storage loss and a new epoch make the phases beside them partial', () => {
+    const input = main();
+    const base = input.events[0]!;
+    const report = (fromSequence: number, toSequence: number, elapsedMs: number) =>
+      ({
+        ...base, eventId: 'gap', attemptId: null, phase: 'SESSION', sequenceNumber: 14, eventType: 'TRACE_GAP_REPORTED', elapsedMs,
+        clientTimestamp: new Date(Date.parse(base.clientTimestamp) + elapsedMs - base.elapsedMs).toISOString(),
+        payload: { reason: 'STORAGE_WRITE_FAILED', lostSequenceEpochId: base.sequenceEpochId, fromSequence, toSequence, droppedCount: 2 },
+      }) as never;
+    const lost = flagsOf({ ...input, events: [...input.events, report(3, 4, 40_000)], marks: { [base.sequenceEpochId]: 14 } });
+    expect(lost).toEqual({ session: ['STORAGE_FAILURE'], initial: ['PARTIAL_TRACE'], reconsideration: ['PARTIAL_TRACE'] });
+
+    const epochs = change(main(), 13, { sequenceEpochId: 'other', sequenceNumber: 1 });
+    epochs.marks = { [base.sequenceEpochId]: 12, other: 1 };
+    expect(flagsOf(epochs)).toMatchObject({ initial: [], reconsideration: ['PARTIAL_TRACE'] });
+  });
+
+  it('B-10.3 an opened attempt without any stored event is partial, not a complete trace of nothing', () => {
+    const input = main();
+    const { trace } = input.attempts[0]!;
+    const submit = trace.submit!;
+    const time = { ...submit, elapsedMs: submit.elapsedMs + 5000, clientTimestamp: new Date(Date.parse(submit.clientTimestamp) + 5000).toISOString() };
+    const lost = { ...trace, events: [], delivered: false, lock: null, submit: null, initial: null, final: null, skip: { time, phase: 'INITIAL' as const } };
+    const unopened = { ...lost, opened: false, skip: null };
+    const { attempts } = sessionQuality({
+      ...input,
+      attempts: [
+        ...input.attempts,
+        { attemptId: 'lost', outcome: 'SKIPPED', flags: [], trace: lost, evaluated: false },
+        { attemptId: 'unopened', outcome: 'NOT_REACHED', flags: [], trace: unopened, evaluated: false },
+      ],
+    });
+    expect(attempts.get('lost')!.initial).toEqual(['PARTIAL_TRACE']);
+    expect(attempts.get('unopened')!.initial).toEqual([]);
+  });
+
+  it('B-10.3 a clock jump between the last answer and the lock belongs to the phase that was locked', () => {
+    const input = main();
+    const later = <T extends { clientTimestamp: string }>(time: T): T => ({ ...time, clientTimestamp: new Date(Date.parse(time.clientTimestamp) + 600_000).toISOString() });
+    const events = input.events.map((e) => (e.phase === 'RECONSIDERATION' ? later(e) : e));
+    const { trace } = input.attempts[0]!;
+    const jumped = { ...trace, events, lock: later(trace.lock!), submit: later(trace.submit!) };
+    expect(flagsOf({ ...input, events, attempts: [{ ...input.attempts[0]!, trace: jumped }] })).toEqual({
+      session: [],
+      initial: ['CLOCK_DISCONTINUITY', 'PARTIAL_TRACE'],
+      reconsideration: [],
+    });
+  });
+
   it('B-10.3 anomalies: a very fast session and one where everything was skipped', () => {
     const fast = main();
     fast.thresholds = { ...thresholds, anomalyFastMs: 20_000 };

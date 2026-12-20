@@ -1,4 +1,4 @@
-import type { ClientEvent, QualityFlag } from '@logina/contracts/study';
+import type { ClientActionTime, ClientEvent, QualityFlag } from '@logina/contracts/study';
 import { attemptMetrics, type AttemptTrace } from './metrics.js';
 import { answerHash, inOrder, isAnswerAction, replayAnswer } from './replay.js';
 
@@ -30,6 +30,31 @@ export interface AttemptQuality {
 
 type Phase = 'INITIAL' | 'RECONSIDERATION' | 'EVALUATION';
 const PHASES: readonly string[] = ['INITIAL', 'RECONSIDERATION', 'EVALUATION'];
+
+/** A point on the browser's clocks: a stored event, or the action time that a commit carried. */
+interface Moment {
+  time: Pick<ClientActionTime, 'clockSegmentId' | 'elapsedMs' | 'clientTimestamp'>;
+  attemptId: string | null;
+  phase: string;
+  commit: boolean;
+}
+
+/** The events in order, each commit placed after the last event its browser had numbered. */
+function momentsOf(events: readonly ClientEvent[], attempts: QualityInput['attempts']): Moment[] {
+  const epochs = [...new Set(events.map((e) => e.sequenceEpochId))];
+  const commits = attempts.flatMap(({ attemptId, trace: { lock, submit, skip, evaluation } }) =>
+    ([[lock, 'INITIAL'], [submit, 'RECONSIDERATION'], [skip?.time, skip?.phase ?? ''], [evaluation, 'EVALUATION']] as const).flatMap(([time, phase]) =>
+      // Without an event of its epoch a commit has no place in the order.
+      time && epochs.includes(time.sequenceEpochId)
+        ? [{ time, attemptId, phase, commit: true, epoch: time.sequenceEpochId, sequence: time.lastAllocatedSequence }]
+        : [],
+    ),
+  );
+  const stored = events.map((e) => ({ time: e, attemptId: e.attemptId, phase: e.phase, commit: false, epoch: e.sequenceEpochId, sequence: e.sequenceNumber }));
+  return [...stored, ...commits].sort(
+    (a, b) => epochs.indexOf(a.epoch) - epochs.indexOf(b.epoch) || a.sequence - b.sequence || Number(a.commit) - Number(b.commit),
+  );
+}
 
 /** CONTRACTS section 5. Flags only: nothing is ever dropped because of them. */
 export function sessionQuality(input: QualityInput): { session: QualityFlag[]; attempts: Map<string, AttemptQuality> } {
@@ -80,21 +105,40 @@ export function sessionQuality(input: QualityInput): { session: QualityFlag[]; a
     }
   }
 
-  const lastInSegment = new Map<string, ClientEvent>();
-  for (const event of events) {
-    const before = lastInSegment.get(event.clockSegmentId);
-    lastInSegment.set(event.clockSegmentId, event);
-    if (!before) continue;
-    const elapsed = event.elapsedMs - before.elapsedMs;
-    const wall = Date.parse(event.clientTimestamp) - Date.parse(before.clientTimestamp);
-    if (elapsed < 0 || Math.abs(elapsed - wall) > input.thresholds.clockDriftMs) touch(event, 'CLOCK_DISCONTINUITY');
+  const lastInSegment = new Map<string, Moment>();
+  for (const moment of momentsOf(events, input.attempts)) {
+    const { time } = moment;
+    const before = lastInSegment.get(time.clockSegmentId);
+    lastInSegment.set(time.clockSegmentId, moment);
+    if (!before || moment.attemptId === null || !PHASES.includes(moment.phase)) continue;
+    const elapsed = time.elapsedMs - before.time.elapsedMs;
+    const wall = Date.parse(time.clientTimestamp) - Date.parse(before.time.clientTimestamp);
+    // A commit's time is taken around its last events, so only a drift speaks against it, never a few ms backwards.
+    const backwards = elapsed < 0 && !moment.commit && !before.commit;
+    if (backwards || Math.abs(elapsed - wall) > input.thresholds.clockDriftMs) mark(moment.attemptId, moment.phase, 'CLOCK_DISCONTINUITY');
   }
 
+  let previous: ClientEvent | undefined;
   for (const event of events) {
-    if (event.eventType !== 'TRACE_GAP_REPORTED') continue;
-    const { reason } = event.payload;
-    if (reason === 'QUEUE_OVERFLOW') session.add('QUEUE_OVERFLOW');
-    if (reason === 'STORAGE_UNAVAILABLE' || reason === 'STORAGE_WRITE_FAILED') session.add('STORAGE_FAILURE');
+    // The old epoch's unsent events went with the storage: the phases on both sides may miss some.
+    if (previous && previous.sequenceEpochId !== event.sequenceEpochId) {
+      touch(previous);
+      touch(event);
+    }
+    if (event.eventType === 'TRACE_GAP_REPORTED') {
+      const { reason, lostSequenceEpochId, fromSequence, toSequence } = event.payload;
+      if (reason === 'QUEUE_OVERFLOW') session.add('QUEUE_OVERFLOW');
+      if (reason === 'STORAGE_UNAVAILABLE' || reason === 'STORAGE_WRITE_FAILED') {
+        session.add('STORAGE_FAILURE');
+        // A failed write leaves no hole in the sequence, so only the report tells where events are missing.
+        touch(previous);
+        touch(event);
+        for (const e of events) {
+          if (e.sequenceEpochId === lostSequenceEpochId && e.sequenceNumber >= fromSequence - 1 && e.sequenceNumber <= toSequence + 1) touch(e);
+        }
+      }
+    }
+    if (event.attemptId !== null) previous = event;
   }
   if (input.rejectedCap > 0) session.add('EVENT_CAP_REACHED');
 
@@ -105,7 +149,8 @@ export function sessionQuality(input: QualityInput): { session: QualityFlag[]; a
     const replayed = (phase: Phase, start: AttemptTrace['initial'], commit: NonNullable<AttemptTrace['initial']>) =>
       answerHash(replayAnswer(trace.type, start?.answer ?? null, of(phase))) === answerHash(commit.answer);
 
-    if (trace.lock && !has('INITIAL', 'TASK_DISPLAYED')) mark(attemptId, 'INITIAL', 'MISSING_DISPLAY');
+    // Every phase starts with its display: without one, nothing shows that the stored events are all there were.
+    if (trace.opened && !has('INITIAL', 'TASK_DISPLAYED')) mark(attemptId, 'INITIAL', trace.lock ? 'MISSING_DISPLAY' : 'PARTIAL_TRACE');
     if (trace.lock && !of('INITIAL').some(isAnswerAction)) mark(attemptId, 'INITIAL', 'MISSING_EVENT');
     if (trace.initial && !replayed('INITIAL', null, trace.initial)) mark(attemptId, 'INITIAL', 'STATE_MISMATCH');
     if (trace.delivered && !has('RECONSIDERATION', 'CHALLENGE_DISPLAYED')) mark(attemptId, 'RECONSIDERATION', 'MISSING_DISPLAY');

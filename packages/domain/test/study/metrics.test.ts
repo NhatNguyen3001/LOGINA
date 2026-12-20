@@ -19,7 +19,7 @@ describe('metrics', () => {
   it('B-10.1 a partial phase has no counts, and a backwards clock no value', () => {
     const partial = attemptMetrics({ ...main(), partial: { initial: true, reconsideration: false } });
     expect([partial.initial_selection_count, partial.initial_revision_count, partial.final_revision_count]).toEqual([null, null, 4]);
-    expect(statusOf({ ...main(), discontinuity: { initial: true, reconsideration: false } }, 'initial_commit_ms')).toEqual({
+    expect(statusOf({ ...main(), discontinuity: { initial: true, reconsideration: false, evaluation: false } }, 'initial_commit_ms')).toEqual({
       value: null,
       status: 'CLOCK_DISCONTINUITY',
       active: null,
@@ -34,6 +34,9 @@ describe('metrics', () => {
     expect(statusOf(noActions, 'initial_first_action_ms').status).toBe('MISSING_BOUNDARY');
     expect(statusOf(noActions, 'first_revision_ms').status).toBe('NO_REVISION');
     expect(statusOf(noActions, 'last_revision_to_submit_ms').status).toBe('NO_REVISION');
+    // With events missing, no stored revision is not the same as no revision.
+    const partial = { ...noActions, partial: { initial: false, reconsideration: true } };
+    expect(statusOf(partial, 'first_revision_ms').status).toBe('MISSING_BOUNDARY');
     expect(statusOf({ ...trace, events: trace.events.filter((e) => e.eventType !== 'CHALLENGE_DISPLAYED') }, 'challenge_wait_ms').status).toBe(
       'MISSING_BOUNDARY',
     );
