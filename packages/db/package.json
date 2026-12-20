@@ -7,6 +7,10 @@
     ".": {
       "types": "./dist/index.d.ts",
       "import": "./dist/index.js"
+    },
+    "./study": {
+      "types": "./dist/study/index.d.ts",
+      "import": "./dist/study/index.js"
     }
   },
   "files": [
@@ -18,8 +22,11 @@
     "test": "vitest run --root ../.. packages/db/"
   },
   "dependencies": {
+    "@logina/contracts": "workspace:^",
+    "@logina/domain": "workspace:^",
     "firebase-admin": "^14.5.0",
-    "ulid": "^3.0.2"
+    "ulid": "^3.0.2",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@logina/test-utils": "workspace:^"

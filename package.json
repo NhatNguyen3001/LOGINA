@@ -20,6 +20,12 @@
     "smoke": "tsx tools/smoke.ts",
     "study:smoke": "tsx tools/study/smoke.ts",
     "dev:stack": "tsx tools/dev-stack.ts",
+    "dev:study": "tsx tools/study/dev-api.ts",
+    "study:import": "tsx tools/study/import.ts",
+    "study:export": "tsx tools/study/export.ts",
+    "study:withdraw": "tsx tools/study/withdraw.ts",
+    "study:debrief-lookup": "tsx tools/study/debrief-lookup.ts",
+    "study:retention": "tsx tools/study/retention.ts",
     "e2e": "pnpm --filter @logina/web e2e"
   },
   "devDependencies": {
