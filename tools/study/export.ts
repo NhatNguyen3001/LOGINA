@@ -19,8 +19,9 @@ import {
 } from '@logina/db/study';
 import { deriveDataUse } from '@logina/domain/study';
 import { applicationDefault, getApps, initializeApp } from 'firebase-admin/app';
-import { getFirestore, type Firestore } from 'firebase-admin/firestore';
+import { getFirestore, type Firestore, type Transaction } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
+import { analysisId } from './analysis-id.js';
 import { sessionRows } from './export/build.js';
 import { dictionary, TABLES, writeTable, type Row, type Table } from './export/columns.js';
 import { readContent, readSession, type SessionData } from './export/read.js';
@@ -33,6 +34,7 @@ import { readContent, readSession, type SessionData } from './export/read.js';
 const PROJECTS = ['logina-research'];
 const ATTEMPTS = 3;
 const WRITES = 400;
+const SESSIONS_AT_ONCE = 10;
 
 export interface ExportResult {
   exportId: string | null;
@@ -111,30 +113,48 @@ export async function exportStudy(
   const wanted = new Set<ExportFile>([...request.files, 'manifest.json']);
 
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
-    // One read-only transaction: every session is seen as it was at the same instant.
-    const snapshot = await db.runTransaction(
-      async (tx) => {
-        const found = await tx.get(db.collection('studySessions').where('studyId', '==', studyId));
-        const readTime = found.readTime.toDate();
-        const maxWithdrawalSeq = (await studyCounters.get(db, [studyId], tx))?.withdrawalSeq ?? 0;
-        const excluded = { notEnded: 0, formBNotAccepted: 0, withdrawn: 0, synthetic: 0, windowOpen: 0 };
-        const included: SessionData[] = [];
-        for (const doc of found.docs) {
-          const session = StoredSession.parse(fromStored(doc.data()));
-          if (session.studyVersion !== studyVersion) continue;
-          if (session.endedAt && Date.parse(session.endedAt) >= Date.parse(cutoff)) continue;
-          const tombstone = (await tombstones.get(db, [session.sessionId], tx)) !== null;
-          // A synthetic export applies every other rule to its synthetic sessions, and takes no real one.
-          const isSynthetic = request.synthetic ? !session.isSynthetic : session.isSynthetic;
-          const use = deriveDataUse({ ...session, isSynthetic }, tombstone, readTime, windowDays);
-          if (use === 'RESEARCH_ELIGIBLE') included.push(await readSession(db, tx, session));
-          else excluded[EXCLUSIONS[use]]++;
-        }
-        return { readTime, maxWithdrawalSeq, excluded, included };
-      },
-      { readOnly: true },
-    );
-    const { readTime, maxWithdrawalSeq, excluded, included } = snapshot;
+    const found = await db.collection('studySessions').where('studyId', '==', studyId).get();
+    // Every session is seen as it was at this instant, each in a short transaction of its own: Firestore
+    // ends one that would read them all after about a minute.
+    const snapshot = <T>(of: Firestore, read: (tx: Transaction) => Promise<T>) =>
+      of.runTransaction(read, { readOnly: true, readTime: found.readTime });
+    const readTime = found.readTime.toDate();
+    const maxWithdrawalSeq = (await snapshot(db, (tx) => studyCounters.get(db, [studyId], tx)))?.withdrawalSeq ?? 0;
+    const candidates = found.docs
+      .map((doc) => StoredSession.parse(fromStored(doc.data())))
+      .filter((s) => s.studyVersion === studyVersion && !(s.endedAt && Date.parse(s.endedAt) >= Date.parse(cutoff)));
+
+    const examine = async (session: StoredSession) => {
+      const { use, data } = await snapshot(db, async (tx) => {
+        const tombstone = (await tombstones.get(db, [session.sessionId], tx)) !== null;
+        // A synthetic export applies every other rule to its synthetic sessions, and takes no real one.
+        const isSynthetic = request.synthetic ? !session.isSynthetic : session.isSynthetic;
+        const use = deriveDataUse({ ...session, isSynthetic }, tombstone, readTime, windowDays);
+        return { use, data: use === 'RESEARCH_ELIGIBLE' ? await readSession(db, tx, session) : null };
+      });
+      if (use === 'EXCLUDED_WITHDRAWN' || use === 'NOT_ENDED') return { use, data, consentAgrees: null };
+      const [formA, formB] = await snapshot(identityDb, (tx) =>
+        Promise.all((['A', 'B'] as const).map((form) => consentRecords.get(identityDb, [session.sessionId, form], tx))),
+      );
+      const consentAgrees =
+        formA?.decision === 'ACCEPTED' && formA.version === session.formA.version && (formB?.decision ?? 'PENDING') === session.formB.decision;
+      return { use, data, consentAgrees };
+    };
+
+    const excluded = { notEnded: 0, formBNotAccepted: 0, withdrawn: 0, synthetic: 0, windowOpen: 0 };
+    const included: SessionData[] = [];
+    // Sessions left out are checked too: a half-saved Form B is what would leave a willing participant out.
+    const consentMismatches: string[] = [];
+    let consentRecordsChecked = 0;
+    for (let start = 0; start < candidates.length; start += SESSIONS_AT_ONCE) {
+      const group = candidates.slice(start, start + SESSIONS_AT_ONCE);
+      for (const [i, { use, data, consentAgrees }] of (await Promise.all(group.map(examine))).entries()) {
+        if (data) included.push(data);
+        else if (use !== 'RESEARCH_ELIGIBLE') excluded[EXCLUSIONS[use]]++;
+        if (consentAgrees !== null) consentRecordsChecked++;
+        if (consentAgrees === false) consentMismatches.push(analysisId(key, 'session', group[i]!.sessionId));
+      }
+    }
 
     const tables = Object.fromEntries(Object.keys(TABLES).map((table) => [table, [] as Row[]])) as Record<Table, Row[]>;
     const built = included.map((data) =>
@@ -144,11 +164,6 @@ export async function exportStudy(
 
     const flagCounts: Record<string, number> = {};
     for (const flag of built.flatMap((b) => b.flags)) flagCounts[flag] = (flagCounts[flag] ?? 0) + 1;
-    const consentMismatches: string[] = [];
-    for (const [i, { session }] of included.entries()) {
-      const record = await consentRecords.get(identityDb, [session.sessionId, 'B']);
-      if (record?.decision !== session.formB.decision) consentMismatches.push(built[i]!.analysisSessionId);
-    }
 
     const json = (value: unknown, count = 1) => ({ body: `${JSON.stringify(value, null, 2)}\n`, count });
     const columns = dictionary(content.config.versions.metrics);
@@ -165,7 +180,7 @@ export async function exportStudy(
           reconciliation: {
             commitsReplayed: built.reduce((sum, b) => sum + b.replayed, 0),
             commitsMismatched: built.reduce((sum, b) => sum + b.mismatched, 0),
-            consentRecordsChecked: included.length,
+            consentRecordsChecked,
             consentMismatches,
             scoreMismatches: built.flatMap((b) => b.scoreMismatches),
           },
@@ -194,6 +209,7 @@ export async function exportStudy(
       publishedAt: null,
     };
     log(`Sessions included: ${included.length}. Excluded: ${JSON.stringify(excluded)}`);
+    if (consentMismatches.length > 0) log(`Sessions whose consent records disagree with them: ${consentMismatches.join(', ')}`);
     if (!values.confirm) {
       log('Dry run: nothing written. Add --confirm --operator <name> to write.');
       return { exportId: null, manifest: null };
