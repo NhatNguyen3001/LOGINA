@@ -19,7 +19,7 @@ export interface AttemptTrace {
   initial: { answer: Answer; correct: boolean } | null;
   final: { answer: Answer; correct: boolean } | null;
   partial: { initial: boolean; reconsideration: boolean };
-  discontinuity: { initial: boolean; reconsideration: boolean };
+  discontinuity: { initial: boolean; reconsideration: boolean; evaluation: boolean };
 }
 
 export interface Metric {
@@ -64,10 +64,10 @@ export function attemptMetrics(trace: AttemptTrace) {
   const challenge = display('CHALLENGE_DISPLAYED');
   const { lock, submit, skip, evaluation, delivered, opened } = trace;
 
-  const jumped = (...phases: AnswerPhase[]) =>
-    phases.some((p) => trace.discontinuity[p === 'INITIAL' ? 'initial' : 'reconsideration']);
+  const jumped = (...phases: Array<AnswerPhase | 'EVALUATION'>) =>
+    phases.some((p) => trace.discontinuity[p === 'INITIAL' ? 'initial' : p === 'RECONSIDERATION' ? 'reconsideration' : 'evaluation']);
   /** `applies` says whether the interval exists for this attempt at all. */
-  const interval = (applies: boolean, from: At | null | undefined, to: At | null | undefined, ...phases: AnswerPhase[]): Metric => {
+  const interval = (applies: boolean, from: At | null | undefined, to: At | null | undefined, ...phases: Array<AnswerPhase | 'EVALUATION'>): Metric => {
     if (!applies) return without('NOT_APPLICABLE');
     if (!from || !to) return without('MISSING_BOUNDARY');
     if (from.clockSegmentId !== to.clockSegmentId) return without('CROSS_SEGMENT');
@@ -76,8 +76,9 @@ export function attemptMetrics(trace: AttemptTrace) {
     if (value < 0) return without('NEGATIVE_INTERVAL');
     return { value, status: 'MEASURED', active: activeValue(from, to, trace.pauses) };
   };
-  /** An interval that ends or starts at a revision. */
-  const revised = (applies: boolean, metric: () => Metric) => (applies && finalActions.length === 0 ? without('NO_REVISION') : metric());
+  /** An interval that ends or starts at a revision. With events missing, none stored does not mean none happened. */
+  const revised = (applies: boolean, metric: () => Metric) =>
+    applies && finalActions.length === 0 && !trace.partial.reconsideration ? without('NO_REVISION') : metric();
 
   const metrics = {
     initial_first_action_ms: interval(opened, task, initialActions[0], 'INITIAL'),
@@ -93,7 +94,7 @@ export function attemptMetrics(trace: AttemptTrace) {
     last_revision_to_submit_ms: revised(delivered && submit !== null, () =>
       interval(delivered && submit !== null, finalActions.at(-1), submit, 'RECONSIDERATION'),
     ),
-    evaluation_ms: interval(evaluation !== null, display('EVALUATION_DISPLAYED'), evaluation),
+    evaluation_ms: interval(evaluation !== null, display('EVALUATION_DISPLAYED'), evaluation, 'EVALUATION'),
     skip_ms: skip ? interval(true, skip.phase === 'INITIAL' ? task : challenge, skip.time, skip.phase) : without('NOT_APPLICABLE'),
   };
 

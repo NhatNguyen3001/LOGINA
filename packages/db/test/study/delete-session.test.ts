@@ -34,6 +34,28 @@ describe('deleteSession', () => {
   }, 60_000);
 });
 
+describe('deleteSession on a full tree', () => {
+  it('B-11.5 everything below the session goes, whatever its parent or name, and only what existed is reported deleted', async () => {
+    const { db, identityDb } = studyFirestore();
+    const sessionId = newId('sse');
+    const session = sessions.ref(db, sessionId);
+    context.cleanup.push(session);
+    await runStudyTx(db, async (tx) => sessions.create(tx, db, [sessionId], minimalSession(context.studyId, sessionId)));
+    const batch = db.batch();
+    for (let i = 0; i < 450; i++) batch.create(session.collection('clientEvents').doc(`e${i}`), { i });
+    // A commit whose attempt document does not exist, and a collection no list knows.
+    batch.create(session.collection('attempts').doc('gone').collection('commits').doc('INITIAL'), { a: 1 });
+    batch.create(session.collection('later').doc('x'), { a: 1 });
+    await batch.commit();
+
+    const result = await deleteSession({ db, identityDb, deleteAuthUser: async () => {} }, sessionId);
+    expect(result).toMatchObject({ clientEvents: 'DELETED', commits: 'DELETED', later: 'DELETED', studySessions: 'DELETED', drafts: 'VERIFIED_EMPTY' });
+    expect(Object.values(result)).not.toContain('FAILED');
+    expect(await session.listCollections()).toEqual([]);
+    expect((await session.get()).exists).toBe(false);
+  }, 20_000);
+});
+
 describe('expireSession', () => {
   it('B-05.10 an overdue blocked session is left to its withdrawal', async () => {
     const { db } = studyFirestore();

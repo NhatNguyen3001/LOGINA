@@ -4,7 +4,7 @@ import type { Hono } from 'hono';
 import { respond } from '../../middleware/respond.js';
 import type { StudyAppEnv } from '../context.js';
 import { acknowledgeDebrief, getCompletion, getDebrief } from '../services/debrief.js';
-import { finalConsent } from '../services/final-consent.js';
+import { finalConsent, getFinalForm } from '../services/final-consent.js';
 import type { SessionDeps } from '../services/session.js';
 import { idempotencyKey, parseBody } from './parse.js';
 
@@ -26,6 +26,10 @@ export function debriefRoutes(app: Hono<StudyAppEnv>, deps: SessionDeps): void {
     if (replay) c.header('Idempotent-Replay', 'true');
     return respond(c, STUDY_ROUTES.acknowledgeDebrief.response, { session });
   });
+
+  app.get(path(STUDY_ROUTES.getFinalForm), async (c) =>
+    respond(c, STUDY_ROUTES.getFinalForm.response, await getFinalForm(deps, c.var.uid)),
+  );
 
   app.post(path(STUDY_ROUTES.finalConsent), async (c) => {
     const key = idempotencyKey(c);

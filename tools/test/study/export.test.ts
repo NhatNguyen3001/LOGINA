@@ -2,7 +2,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { exportJobs, runStudyTx, sessions, studyCounters } from '@logina/db/study';
+import { consentRecords, exportJobs, runStudyTx, sessions, studyCounters } from '@logina/db/study';
 import { studyFirestore } from '@logina/test-utils';
 import { getApp } from 'firebase-admin/app';
 import { getStorage } from 'firebase-admin/storage';
@@ -71,7 +71,8 @@ beforeAll(async () => {
 }, 180_000);
 
 afterAll(async () => {
-  const { db } = studyFirestore();
+  const { db, identityDb } = studyFirestore();
+  for (const doc of (await identityDb.collection('studyAudit').where('studyId', '==', harness.studyId).get()).docs) await doc.ref.delete();
   for (const id of exportIds) await db.recursiveDelete(exportJobs.ref(db, id));
   await studyCounters.ref(db, harness.studyId).delete();
   await bucket().deleteFiles({ prefix: `exports/${harness.studyId}/` });
@@ -103,8 +104,9 @@ describe('study export', () => {
     expect(report.reconciliation).toEqual({
       commitsReplayed: 1,
       commitsMismatched: 0,
-      consentRecordsChecked: 1,
+      consentRecordsChecked: 3,
       consentMismatches: [],
+      consentMismatchesExcluded: 0,
       scoreMismatches: [],
     });
   });
@@ -162,6 +164,40 @@ describe('study export', () => {
       expect((attempt.initial as { score: unknown }).score).toEqual(score);
     } finally {
       await ref.update({ initialScore: score });
+    }
+  }, 60_000);
+
+  it('B-10.6 an excluded session whose Form B was only half saved is reported', async () => {
+    const { identityDb } = studyFirestore();
+    const pending = people[2]!;
+    const ref = consentRecords.ref(identityDb, pending.sessionId, 'B');
+    const formA = (await consentRecords.get(identityDb, [pending.sessionId, 'A']))!;
+    await ref.set({ ...formA, form: 'B', decision: 'ACCEPTED' });
+    try {
+      const result = await runExport();
+      expect(result.manifest!.excluded.formBNotAccepted).toBe(2);
+      const id = analysisId(KEY, 'session', pending.sessionId);
+      const report = (await download(result.exportId!)).get('quality_report.json')!;
+      expect(JSON.parse(report).reconciliation).toMatchObject({ consentMismatches: [], consentMismatchesExcluded: 1 });
+      // Named to the custodian, never in a file that recipients get.
+      expect(report).not.toContain(id);
+      expect(result.lines.join('\n')).toContain(id);
+    } finally {
+      await ref.delete();
+    }
+  }, 60_000);
+
+  it('B-10.3 a tail reported only after the session ended is a gap', async () => {
+    const { db } = studyFirestore();
+    const ref = sessions.ref(db, people[0]!.sessionId);
+    const { events } = (await sessions.get(db, [people[0]!.sessionId]))!;
+    const [epoch, mark] = Object.entries(events.lastAllocatedSequence)[0]!;
+    await ref.update({ events: { ...events, reportedAfterEnd: { [epoch]: mark + 5 } } });
+    try {
+      const result = await download((await runExport()).exportId!);
+      expect(jsonl(result.get('sessions.jsonl')!)[0]!.flags).toContain('SEQUENCE_GAP');
+    } finally {
+      await ref.update({ events });
     }
   }, 60_000);
 

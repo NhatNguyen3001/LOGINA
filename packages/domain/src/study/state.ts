@@ -88,6 +88,7 @@ export const ROUTE_GUARDS = {
   submitEvaluation: { statuses: ['ACTIVE'], stages: ['EVALUATION'], attempt: 'EVALUATION', writes: true },
   getDebrief: { statuses: ['ENDED'], stages: ['DEBRIEF', 'FINAL_CONSENT', 'COMPLETE'], writes: false },
   acknowledgeDebrief: { statuses: ['ENDED'], stages: ['DEBRIEF'], writes: true },
+  getFinalForm: { statuses: ['ENDED'], stages: ['FINAL_CONSENT'], writes: false },
   finalConsent: { statuses: ['ENDED'], stages: ['FINAL_CONSENT'], writes: true },
   /** Not a write, but a blocked session gets no completion screen data (API section 3). */
   getCompletion: { statuses: ['ENDED'], stages: ['COMPLETE'], writes: true },

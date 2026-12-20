@@ -17,7 +17,7 @@ import {
 import { canonicalHash } from '@logina/domain';
 import { codeHmac, generateCode } from '../codes.js';
 import { StudyError } from '../errors.js';
-import { consumeRate } from '../middleware/rate-limit.js';
+import { consumeRate, refundRate } from '../middleware/rate-limit.js';
 import { expireIfDue } from '../run-transition.js';
 import { readCollectionOpen } from './collection.js';
 import { revealCode, viewOf, type SessionDeps } from './session.js';
@@ -190,16 +190,22 @@ export async function createSession(deps: SessionDeps, input: CreateSessionInput
     return answer(identity, found.session, true);
   }
 
-  await consumeRate(db, 'STUDY_SESSION_CREATE', { perUid: env.STUDY_RATE_SESSION_CREATE.perUidPerHour, perAddress: env.STUDY_RATE_SESSION_CREATE.perAddressPerHour }, {
-    studyId: env.STUDY_ID,
-    uid,
-    address: input.address,
-    now: deps.now(),
-  });
+  const { perUidPerHour, perAddressPerHour } = env.STUDY_RATE_SESSION_CREATE;
+  const keys = { studyId: env.STUDY_ID, uid, address: input.address, now: deps.now() };
+  // An identity without a session was counted when it was made: finishing it through an outage costs nothing more.
+  const counted = !identity || Boolean(found?.session);
+  if (counted) await consumeRate(db, 'STUDY_SESSION_CREATE', { perUid: perUidPerHour, perAddress: perAddressPerHour }, keys);
   if (found?.session) checkReplay(found.operation, requestHash);
 
-  const content = await checkRequest(deps, body);
-  identity ??= await createIdentity(deps, input);
+  let content: StudyBundle;
+  try {
+    content = await checkRequest(deps, body);
+    identity ??= await createIdentity(deps, input);
+  } catch (error) {
+    // Not the person's doing (KMS or a database is down), so it must not lock them out for the hour.
+    if (counted && !(error instanceof StudyError)) await refundRate(db, 'STUDY_SESSION_CREATE', keys).catch(() => {});
+    throw error;
+  }
   const { sessionId } = identity;
   const consent = await consentRecords.get(identityDb, [sessionId, 'A']);
   if (!consent) throw new StudyError('INTERNAL', 'Something went wrong. Please try again.');

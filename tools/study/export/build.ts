@@ -38,7 +38,7 @@ function traceOf({ attempt, initial, final, delivery, response }: SessionData['a
     initial: committed(initial, attempt.initialScore),
     final: committed(final, attempt.finalScore),
     partial: { initial: false, reconsideration: false },
-    discontinuity: { initial: false, reconsideration: false },
+    discontinuity: { initial: false, reconsideration: false, evaluation: false },
   };
 }
 
@@ -57,6 +57,13 @@ function rescore({ attempt, initial, final }: SessionData['attempts'][number], q
   const initialScore = of('INITIAL', initial, attempt.initialScore);
   const finalScore = of('FINAL', final, attempt.finalScore);
   return { attempt: { ...attempt, initialScore, finalScore }, mismatches };
+}
+
+/** What the browser numbered, whether it said so before or after the session ended. */
+function highestMarks({ lastAllocatedSequence, reportedAfterEnd = {} }: SessionData['session']['events']): Record<string, number> {
+  const marks = { ...lastAllocatedSequence };
+  for (const [epoch, mark] of Object.entries(reportedAfterEnd)) marks[epoch] = Math.max(marks[epoch] ?? 0, mark);
+  return marks;
 }
 
 /** The rows of one included session. No raw document ID leaves this function. */
@@ -78,7 +85,7 @@ export function sessionRows(data: SessionData, { key, recipientClass, thresholds
   const quality = sessionQuality({
     ended: session.status === 'ENDED',
     events: data.clientEvents,
-    marks: session.events.lastAllocatedSequence,
+    marks: highestMarks(session.events),
     rejectedCap: session.events.rejectedCap,
     attempts: traced.map(({ attempt, trace, response }) => ({
       attemptId: attempt.attemptId,
@@ -100,7 +107,7 @@ export function sessionRows(data: SessionData, { key, recipientClass, thresholds
 
   for (const { attempt, initial, final, assignment, delivery, evaluation, response, trace } of traced) {
     const flags = quality.attempts.get(attempt.attemptId)!;
-    const has = (phase: 'initial' | 'reconsideration', flag: string) => (flags[phase] as string[]).includes(flag);
+    const has = (phase: 'initial' | 'reconsideration' | 'evaluation', flag: string) => (flags[phase] as string[]).includes(flag);
     for (const [phase, commit] of [['initial', initial], ['reconsideration', final]] as const) {
       if (!commit) continue;
       if (has(phase, 'STATE_MISMATCH')) mismatched++;
@@ -109,7 +116,11 @@ export function sessionRows(data: SessionData, { key, recipientClass, thresholds
     const { metrics, ...counts } = attemptMetrics({
       ...trace,
       partial: { initial: has('initial', 'PARTIAL_TRACE'), reconsideration: has('reconsideration', 'PARTIAL_TRACE') },
-      discontinuity: { initial: has('initial', 'CLOCK_DISCONTINUITY'), reconsideration: has('reconsideration', 'CLOCK_DISCONTINUITY') },
+      discontinuity: {
+        initial: has('initial', 'CLOCK_DISCONTINUITY'),
+        reconsideration: has('reconsideration', 'CLOCK_DISCONTINUITY'),
+        evaluation: has('evaluation', 'CLOCK_DISCONTINUITY'),
+      },
     });
     const displayed = trace.events.some((e) => e.eventType === 'CHALLENGE_DISPLAYED');
     const exposure = !assignment ? 'NOT_ASSIGNED' : !delivery ? 'ASSIGNED_NOT_DELIVERED' : displayed ? 'DISPLAYED' : 'DELIVERED_NOT_DISPLAYED';

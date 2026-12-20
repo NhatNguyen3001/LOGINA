@@ -116,7 +116,15 @@ export const StoredSession = z
     formA: z.object({ version: Version, acceptedAt: IsoTime }).strict(),
     formB: z.object({ decision: Decision, version: Version.nullable(), decidedAt: IsoTime.nullable() }).strict(),
     debrief: z.object({ status: DebriefStatus, version: Version.nullable(), acknowledgedAt: IsoTime.nullable() }).strict(),
-    events: z.object({ total: count, rejectedCap: count, lastAllocatedSequence: z.record(z.string(), count) }).strict(),
+    events: z
+      .object({
+        total: count,
+        rejectedCap: count,
+        lastAllocatedSequence: z.record(z.string(), count),
+        /** Marks reported once the session had ended. They admit no event; the export uses them to see a lost tail. */
+        reportedAfterEnd: z.record(z.string(), count).optional(),
+      })
+      .strict(),
   })
   .strict();
 

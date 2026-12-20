@@ -41,7 +41,7 @@ describe('loadStudyEnv', () => {
       STUDY_EVENTS_PER_SESSION_MAX: 10_000,
       STUDY_LATE_EVENT_WINDOW_S: 3600,
       STUDY_MAX_BODY_BYTES: 262_144,
-      STUDY_RATE_SESSION_CREATE: { perUidPerHour: 5, perAddressPerHour: 30 },
+      STUDY_RATE_SESSION_CREATE: { perUidPerHour: 5, perAddressPerHour: 300 },
       STUDY_RATE_EVENTS: 120,
       STUDY_ASSET_URL_TTL_S: 900,
       STUDY_OPERATION_TTL_DAYS: 7,

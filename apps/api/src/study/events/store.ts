@@ -43,10 +43,8 @@ export function planEvents(input: EventsInput): {
   writes: Array<(tx: StudyTx) => void>;
 } {
   const { env, db, session, named } = input;
-  const lastAllocatedSequence = input.reported
-    ? raisedMarks(input.before, input.reported.sequenceEpochId, input.reported.lastAllocatedSequence)
-    : input.before.events.lastAllocatedSequence;
-  const events = { ...session.events, lastAllocatedSequence };
+  const marks = input.reported && raisedMarks(input.before, input.reported.sequenceEpochId, input.reported.lastAllocatedSequence);
+  const events = { ...session.events, ...marks };
   const { writes, ack, counters } = ingestEvents(input.raw, {
     session: { ...session, events },
     attempts: named.attempts,

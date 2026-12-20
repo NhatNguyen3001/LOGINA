@@ -1,7 +1,7 @@
 import { z } from 'zod';
 
 /** Contract version. Bumped by the lead only; announced with a new package build. */
-export const STUDY_CONTRACTS_VERSION = '0.3.0';
+export const STUDY_CONTRACTS_VERSION = '0.4.0';
 /** Event schema version carried by every client event. */
 export const STUDY_EVENT_SCHEMA_VERSION = '0.2';
 

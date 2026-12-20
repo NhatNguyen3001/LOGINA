@@ -37,6 +37,6 @@ export function traceOf(file: GoldenFile): AttemptTrace & { assignmentId: string
     initial: { answer: file.initialAnswer, correct },
     final: file.finalAnswer && { answer: file.finalAnswer, correct },
     partial: { initial: false, reconsideration: false },
-    discontinuity: { initial: false, reconsideration: false },
+    discontinuity: { initial: false, reconsideration: false, evaluation: false },
   };
 }

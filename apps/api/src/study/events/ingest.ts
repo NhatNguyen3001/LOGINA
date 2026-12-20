@@ -33,11 +33,24 @@ export function namedBy(raw: readonly unknown[]): { eventIds: string[]; attemptI
 /** A browser starts a new epoch only when it loses its storage, so a session never needs more than this. */
 export const MAX_EPOCHS = 100;
 
-/** The high-water marks after a request reports one. An ended session's marks are what its end left. */
-export function raisedMarks(session: StoredSession, epochId: string, lastAllocated: number): Record<string, number> {
-  const marks = session.events.lastAllocatedSequence;
+function raise(marks: Record<string, number>, epochId: string, lastAllocated: number): Record<string, number> {
   const full = !Object.hasOwn(marks, epochId) && Object.keys(marks).length >= MAX_EPOCHS;
-  return session.status === 'ENDED' || full ? marks : { ...marks, [epochId]: Math.max(marks[epochId] ?? 0, lastAllocated) };
+  return full ? marks : { ...marks, [epochId]: Math.max(marks[epochId] ?? 0, lastAllocated) };
+}
+
+/**
+ * The high-water marks after a request reports one. An ended session's own marks stay what its end left,
+ * because they decide which late events are accepted; what is reported afterwards is kept beside them.
+ */
+export function raisedMarks(
+  { status, events }: Pick<StoredSession, 'status' | 'events'>,
+  epochId: string,
+  lastAllocated: number,
+): Pick<StoredSession['events'], 'lastAllocatedSequence' | 'reportedAfterEnd'> {
+  if (status === 'ENDED') {
+    return { lastAllocatedSequence: events.lastAllocatedSequence, reportedAfterEnd: raise(events.reportedAfterEnd ?? {}, epochId, lastAllocated) };
+  }
+  return { lastAllocatedSequence: raise(events.lastAllocatedSequence, epochId, lastAllocated) };
 }
 
 /** Whether the event's phase can have happened to this attempt (CONTRACTS section 4). */
