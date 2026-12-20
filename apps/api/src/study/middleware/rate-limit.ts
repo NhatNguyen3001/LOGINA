@@ -38,6 +38,17 @@ export function rateLimitScopes(action: StudyRateAction, { studyId, uid, address
   return [scope('u', uid), ...(address ? [scope('a', hashAddress(address))] : [])];
 }
 
+/** Gives back what `consumeRate` took with the same keys, for a request the server itself failed. */
+export async function refundRate(db: Firestore, action: StudyRateAction, keys: RateKeys): Promise<void> {
+  const expireAt = windowEnd(action, keys.now).toISOString();
+  const scopes = rateLimitScopes(action, keys);
+  await runStudyTx(db, async (tx) => {
+    const counts: number[] = [];
+    for (const scope of scopes) counts.push((await rateLimits.get(db, [scope], tx))?.count ?? 0);
+    scopes.forEach((scope, i) => rateLimits.set(tx, db, [scope], { count: Math.max(0, counts[i]! - 1), expireAt }));
+  });
+}
+
 /** Both counters have room or neither is spent. Without an address only the UID's is counted. */
 export async function consumeRate(db: Firestore, action: StudyRateAction, max: { perUid: number; perAddress?: number }, keys: RateKeys): Promise<void> {
   const limits = [max.perUid, max.perAddress];

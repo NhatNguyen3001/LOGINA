@@ -272,6 +272,30 @@ describe('POST /sessions', () => {
     });
   }, 60_000);
 
+  it('B-04.11 retries that the server failed do not use up the limit', async () => {
+    const { db } = studyFirestore();
+    const cipher = { ...memoryCipher, encrypt: async () => Promise.reject(new Error('KMS is down')) };
+    const uid = newUid();
+    const key = randomUUID();
+    const body = request(studyId);
+    const noKms = makeApp({ cipher });
+    for (let i = 0; i < 6; i++) expect((await create(noKms, uid, body, key)).status).toBe(500);
+
+    // The identity is written, the session is not: the study database fails on the transaction after the counter's.
+    let transactions = 0;
+    const failing = new Proxy(db, {
+      get(target, name) {
+        if (name === 'runTransaction' && ++transactions > 1) return () => Promise.reject(new Error('unavailable'));
+        const value: unknown = Reflect.get(target, name);
+        return typeof value === 'function' ? value.bind(target) : value;
+      },
+    });
+    const noSession = makeApp({ db: failing });
+    for (let i = 0; i < 6; i++) expect((await create(noSession, uid, body, key)).status).toBe(500);
+    expect(await identityOf(uid)).not.toBeNull();
+    expect((await create(makeApp(), uid, body, key)).status).toBe(200);
+  }, 60_000);
+
   it('B-04.11 one address is limited across uids', async () => {
     const api = makeApp({}, { STUDY_RATE_SESSION_CREATE: '5,2' });
     const address = '203.0.113.7';
@@ -364,11 +388,15 @@ describe('public routes and secrets', () => {
   });
 
   it('B-04.3 the KMS cipher encrypts with the test key and reads its own ciphertext back', async () => {
-    const cipher = kmsCodeCipher(studyLiveConfig().kmsKey);
+    // Billed to the key's own project: a developer's default credentials may name another one.
+    const { kmsKey } = studyLiveConfig();
+    vi.stubEnv('GOOGLE_CLOUD_QUOTA_PROJECT', kmsKey.split('/')[1]);
+    const cipher = kmsCodeCipher(kmsKey);
     const code = generateCode(cryptoRng);
     const { ciphertext, keyVersion } = await cipher.encrypt(code);
     expect(keyVersion).toContain('/cryptoKeyVersions/');
     expect(Buffer.from(ciphertext, 'base64').toString('latin1')).not.toContain(code);
     expect(await cipher.decrypt(ciphertext)).toBe(code);
+    vi.unstubAllEnvs();
   }, 60_000);
 });

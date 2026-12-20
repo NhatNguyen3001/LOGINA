@@ -23,7 +23,7 @@ const hmacKey = required.transform((value, ctx) => {
 const sessionCreateRate = z
   .string()
   .regex(/^\d+,\d+$/, 'must be <per UID per hour>,<per address per hour>')
-  .default('5,30')
+  .default('5,300')
   .transform((value) => {
     const [perUidPerHour, perAddressPerHour] = value.split(',').map(Number) as [number, number];
     return { perUidPerHour, perAddressPerHour };
