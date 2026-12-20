@@ -39,19 +39,23 @@ interface Moment {
   commit: boolean;
 }
 
-/** The events in order, each commit placed after the last event its browser had numbered. */
-function momentsOf(events: readonly ClientEvent[], attempts: QualityInput['attempts']): Moment[] {
-  const epochs = [...new Set(events.map((e) => e.sequenceEpochId))];
-  const commits = attempts.flatMap(({ attemptId, trace: { lock, submit, skip, evaluation } }) =>
+interface Placed extends Moment {
+  epoch: string;
+  sequence: number;
+}
+
+const commitsOf = (attempts: QualityInput['attempts']): Placed[] =>
+  attempts.flatMap(({ attemptId, trace: { lock, submit, skip, evaluation } }) =>
     ([[lock, 'INITIAL'], [submit, 'RECONSIDERATION'], [skip?.time, skip?.phase ?? ''], [evaluation, 'EVALUATION']] as const).flatMap(([time, phase]) =>
-      // Without an event of its epoch a commit has no place in the order.
-      time && epochs.includes(time.sequenceEpochId)
-        ? [{ time, attemptId, phase, commit: true, epoch: time.sequenceEpochId, sequence: time.lastAllocatedSequence }]
-        : [],
+      time ? [{ time, attemptId, phase, commit: true, epoch: time.sequenceEpochId, sequence: time.lastAllocatedSequence }] : [],
     ),
   );
+
+/** The events in order, each commit placed after the last event its browser had numbered. */
+function momentsOf(events: readonly ClientEvent[], commits: readonly Placed[]): Moment[] {
+  const epochs = [...new Set(events.map((e) => e.sequenceEpochId))];
   const stored = events.map((e) => ({ time: e, attemptId: e.attemptId, phase: e.phase, commit: false, epoch: e.sequenceEpochId, sequence: e.sequenceNumber }));
-  return [...stored, ...commits].sort(
+  return [...stored, ...commits.filter((c) => epochs.includes(c.epoch))].sort(
     (a, b) => epochs.indexOf(a.epoch) - epochs.indexOf(b.epoch) || a.sequence - b.sequence || Number(a.commit) - Number(b.commit),
   );
 }
@@ -105,8 +109,14 @@ export function sessionQuality(input: QualityInput): { session: QualityFlag[]; a
     }
   }
 
+  const commits = commitsOf(input.attempts);
+  for (const { attemptId, phase, epoch } of commits) {
+    // The storage was lost right before this commit: none of its epoch's events arrived, and older ones may be gone.
+    if (attemptId && !events.some((e) => e.sequenceEpochId === epoch)) mark(attemptId, phase, 'PARTIAL_TRACE');
+  }
+
   const lastInSegment = new Map<string, Moment>();
-  for (const moment of momentsOf(events, input.attempts)) {
+  for (const moment of momentsOf(events, commits)) {
     const { time } = moment;
     const before = lastInSegment.get(time.clockSegmentId);
     lastInSegment.set(time.clockSegmentId, moment);

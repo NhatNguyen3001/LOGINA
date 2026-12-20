@@ -135,6 +135,13 @@ describe('quality flags', () => {
     expect(attempts.get('unopened')!.initial).toEqual([]);
   });
 
+  it('B-10.3 a commit under an epoch without stored events makes its phase partial', () => {
+    const input = main();
+    const { trace } = input.attempts[0]!;
+    const moved = { ...trace, submit: { ...trace.submit!, sequenceEpochId: 'other', lastAllocatedSequence: 0 } };
+    expect(flagsOf({ ...input, attempts: [{ ...input.attempts[0]!, trace: moved }] })).toMatchObject({ initial: [], reconsideration: ['PARTIAL_TRACE'] });
+  });
+
   it('B-10.3 a clock jump between the last answer and the lock belongs to the phase that was locked', () => {
     const input = main();
     const later = <T extends { clientTimestamp: string }>(time: T): T => ({ ...time, clientTimestamp: new Date(Date.parse(time.clientTimestamp) + 600_000).toISOString() });

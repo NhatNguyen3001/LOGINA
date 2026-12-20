@@ -28,7 +28,10 @@ import { audit, authUserDeleter, connect, fail, need, type Env } from './custodi
  * Deletes them only with --confirm.
  */
 
-/** Consented data is kept at least this long (D-09). Synthetic sessions may go at any time. */
+/**
+ * A floor, not the whole rule: D-09 counts from the project's completion, which this tool does not know, so
+ * the date is the custodian's to choose. Synthetic sessions may go at any time.
+ */
 const RETENTION_YEARS = 5;
 
 export interface RetentionDeps {
@@ -61,6 +64,13 @@ function close(db: Firestore, sessionId: string, isDue: (session: StoredSession)
     return true;
   });
 }
+
+/** Gives a session back to its participant. A withdrawal that came in between keeps it closed. */
+const reopen = (db: Firestore, sessionId: string) =>
+  runStudyTx(db, async (tx) => {
+    const session = await sessions.get(db, [sessionId], tx);
+    if (session && session.withdrawnAt === null) sessions.update(tx, db, [sessionId], { dataUseGate: 'OPEN' });
+  });
 
 export async function retention(
   argv: string[],
@@ -101,7 +111,9 @@ export async function retention(
     if (before && Date.parse(session.endedAt) < before.getTime()) return 'RETENTION_ENDED';
     // Synthetic sessions follow the same rule here, and so does one an interrupted run has closed.
     const use = deriveDataUse({ ...session, isSynthetic: false, dataUseGate: 'OPEN' }, false, now, windowDays);
-    return use === 'EXCLUDED_NO_FORM_B' ? 'NO_FORM_B' : null;
+    if (use === 'EXCLUDED_NO_FORM_B') return 'NO_FORM_B';
+    // Closed by a run that was interrupted: it may be half deleted, so it stays due whatever the date asked for now.
+    return session.dataUseGate === 'BLOCKED' ? 'RETENTION_ENDED' : null;
   };
   /** The participant accepted, but the session never heard of it: to be repaired, not deleted. */
   const acceptedFormB = async (sessionId: string) => (await consentRecords.get(identityDb, [sessionId, 'B']))?.decision === 'ACCEPTED';
@@ -154,18 +166,28 @@ export async function retention(
   await deps.beforeDelete?.();
   for (const { sessionId, reason } of listed) {
     // What was listed may have moved since: the participant pressed Start or accepted Form B, or the session was written late.
-    const due =
-      reason === 'NO_SESSION'
-        ? !(await sessions.ref(db, sessionId).get()).exists
-        : !(reason === 'NO_FORM_B' && (await acceptedFormB(sessionId))) &&
-          (await close(db, sessionId, (session) => reasonFor(session, windows.get(session.studyVersion)!) === reason, now));
-    if (!due) {
-      skipped++;
-      continue;
+    try {
+      const due =
+        reason === 'NO_SESSION'
+          ? !(await sessions.ref(db, sessionId).get()).exists
+          : await close(db, sessionId, (session) => reasonFor(session, windows.get(session.studyVersion)!) === reason, now);
+      if (!due) {
+        skipped++;
+        continue;
+      }
+      // The record is written before the session, so one may have arrived just before the session was closed.
+      if (reason === 'NO_FORM_B' && (await acceptedFormB(sessionId))) {
+        await reopen(db, sessionId);
+        skipped++;
+        continue;
+      }
+      const results = await deleteSession({ db, identityDb, deleteAuthUser: deps.deleteAuthUser }, sessionId);
+      if (Object.values(results).some((r) => r === 'FAILED' || r === 'PENDING')) failed++;
+      else deleted++;
+    } catch {
+      // The others still go, and the audit line below is always written.
+      failed++;
     }
-    const results = await deleteSession({ db, identityDb, deleteAuthUser: deps.deleteAuthUser }, sessionId);
-    if (Object.values(results).some((r) => r === 'FAILED' || r === 'PENDING')) failed++;
-    else deleted++;
   }
   await audit(identityDb, {
     actor: operator,

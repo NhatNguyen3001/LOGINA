@@ -152,6 +152,31 @@ describe('study:retention', () => {
     expect((await run(null, days(15))).listed).toEqual({});
   }, 120_000);
 
+  it('B-11.7 a Form B recorded just before the close gives the session back', async () => {
+    const api = harness.makeApp();
+    const { db, identityDb } = studyFirestore();
+    const person = await participant(harness, api, 'PENDING');
+    people.push(person);
+    const formA = (await consentRecords.get(identityDb, [person.sessionId, 'A']))!;
+    const result = await run(null, days(15), ['--confirm'], {
+      // The first of the decision's two writes; the second would find the session closed.
+      beforeDelete: async () => void (await consentRecords.ref(identityDb, person.sessionId, 'B').set({ ...formA, form: 'B', decision: 'ACCEPTED' })),
+    });
+    expect([result.listed, result.deleted, result.failed]).toEqual([{ [person.sessionId]: 'NO_FORM_B' }, 0, 0]);
+    expect((await sessions.get(db, [person.sessionId]))!.dataUseGate).toBe('OPEN');
+  }, 120_000);
+
+  it('B-11.7 a session closed by an interrupted --before run stays due without --before', async () => {
+    const { db } = studyFirestore();
+    const [accepted] = people as [Participant];
+    await sessions.ref(db, accepted.sessionId).update({ dataUseGate: 'BLOCKED' });
+    try {
+      expect((await run(null, days(1))).listed).toEqual({ [accepted.sessionId]: 'RETENTION_ENDED' });
+    } finally {
+      await sessions.ref(db, accepted.sessionId).update({ dataUseGate: 'OPEN' });
+    }
+  }, 60_000);
+
   it('B-11.7 a participant cannot write to a session that is being deleted', async () => {
     const api = harness.makeApp();
     const { db, identityDb } = studyFirestore();

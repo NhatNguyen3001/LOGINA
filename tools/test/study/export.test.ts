@@ -106,6 +106,7 @@ describe('study export', () => {
       commitsMismatched: 0,
       consentRecordsChecked: 3,
       consentMismatches: [],
+      consentMismatchesExcluded: 0,
       scoreMismatches: [],
     });
   });
@@ -176,7 +177,10 @@ describe('study export', () => {
       const result = await runExport();
       expect(result.manifest!.excluded.formBNotAccepted).toBe(2);
       const id = analysisId(KEY, 'session', pending.sessionId);
-      expect(JSON.parse((await download(result.exportId!)).get('quality_report.json')!).reconciliation.consentMismatches).toEqual([id]);
+      const report = (await download(result.exportId!)).get('quality_report.json')!;
+      expect(JSON.parse(report).reconciliation).toMatchObject({ consentMismatches: [], consentMismatchesExcluded: 1 });
+      // Named to the custodian, never in a file that recipients get.
+      expect(report).not.toContain(id);
       expect(result.lines.join('\n')).toContain(id);
     } finally {
       await ref.delete();

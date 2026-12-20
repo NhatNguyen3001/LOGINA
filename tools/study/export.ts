@@ -144,7 +144,7 @@ export async function exportStudy(
     const excluded = { notEnded: 0, formBNotAccepted: 0, withdrawn: 0, synthetic: 0, windowOpen: 0 };
     const included: SessionData[] = [];
     // Sessions left out are checked too: a half-saved Form B is what would leave a willing participant out.
-    const consentMismatches: string[] = [];
+    const mismatched: Array<{ id: string; included: boolean }> = [];
     let consentRecordsChecked = 0;
     for (let start = 0; start < candidates.length; start += SESSIONS_AT_ONCE) {
       const group = candidates.slice(start, start + SESSIONS_AT_ONCE);
@@ -152,7 +152,7 @@ export async function exportStudy(
         if (data) included.push(data);
         else if (use !== 'RESEARCH_ELIGIBLE') excluded[EXCLUSIONS[use]]++;
         if (consentAgrees !== null) consentRecordsChecked++;
-        if (consentAgrees === false) consentMismatches.push(analysisId(key, 'session', group[i]!.sessionId));
+        if (consentAgrees === false) mismatched.push({ id: analysisId(key, 'session', group[i]!.sessionId), included: data !== null });
       }
     }
 
@@ -181,7 +181,9 @@ export async function exportStudy(
             commitsReplayed: built.reduce((sum, b) => sum + b.replayed, 0),
             commitsMismatched: built.reduce((sum, b) => sum + b.mismatched, 0),
             consentRecordsChecked,
-            consentMismatches,
+            // The file goes to recipients: who was left out is named only in the custodian's log.
+            consentMismatches: mismatched.filter((m) => m.included).map((m) => m.id),
+            consentMismatchesExcluded: mismatched.filter((m) => !m.included).length,
             scoreMismatches: built.flatMap((b) => b.scoreMismatches),
           },
           excluded,
@@ -209,7 +211,7 @@ export async function exportStudy(
       publishedAt: null,
     };
     log(`Sessions included: ${included.length}. Excluded: ${JSON.stringify(excluded)}`);
-    if (consentMismatches.length > 0) log(`Sessions whose consent records disagree with them: ${consentMismatches.join(', ')}`);
+    if (mismatched.length > 0) log(`Sessions whose consent records disagree with them: ${mismatched.map((m) => m.id).join(', ')}`);
     if (!values.confirm) {
       log('Dry run: nothing written. Add --confirm --operator <name> to write.');
       return { exportId: null, manifest: null };
