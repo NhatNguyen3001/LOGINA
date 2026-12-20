@@ -119,6 +119,8 @@ export const DraftRes = z.object({ accepted: z.boolean(), draftSeq: z.number().i
 export const ChallengeRes = z.object({ session: SessionView, challenge: ParticipantChallenge }).strict();
 export const EvaluationRes = z.object({ session: SessionView, evaluation: EvaluationView }).strict();
 export const DebriefRes = z.object({ session: SessionView, debrief: DebriefView }).strict();
+/** Form B as pinned to this session: the only version `finalConsent` accepts. `FormsRes` carries the active version's. */
+export const FinalFormRes = z.object({ session: SessionView, formB: FormDocument }).strict();
 export const CompletionRes = z.object({ session: SessionView, completion: CompletionView }).strict();
 
 // ---------- route table ----------
@@ -163,6 +165,7 @@ export const STUDY_ROUTES = {
   submitEvaluation: route({ method: 'POST', path: '/evaluations/current', auth: 'PARTICIPANT', idempotent: true, versioned: true, request: SubmitEvaluationReq, response: SessionWithAckRes }),
   getDebrief: route({ method: 'GET', path: '/debrief', auth: 'PARTICIPANT', idempotent: false, versioned: false, request: null, response: DebriefRes }),
   acknowledgeDebrief: route({ method: 'POST', path: '/debrief/acknowledge', auth: 'PARTICIPANT', idempotent: true, versioned: true, request: AcknowledgeDebriefReq, response: SessionRes }),
+  getFinalForm: route({ method: 'GET', path: '/consent/final', auth: 'PARTICIPANT', idempotent: false, versioned: false, request: null, response: FinalFormRes }),
   finalConsent: route({ method: 'POST', path: '/consent/final', auth: 'PARTICIPANT', idempotent: true, versioned: true, request: FinalConsentReq, response: SessionRes }),
   getCompletion: route({ method: 'GET', path: '/completion', auth: 'PARTICIPANT', idempotent: false, versioned: false, request: null, response: CompletionRes }),
 } as const;

@@ -1,8 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { CodeRes, CompletionRes, DebriefRes, SessionRes, TaskRes, type ParticipantQuestion } from '@logina/contracts/study';
-import { consentRecords, paths, sessions } from '@logina/db/study';
+import { CodeRes, CompletionRes, DebriefRes, FinalFormRes, SessionRes, TaskRes, type ParticipantQuestion } from '@logina/contracts/study';
+import { challenges, consentRecords, paths, questions, runStudyTx, sessions, versions } from '@logina/db/study';
 import { studyFirestore } from '@logina/test-utils';
 import { beforeAll, describe, expect, it } from 'vitest';
+import { contentHashOf } from '../../src/study/content-cache.js';
 import { fixture, NOW, studyHarness } from './helpers.js';
 
 const harness = studyHarness();
@@ -170,6 +171,7 @@ describe('debrief', () => {
     expect(await codeOf(await get(api, '/debrief', uid))).toEqual([409, 'INVALID_PHASE']);
     expect(await codeOf(await acknowledge(api, uid))).toEqual([409, 'INVALID_PHASE']);
     expect(await codeOf(await decide(api, uid, 'ACCEPTED'))).toEqual([409, 'INVALID_PHASE']);
+    expect(await codeOf(await get(api, '/consent/final', uid))).toEqual([409, 'INVALID_PHASE']);
     expect(await codeOf(await get(api, '/completion', uid))).toEqual([409, 'INVALID_PHASE']);
   });
 
@@ -213,6 +215,37 @@ describe('final consent and completion', () => {
     expect(await codeOf(await decide(api, uid, 'ACCEPTED', { acknowledgements: { ...allAcknowledged, nope: true } }))).toEqual([400, 'VALIDATION_FAILED']);
     expect(await codeOf(await decide(api, uid, 'ACCEPTED', { baseVersion: 1 }))).toEqual([409, 'VERSION_CONFLICT']);
     expect(await recordB(sessionId)).toBeNull();
+  }, 60_000);
+
+  it('B-09.4 a session keeps its own Form B when a version with another one becomes active', async () => {
+    const next = 'synthetic-next';
+    const { db } = studyFirestore();
+    const texts = { ...fixture.texts, formB: { ...FORM_B, version: 'form-b-next' } };
+    const config = { ...fixture.config, studyId: harness.studyId, version: next, versions: { ...fixture.config.versions, formB: 'form-b-next' } };
+    const bundle = { ...fixture, config, texts };
+    await runStudyTx(db, async (tx) => {
+      versions.create(tx, db, [harness.studyId, next], {
+        config,
+        texts,
+        questionIds: bundle.questions.map((q) => q.questionId),
+        challengeIds: bundle.challenges.map((c) => c.challengeId),
+        contentHash: contentHashOf(bundle),
+        isSynthetic: true,
+        status: 'DRAFT',
+        importedAt: NOW.toISOString(),
+        importedBy: 'test',
+      });
+      for (const q of bundle.questions) questions.create(tx, db, [harness.studyId, next, q.questionId], q);
+      for (const c of bundle.challenges) challenges.create(tx, db, [harness.studyId, next, c.challengeId], c);
+    });
+    const { uid, sessionId } = await atFinalConsent(app());
+
+    const later = app({ STUDY_ACTIVE_VERSION: next });
+    const { formB } = FinalFormRes.parse(await ok(get(later, '/consent/final', uid)));
+    expect(formB).toEqual(FORM_B);
+    const acknowledgements = Object.fromEntries(formB.statements.map((s) => [s.id, true]));
+    await ok(decide(later, uid, 'ACCEPTED', { consentVersion: formB.version, acknowledgements }));
+    expect(await recordB(sessionId)).toMatchObject({ version: FORM_B.version, decision: 'ACCEPTED' });
   }, 60_000);
 
   it('B-09.5 a different second decision answers 409; the same one replays', async () => {

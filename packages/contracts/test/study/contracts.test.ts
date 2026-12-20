@@ -127,7 +127,7 @@ describe('study contracts', () => {
     const vocab = JSON.parse(readFileSync(here('./vocab.json'), 'utf8')) as { apiPaths: string[] };
     const routes = Object.values(STUDY_ROUTES);
     const paths = new Set(routes.map((r) => STUDY_API_PREFIX + r.path));
-    expect(routes).toHaveLength(24);
+    expect(routes).toHaveLength(25);
     expect(paths.size).toBe(23);
     expect(paths).toEqual(new Set(vocab.apiPaths));
   });
@@ -136,6 +136,12 @@ describe('study contracts', () => {
     const bundle: unknown = JSON.parse(readFileSync(here('../../../../tools/study/fixtures/study.synthetic.json'), 'utf8'));
     const result = StudyBundle.safeParse(bundle);
     expect(result.success, result.error?.message).toBe(true);
+  });
+});
+
+describe('study contracts 0.4.0', () => {
+  it('L-1.9 getFinalForm shares the path of finalConsent and needs a participant', () => {
+    expect(STUDY_ROUTES.getFinalForm).toMatchObject({ method: 'GET', path: STUDY_ROUTES.finalConsent.path, auth: 'PARTICIPANT' });
   });
 });
 

@@ -1,4 +1,4 @@
-import type { FinalConsentReq, SessionView } from '@logina/contracts/study';
+import type { FinalConsentReq, FormDocument, SessionView } from '@logina/contracts/study';
 import { newId } from '@logina/db';
 import { consentRecords, operations, runStudyTx, type StoredConsentRecord } from '@logina/db/study';
 import { canonicalHash } from '@logina/domain';
@@ -6,13 +6,22 @@ import { checkGuards, ROUTE_GUARDS } from '@logina/domain/study';
 import type { z } from 'zod';
 import { StudyError } from '../errors.js';
 import { guardError, requireSession, runTransition, toSessionState } from '../run-transition.js';
-import { ownIdentity, viewOf, type SessionDeps } from './session.js';
+import { ownIdentity, ownSession, viewOf, type SessionDeps } from './session.js';
 
 export interface FinalConsentInput {
   uid: string;
   idempotencyKey: string;
   requestId: string;
   body: z.infer<typeof FinalConsentReq>;
+}
+
+/** The Form B this session is pinned to, which stays the same when a newer study version becomes active. */
+export async function getFinalForm(deps: SessionDeps, uid: string): Promise<{ session: SessionView; formB: z.infer<typeof FormDocument> }> {
+  const { session } = await ownSession(deps, uid);
+  const refused = checkGuards(toSessionState(session), ROUTE_GUARDS.getFinalForm, {});
+  if (refused) throw guardError(refused);
+  const { texts } = await deps.content.getVersion(session.studyId, session.studyVersion);
+  return { session: await viewOf(deps, session), formB: texts.formB };
 }
 
 const alreadyDecided = () => new StudyError('INVALID_PHASE', 'A different decision is already recorded.');
