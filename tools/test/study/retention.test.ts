@@ -1,9 +1,9 @@
 import { randomUUID } from 'node:crypto';
-import { sessionIdentities, sessions } from '@logina/db/study';
+import { consentRecords, paths, sessionIdentities, sessions } from '@logina/db/study';
 import { studyFirestore } from '@logina/test-utils';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { codeHmac, normaliseCode } from '../../../apps/api/src/study/codes.js';
-import { HMAC_KEY, NOW, studyHarness } from '../../../apps/api/test/study/helpers.js';
+import { fixture, HMAC_KEY, NOW, studyHarness } from '../../../apps/api/test/study/helpers.js';
 import { retention, type RetentionDeps } from '../../study/retention.js';
 import { participant, removeLeftovers, type Participant } from './participant.js';
 
@@ -11,7 +11,7 @@ const harness = studyHarness();
 const days = (n: number) => new Date(NOW.getTime() + n * 86_400_000);
 const people: Participant[] = [];
 
-const run = async (before: Date, now: Date, flags: string[] = [], deps: Partial<RetentionDeps> = {}) => {
+const run = async (before: Date | null, now: Date, flags: string[] = [], deps: Partial<RetentionDeps> = {}) => {
   const deletedUsers: string[] = [];
   const env = {
     STUDY_PROJECT_ID: 'logina-research',
@@ -19,7 +19,7 @@ const run = async (before: Date, now: Date, flags: string[] = [], deps: Partial<
     STUDY_IDENTITY_DATABASE_ID: 'study-identity-test',
     STUDY_ID: harness.studyId,
   };
-  const result = await retention(['--before', before.toISOString(), '--operator', 'test', ...flags], env, () => {}, {
+  const result = await retention([...(before ? ['--before', before.toISOString()] : []), '--operator', 'test', ...flags], env, () => {}, {
     deleteAuthUser: async (uid) => void deletedUsers.push(uid),
     now: () => now,
     ...deps,
@@ -110,7 +110,7 @@ describe('study:retention', () => {
     expect([skipped.deleted, skipped.failed, skipped.deletedUsers]).toEqual([0, 0, []]);
     expect(await Promise.all([startsLate, appearsLate].map(exists))).toEqual([true, true]);
 
-    // A delete that fails half way: the session is already closed, so Start is refused and a rerun finds it.
+    // A delete that fails half way: the session is already closed to its participant, and a rerun finds it.
     const failed = await run(days(-1), days(15), ['--confirm'], {
       deleteAuthUser: async () => {
         throw new Error('unavailable');
@@ -118,13 +118,70 @@ describe('study:retention', () => {
     });
     expect([failed.listed, failed.failed]).toEqual([{ [appearsLate.sessionId]: 'NEVER_STARTED' }, 1]);
     const closed = await sessions.get(db, [appearsLate.sessionId]);
-    expect(closed).toMatchObject({ status: 'ENDED', stage: 'COMPLETE', endReason: 'EXPIRED', dataUseGate: 'OPEN', stateVersion: 2 });
-    expect(closed!.endedAt).toBe(closed!.createdAt);
+    expect(closed).toMatchObject({ status: 'CREATED', dataUseGate: 'BLOCKED', withdrawnAt: null, stateVersion: 2 });
     const refused = await start(appearsLate.uid);
-    expect([refused.status, ((await refused.json()) as { code: string }).code]).toEqual([410, 'SESSION_ENDED']);
+    expect([refused.status, ((await refused.json()) as { code: string }).code]).toEqual([403, 'SESSION_BLOCKED']);
 
     const again = await run(days(-1), days(15), ['--confirm']);
-    expect([again.listed, again.deleted]).toEqual([{ [appearsLate.sessionId]: 'NO_FORM_B' }, 1]);
+    expect([again.listed, again.deleted]).toEqual([{ [appearsLate.sessionId]: 'NEVER_STARTED' }, 1]);
     expect(await exists(appearsLate)).toBe(false);
+  }, 120_000);
+
+  it('B-11.7 a Form B accepted after the listing keeps the session, and one accepted only on record is never listed', async () => {
+    const api = harness.makeApp();
+    const { db } = studyFirestore();
+    const person = await participant(harness, api, 'PENDING');
+    people.push(person);
+    const post = async (path: string, body: Record<string, unknown>) => {
+      const baseVersion = (await sessions.get(db, [person.sessionId]))!.stateVersion;
+      return harness.send(api, 'POST', path, person.uid, { baseVersion, ...body }, { 'Idempotency-Key': randomUUID() });
+    };
+    const { formB } = fixture.texts;
+    const acknowledgements = Object.fromEntries(formB.statements.map((s) => [s.id, true]));
+    const result = await run(null, days(15), ['--confirm'], {
+      beforeDelete: async () => {
+        expect((await post('/debrief/acknowledge', { debriefVersion: fixture.config.versions.debrief })).status).toBe(200);
+        expect((await post('/consent/final', { consentVersion: formB.version, decision: 'ACCEPTED', acknowledgements })).status).toBe(200);
+      },
+    });
+    expect([result.listed, result.deleted]).toEqual([{ [person.sessionId]: 'NO_FORM_B' }, 0]);
+    expect(await sessions.get(db, [person.sessionId])).toMatchObject({ dataUseGate: 'OPEN', formB: { decision: 'ACCEPTED' } });
+
+    // As if the second write of the decision had failed.
+    await sessions.ref(db, person.sessionId).update({ formB: { decision: 'PENDING', version: null, decidedAt: null } });
+    expect((await run(null, days(15))).listed).toEqual({});
+  }, 120_000);
+
+  it('B-11.7 a participant cannot write to a session that is being deleted', async () => {
+    const api = harness.makeApp();
+    const { db, identityDb } = studyFirestore();
+    const person = await participant(harness, api, 'PENDING');
+    people.push(person);
+    const { stateVersion } = (await sessions.get(db, [person.sessionId]))!;
+    const statuses: number[] = [];
+    const result = await run(null, days(15), ['--confirm'], {
+      deleteAuthUser: async () => {
+        const body = { baseVersion: stateVersion, debriefVersion: fixture.config.versions.debrief };
+        statuses.push((await harness.send(api, 'POST', '/debrief/acknowledge', person.uid, body, { 'Idempotency-Key': randomUUID() })).status);
+      },
+    });
+    expect([result.deleted, statuses]).toEqual([1, [403]]);
+    expect(await db.doc(paths.session(person.sessionId)).listCollections()).toEqual([]);
+    // Consent records are kept as the proof of what was agreed.
+    expect(await consentRecords.get(identityDb, [person.sessionId, 'A'])).not.toBeNull();
+  }, 120_000);
+
+  it('B-11.7 --before never deletes real sessions inside the minimum retention', async () => {
+    const { db } = studyFirestore();
+    const [accepted] = people as [Participant];
+    await sessions.ref(db, accepted.sessionId).update({ isSynthetic: false });
+    try {
+      expect((await run(days(1), days(2))).listed).toMatchObject({ [accepted.sessionId]: 'RETENTION_ENDED' });
+      await expect(run(days(1), days(2), ['--confirm'])).rejects.toThrow('less than 5 years ago');
+      expect((await run(null, days(2), ['--confirm'])).listed).toEqual({});
+      expect(await exists(accepted)).toBe(true);
+    } finally {
+      await sessions.ref(db, accepted.sessionId).update({ isSynthetic: true });
+    }
   }, 120_000);
 });

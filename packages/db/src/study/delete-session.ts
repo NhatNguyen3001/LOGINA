@@ -13,25 +13,17 @@ export interface DeletionDeps {
 
 export type TargetResult = 'PENDING' | 'DELETED' | 'VERIFIED_EMPTY' | 'FAILED';
 
-const PAGE = 400;
-
-/** Documents below a reference, children before their parents. Missing parents of subcollections are walked too. */
-async function below(ref: DocumentReference): Promise<Array<{ target: string; ref: DocumentReference }>> {
-  const found: Array<{ target: string; ref: DocumentReference }> = [];
-  for (const collection of await ref.listCollections()) {
-    for (const child of await collection.listDocuments()) {
-      found.push(...(await below(child)), { target: collection.id, ref: child });
-    }
+/** Deletes everything below a document but not the document, and names the collections that held something. */
+async function deleteBelow(db: Firestore, ref: DocumentReference): Promise<Set<string>> {
+  const emptied = new Set<string>();
+  const writer = db.bulkWriter();
+  writer.onWriteResult((deleted) => void emptied.add(deleted.parent.id));
+  try {
+    for (const collection of await ref.listCollections()) await db.recursiveDelete(collection, writer);
+  } finally {
+    await writer.close();
   }
-  return found;
-}
-
-async function deleteAll(db: Firestore, refs: DocumentReference[]): Promise<void> {
-  for (let start = 0; start < refs.length; start += PAGE) {
-    const batch = db.batch();
-    for (const ref of refs.slice(start, start + PAGE)) batch.delete(ref);
-    await batch.commit();
-  }
+  return emptied;
 }
 
 /**
@@ -43,14 +35,12 @@ export async function deleteSession({ db, identityDb, deleteAuthUser }: Deletion
   const session = db.doc(paths.session(sessionId));
   let step = 'studySessions';
   try {
-    const tree = await below(session);
-    const inTree = new Set([...DELETION_TARGETS.filter((t) => t !== 'studySessions' && t !== 'sessionIdentities'), ...tree.map((d) => d.target)]);
-    for (const target of inTree) results[target] = 'VERIFIED_EMPTY';
-    for (const { target } of tree) results[target] = 'PENDING';
-    await deleteAll(db, tree.map((d) => d.ref));
-    const left = new Set((await below(session)).map((d) => d.target));
-    for (const { target } of tree) results[target] = left.has(target) ? 'FAILED' : 'DELETED';
-    if (left.size > 0) return results;
+    const emptied = await deleteBelow(db, session);
+    for (const target of DELETION_TARGETS) if (target !== 'studySessions' && target !== 'sessionIdentities') results[target] = 'VERIFIED_EMPTY';
+    for (const target of emptied) results[target] = 'DELETED';
+    const left = await session.listCollections();
+    for (const { id } of left) results[id] = 'FAILED';
+    if (left.length > 0) return results;
 
     step = 'authUser';
     const identities = (await identityDb.collection('sessionIdentities').where('sessionId', '==', sessionId).get()).docs;
@@ -66,7 +56,7 @@ export async function deleteSession({ db, identityDb, deleteAuthUser }: Deletion
     results.authUser = removed > 0 ? 'DELETED' : 'VERIFIED_EMPTY';
 
     step = 'sessionIdentities';
-    await deleteAll(identityDb, identities.map((d) => d.ref));
+    for (const identity of identities) await identity.ref.delete();
     results.sessionIdentities = identities.length > 0 ? 'DELETED' : 'VERIFIED_EMPTY';
 
     step = 'studySessions';
