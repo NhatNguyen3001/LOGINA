@@ -214,3 +214,79 @@ it('F-07.7 reports the discarded oldest range when the queue fills', async () =>
   expect(pendingEvents.find(({ eventType }) => eventType === 'TRACE_GAP_REPORTED')).toMatchObject({ payload: { reason: 'QUEUE_OVERFLOW', fromSequence: 1, toSequence: 1, droppedCount: 1 } });
   (await db).close();
 });
+
+it('F-07.7 stays bounded while all normal queue slots are in a commit', async () => {
+  const { outbox, db } = setup(3);
+  const input = { attemptId: attempt, phase: 'INITIAL', eventType: 'ANSWER_SELECTED',
+    payload: { previousOptionId: null, optionId: 'thang-6' } } as const;
+  await outbox.emit(input, clock(1));
+  await outbox.emit(input, clock(2));
+  const inFlight = await outbox.prepare(attempt, clock(3));
+  await outbox.emit(input, clock(4));
+  await outbox.emit(input, clock(5));
+  const rows = await (await db).getAll('outbox');
+  expect(rows.length).toBeLessThanOrEqual(3);
+  expect(rows.map(({ eventId }) => eventId)).toEqual(expect.arrayContaining(inFlight.pendingEvents.map(({ eventId }) => eventId)));
+  await outbox.finish(inFlight.pendingEvents, {
+    acceptedIds: inFlight.pendingEvents.map(({ eventId }) => eventId), duplicateIds: [], rejected: [],
+  });
+  const { pendingEvents } = await outbox.prepare(attempt, clock(6));
+  expect(pendingEvents).toContainEqual(expect.objectContaining({
+    eventType: 'TRACE_GAP_REPORTED',
+    payload: expect.objectContaining({ reason: 'QUEUE_OVERFLOW', fromSequence: 3, toSequence: 4, droppedCount: 2 }),
+  }));
+  (await db).close();
+});
+
+it('F-07.6 still delivers durable events after entering the memory fallback', async () => {
+  const { db } = setup();
+  const database = await db;
+  const outbox = new StudyOutbox('session', async () => database);
+  const first = await displayed(outbox, clock(1));
+  const transaction = database.transaction.bind(database);
+  const open = vi.spyOn(database, 'transaction').mockImplementationOnce(() => { throw new Error('write unavailable'); });
+  const second = await outbox.emit({ eventType: 'ANSWER_SELECTED', attemptId: attempt, phase: 'INITIAL',
+    payload: { previousOptionId: null, optionId: 'thang-6' } }, clock(2));
+  open.mockImplementation(transaction);
+  const { pendingEvents } = await outbox.prepare(attempt, clock(3));
+  expect(pendingEvents.map(({ eventId }) => eventId)).toEqual([
+    first!.eventId, expect.any(String), second!.eventId,
+  ]);
+  await outbox.finish(pendingEvents, { acceptedIds: pendingEvents.map(({ eventId }) => eventId), duplicateIds: [], rejected: [] });
+  expect(await database.count('outbox')).toBe(0);
+  database.close();
+});
+
+it('F-07.6 bounds the UTF-8 size of commits and batches without dropping overflow events', async () => {
+  const { outbox, db } = setup();
+  for (let i = 0; i < 55; i++) {
+    await outbox.emit({ attemptId: attempt, phase: 'INITIAL', eventType: 'BLANK_UPDATED',
+      payload: { blankId: 'thu-phu', previousValue: 'ữ'.repeat(1000), value: 'ệ'.repeat(1000) } }, clock(i));
+  }
+  const commit = await outbox.prepare(attempt, clock(60));
+  expect(new TextEncoder().encode(JSON.stringify(commit)).length).toBeLessThan(262_144);
+  expect(commit.actionTime.lastAllocatedSequence).toBe(55);
+  const api = createFakeStudyApi();
+  const send = vi.spyOn(api, 'sendEvents').mockImplementation(async (req) => {
+    expect(new TextEncoder().encode(JSON.stringify(req)).length).toBeLessThan(262_144);
+    return { acceptedIds: req.events.map(({ eventId }) => eventId), duplicateIds: [], rejected: [] };
+  });
+  await outbox.finish(commit.pendingEvents);
+  for (let i = 0; i < 5; i++) await outbox.flush(api);
+  expect(send.mock.calls.flatMap(([req]) => req.events.map(({ sequenceNumber }) => sequenceNumber))).toEqual(
+    Array.from({ length: 55 }, (_, index) => index + 1),
+  );
+  expect(await (await db).count('outbox')).toBe(0);
+  (await db).close();
+});
+
+it('F-07.6 ignores acknowledgement IDs outside the request that was sent', async () => {
+  const { outbox, db } = setup();
+  const sent = await displayed(outbox, clock(1));
+  const { pendingEvents } = await outbox.prepare(attempt, clock(2));
+  const later = await challenge(outbox, clock(3));
+  await outbox.finish(pendingEvents, { acceptedIds: [sent!.eventId, later!.eventId], duplicateIds: [], rejected: [] });
+  const next = await outbox.prepare(attempt, clock(4));
+  expect(next.pendingEvents).toEqual([later]);
+  (await db).close();
+});
