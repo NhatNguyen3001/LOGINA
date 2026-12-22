@@ -302,6 +302,11 @@ export function createFakeStudyApi(scenarioName = 'happy', storage?: Storage): S
         return { session: current(true) };
       }, () => ({ session: current(true) }));
     },
+    async getFinalForm() {
+      const session = current();
+      if (session.stage !== 'FINAL_CONSENT') return error('INVALID_PHASE');
+      return { session, formB: examples.forms.formB };
+    },
     async finalConsent(req, key) {
       return replay('finalConsent', req, key, () => {
         if (current().stage !== 'FINAL_CONSENT') return error('INVALID_PHASE');

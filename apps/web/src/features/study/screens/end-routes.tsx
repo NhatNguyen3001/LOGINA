@@ -11,7 +11,7 @@ import { StudyLayout } from '../layout/StudyLayout';
 import { StatusNote } from '../layout/components';
 import { AboutScreen, CompleteScreen, DebriefScreen } from './end';
 import { FormBScreen } from './entry';
-import { contactText, ResourceState, useForms } from './entry-routes';
+import { contactText, ResourceState } from './entry-routes';
 import { IdentityNotice } from './identity';
 
 function useAbout() {
@@ -85,34 +85,50 @@ export function DebriefRoute() {
 }
 
 export function FinalConsentRoute() {
+  const api = useStudyApi();
+  const client = useQueryClient();
   const { data: session } = useStudySession();
   const studyText = useStudyText();
-  const forms = useForms();
+  const form = useQuery({
+    queryKey: ['study', 'final-form', session?.sessionId],
+    enabled: Boolean(session?.sessionId),
+    retry: false,
+    queryFn: async () => {
+      try {
+        const result = await api.getFinalForm();
+        if (applySession(client, result.session) === 'stale') void client.invalidateQueries({ queryKey: studySessionKey });
+        return result.formB;
+      } catch (error) {
+        if (error instanceof StudyApiError && [401, 403, 409].includes(error.status)) void client.invalidateQueries({ queryKey: studySessionKey });
+        throw error;
+      }
+    },
+  });
   const finalConsent = useStudyAction('finalConsent');
   const [revision, setRevision] = useState(0);
   const action = useMutation({
     mutationFn: ({ accepted, checked }: { accepted: boolean; checked: readonly string[] }) => {
-      const form = forms.data!.formB;
+      const { version, statements } = form.data!;
       return finalConsent.run({
-        baseVersion: session!.stateVersion, consentVersion: form.version, decision: accepted ? 'ACCEPTED' : 'DECLINED',
-        acknowledgements: accepted ? Object.fromEntries(form.statements.map(({ id }) => [id, checked.includes(id)])) : {},
+        baseVersion: session!.stateVersion, consentVersion: version, decision: accepted ? 'ACCEPTED' : 'DECLINED',
+        acknowledgements: accepted ? Object.fromEntries(statements.map(({ id }) => [id, checked.includes(id)])) : {},
       });
     },
     onError: async (error) => {
       if (error instanceof StudyApiError && error.body.code === 'INVALID_CONSENT_VERSION') {
-        await forms.refetch();
+        await form.refetch();
         setRevision((value) => value + 1);
       }
     },
   });
   if (action.error instanceof StudyIdentityLost) return <StudyLayout><IdentityNotice /></StudyLayout>;
-  if (!forms.data) return <StudyLayout><ResourceState query={forms} /></StudyLayout>;
+  if (!form.data) return <StudyLayout><ResourceState query={form} /></StudyLayout>;
   return (
     <StudyLayout>
       {session && <TailDelivery sessionId={session.sessionId} />}
       {finalConsent.retrying && <StatusNote warning announce>{studyText('study.state.offline')}</StatusNote>}
       {action.isError && <StatusNote warning announce>{studyText(action.error instanceof StudyApiError && action.error.body.code === 'INVALID_CONSENT_VERSION' ? 'study.consent.changed' : 'study.state.error')}</StatusNote>}
-      <FormBScreen key={revision} {...forms.data.formB} busy={action.isPending} onDecision={(accepted, checked) => action.mutate({ accepted, checked })} />
+      <FormBScreen key={revision} {...form.data} busy={action.isPending} onDecision={(accepted, checked) => action.mutate({ accepted, checked })} />
     </StudyLayout>
   );
 }

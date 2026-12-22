@@ -1,6 +1,6 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { createMemoryHistory, RouterProvider } from '@tanstack/react-router';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { studyExamples as ex } from '@logina/contracts/examples';
 import { expect, it, vi } from 'vitest';
 import { createFakeStudyApi } from '@/features/study/api/fake';
@@ -46,6 +46,38 @@ it('F-09.4 withdraws code and completion requests for a blocked session', async 
   expect(await screen.findByText('Dữ liệu của phiên này đã được rút theo yêu cầu.')).toBeVisible();
   expect(completion).not.toHaveBeenCalled();
   expect(code).not.toHaveBeenCalled();
+});
+
+it.each(['ACCEPTED', 'DECLINED'] as const)('F-09.3 submits %s against the session-pinned Form B', async (decision) => {
+  const session = { ...ex.formBDeclined.session, stage: 'FINAL_CONSENT', formB: 'PENDING' } as const;
+  const formB = {
+    ...ex.forms.formB,
+    title: 'Phiếu đồng ý được ghim cho phiên',
+    version: 'synthetic-pinned-form-b',
+    statements: [{ id: 'pinned-ack', text: 'Xác nhận của phiên', required: true }],
+  };
+  const api = { ...createFakeStudyApi(), getFinalForm: vi.fn(async () => ({ session, formB })) };
+  vi.spyOn(api, 'getSession').mockResolvedValue({ session });
+  const activeForms = vi.spyOn(api, 'getForms');
+  const submit = vi.spyOn(api, 'finalConsent').mockResolvedValue({ session });
+  await mount('/study/final-consent', api);
+  expect(await screen.findByRole('heading', { name: formB.title })).toBeVisible();
+  const accept = screen.getByRole('button', { name: /Tôi đồng ý cho phép/ });
+  expect(accept).toBeDisabled();
+  if (decision === 'ACCEPTED') {
+    fireEvent.click(screen.getByRole('checkbox', { name: /Xác nhận của phiên/ }));
+    fireEvent.click(accept);
+  } else {
+    fireEvent.click(screen.getByRole('button', { name: 'Tôi không đồng ý' }));
+  }
+  await waitFor(() => expect(submit).toHaveBeenCalledWith({
+    baseVersion: session.stateVersion,
+    consentVersion: formB.version,
+    decision,
+    acknowledgements: decision === 'ACCEPTED' ? { 'pinned-ack': true } : {},
+  }, expect.any(String)));
+  expect(api.getFinalForm).toHaveBeenCalledOnce();
+  expect(activeForms).not.toHaveBeenCalled();
 });
 
 it.each(['/study/about', '/privacy'])('F-09.5 %s works without loading a session', async (path) => {
