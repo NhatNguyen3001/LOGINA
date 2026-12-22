@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router';
-import { Action } from '@radix-ui/react-alert-dialog';
+import { Action, Cancel } from '@radix-ui/react-alert-dialog';
 import { LogOut, PanelsTopLeft } from 'lucide-react';
 import { useStudyText } from '../i18n';
 import { Button } from '@/components/ui/button';
@@ -17,9 +17,9 @@ export function ExitDialogScreen({ instructions = false, initialOpen = false, on
         <AlertDialogTitle>{studyText('study.exit.title')}</AlertDialogTitle>
         <AlertDialogDescription>{studyText('study.exit.cannotContinue')} {!instructions && studyText('study.exit.debrief')} {studyText('study.exit.withdrawal')}</AlertDialogDescription>
         <Link to="/study/about">{studyText('study.common.about')}</Link>
-        <AlertDialogFooter>
+        <AlertDialogFooter className="study-exit-actions">
           <Action asChild><Button variant="secondary" onClick={onExit}>{studyText('study.common.exit')}</Button></Action>
-          <AlertDialogCancel>{studyText('study.exit.stay')}</AlertDialogCancel>
+          <Cancel asChild><Button>{studyText('study.exit.stay')}</Button></Cancel>
         </AlertDialogFooter>
       </AlertDialogContent>
     </AlertDialog>

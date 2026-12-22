@@ -237,6 +237,7 @@
   .study-confidence { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .study-confidence[data-many="true"] { grid-template-columns: minmax(0, 1fr); }
   .study-actions { flex-direction: column; }
+  .study-dialog .study-exit-actions { flex-direction: column-reverse; }
   .study-actions-equal > button { flex: auto; }
   .study-dock {
     position: sticky;

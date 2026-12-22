@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import type { ClientEvent } from '@logina/contracts/study';
 import { readStudyClock, type ClockTime } from './clock';
 import type { EventInput } from './outbox';
@@ -12,6 +12,7 @@ export function useStudyDisplay(
   assignmentId: string | undefined,
   emit: (input: EventInput, time?: ClockTime, display?: boolean) => Promise<unknown>,
 ) {
+  const [ready, setReady] = useState(false);
   useEffect(() => {
     if (!type || !root.current) return;
     let active = true;
@@ -36,6 +37,7 @@ export function useStudyDisplay(
             : { attemptId, phase: 'EVALUATION', eventType: type, payload };
           void emit(input, time, true);
         }
+        setReady(true);
       });
     });
     return () => {
@@ -43,4 +45,5 @@ export function useStudyDisplay(
       if (frame !== undefined) cancelAnimationFrame(frame);
     };
   }, [root, type, attemptId, assignmentId, emit]);
+  return ready;
 }

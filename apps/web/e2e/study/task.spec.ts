@@ -39,8 +39,9 @@ test('F-04.6 a second tab cannot edit an active study task', async ({ page, cont
   await second.goto('/study/task');
   await expect(second.getByRole('heading', { name: /đang mở ở một thẻ khác/ })).toBeVisible();
   await expect(second.getByRole('radio')).toHaveCount(0);
-  await page.close();
   await second.getByRole('button', { name: 'Dùng thẻ này' }).click();
+  await expect(second.getByRole('radio')).toHaveCount(0);
+  await page.close();
   await expect(second.getByRole('button', { name: 'Chốt câu trả lời' })).toBeVisible();
 });
 

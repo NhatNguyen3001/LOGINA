@@ -1,4 +1,4 @@
-import { closestCenter, DndContext, MouseSensor, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
+import { DndContext, MouseSensor, pointerWithin, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
 import { GripVertical, X } from 'lucide-react';
 import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { Choice } from '@logina/contracts/study';
@@ -39,7 +39,7 @@ export function Q4Editor({ slots, cards, placements, onEdit, disabled = false }:
     document.getElementById(uid + '-slot-' + next)?.focus();
   }
   return (
-    <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={({ active, over }) => {
+    <DndContext sensors={sensors} collisionDetection={pointerWithin} onDragEnd={({ active, over }) => {
       if (over) move(String(active.id), over.id === uid + '-bank' ? null : String(over.id));
     }}>
       <div className="study-q4" data-empty={!bank.length}>

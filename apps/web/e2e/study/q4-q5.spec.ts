@@ -23,6 +23,23 @@ async function openTask(page: Page, skips: number) {
   await page.goto('/study/task');
 }
 
+test('F-05.3 F-07.2 releasing a Q4 card outside all drop targets does not place it', async ({ page }) => {
+  await openTask(page, 1);
+  const card = page.locator('.study-bank .study-drag-card').first();
+  await card.scrollIntoViewIfNeeded();
+  const from = (await card.boundingBox())!;
+  const x = from.x + from.width / 2;
+  const y = from.y + from.height / 2;
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x - 12, y);
+  await expect.poll(() => card.evaluate((element) => element.style.transform)).not.toBe('');
+  await page.mouse.move(5, y);
+  await page.mouse.up();
+  await expect(page.locator('.study-slot .study-drag-card')).toHaveCount(0);
+  await expect(card).toBeVisible();
+});
+
 test('F-05.5 Q5 requires a nonblank value in every field', async ({ page }) => {
   await openTask(page, 2);
   const fields = page.getByRole('textbox');

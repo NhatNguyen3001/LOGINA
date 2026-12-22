@@ -28,7 +28,13 @@ for (const id of previews) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     if (id === 'S12') {
       const dialog = page.getByRole('alertdialog');
-      await expect(dialog.getByRole('button', { name: 'Ở lại' })).toBeFocused();
+      const stay = dialog.getByRole('button', { name: 'Ở lại' });
+      const exit = dialog.getByRole('button', { name: 'Thoát', exact: true });
+      await expect(stay).toBeFocused();
+      const stayBox = (await stay.boundingBox())!;
+      const exitBox = (await exit.boundingBox())!;
+      expect(stayBox.y).toBeLessThan(exitBox.y);
+      expect(stayBox.width).toBe(exitBox.width);
       await page.keyboard.press('Escape');
       await expect(dialog).toBeHidden();
       await expect(page.getByRole('button', { name: 'Thoát', exact: true })).toBeFocused();

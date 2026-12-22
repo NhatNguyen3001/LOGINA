@@ -39,7 +39,7 @@ export function TaskRoute() {
   const { data: session } = useStudySession();
   const editing = useEditLock(session?.sessionId);
   const query = useQuery({
-    queryKey: ['study', 'task', session?.sessionId, session?.currentAttemptId, session?.currentPhase],
+    queryKey: ['study', 'task', session?.sessionId, session?.currentAttemptId, session?.currentPhase, session?.stateVersion],
     enabled: editing.state === 'editing' && Boolean(session?.currentAttemptId),
     retry: false,
     queryFn: async () => {
@@ -79,7 +79,7 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
   const events = useStudyEvents(session.sessionId);
   const phase = question.phase === 'RECONSIDERATION' ? 'RECONSIDERATION' : 'INITIAL';
   const feedback = question.phase === 'RECONSIDERATION' ? question.challenge?.text : undefined;
-  useStudyDisplay(view, question.phase === 'INITIAL_ANSWERING' ? 'TASK_DISPLAYED' : feedback ? 'CHALLENGE_DISPLAYED' : null,
+  const displayReady = useStudyDisplay(view, question.phase === 'INITIAL_ANSWERING' ? 'TASK_DISPLAYED' : feedback ? 'CHALLENGE_DISPLAYED' : null,
     question.attemptId, question.challenge?.assignmentId, events.emit);
   const bursts = useMemo(() => new EditBursts((blankId, previousValue, value, time) => {
     if (value) void events.emit({ attemptId: question.attemptId, phase, eventType: 'BLANK_UPDATED', payload: { blankId, previousValue, value } }, time);
@@ -121,7 +121,7 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
     if (!committing.current) drafts.update({ ...drafts.current.current, ...patch });
   }
   function transition(kind: 'answer' | 'skip' | 'pause' | 'exit') {
-    if (committing.current || composing.current.size || deliveryBusy) return;
+    if (committing.current || composing.current.size || deliveryBusy || (kind === 'answer' && !displayReady)) return;
     committing.current = true;
     bursts.flushAll();
     mutation.mutate({ time: readStudyClock(), kind });
@@ -131,7 +131,7 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
   const props: TaskProps = {
     prompt: question.questionText, additionalEvidence: question.evidence.map(displayEvidence),
     initialConfidence: initial.current.confidence ?? undefined, levels: question.confidenceLevels,
-    save: drafts.status, disabled: mutation.isPending, feedback,
+    save: drafts.status, disabled: mutation.isPending || !displayReady, feedback,
     skipControl: <SkipDialog onSkip={() => transition('skip')} disabled={mutation.isPending} />,
     onConfidence: (confidence) => {
       const previousValue = drafts.current.current.confidence;
@@ -164,7 +164,7 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
       )}
       {editable && interaction.type === 'Q4' && answer.type === 'Q4' && (
         <TaskFrame {...props} kind="Q4" answerComplete={interaction.slots.every(({ id }) => Boolean(answer.placements[id]))}>
-          <Q4Editor slots={interaction.slots} cards={interaction.cards} placements={answer.placements} disabled={mutation.isPending}
+          <Q4Editor slots={interaction.slots} cards={interaction.cards} placements={answer.placements} disabled={props.disabled}
             onEdit={(edit) => {
               if (committing.current) return;
               void events.emit({ ...edit, attemptId: question.attemptId, phase });

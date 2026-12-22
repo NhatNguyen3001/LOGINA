@@ -44,6 +44,34 @@ test('F-08.5 an expired synthetic task follows the server to debrief', async ({ 
   await expect(page).toHaveURL(/\/study\/debrief$/);
 });
 
+test('F-08.2 Vietnamese composition stays editable and prevents a transition until the text is committed', async ({ page }) => {
+  await startStudy(page);
+  await lockQ1(page);
+  await page.getByRole('radio', { name: /2 Không chắc lắm/ }).locator('..').click();
+  await page.getByRole('button', { name: 'Gửi câu trả lời cuối cùng' }).click();
+  await expect(page).toHaveURL(/\/study\/evaluation$/);
+  const input = page.getByRole('textbox');
+  await page.getByRole('radio').first().locator('..').click();
+  await input.focus();
+  await input.dispatchEvent('compositionstart');
+  await input.fill('gi');
+  await expect(input).toBeEditable();
+  const pause = page.getByRole('button', { name: 'Tạm dừng' });
+  const skip = page.getByRole('button', { name: 'Bỏ qua', exact: true });
+  const send = page.getByRole('button', { name: 'Gửi', exact: true });
+  await expect(pause).toBeDisabled();
+  await expect(skip).toBeDisabled();
+  await expect(send).toBeDisabled();
+  await input.fill('giải thích');
+  await input.dispatchEvent('compositionend');
+  await expect(pause).toBeEnabled();
+  await pause.click();
+  await expect(page).toHaveURL(/\/study\/paused$/);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('logina.study.fake.happy')!).evaluation?.value.explanation)).toBe('giải thích');
+  await page.getByRole('button', { name: /tiếp tục làm bài/i }).click();
+  await expect(input).toHaveValue('giải thích');
+});
+
 test('F-08.6 offline commit keeps the form and continues after reconnect', async ({ page, context }) => {
   await startStudy(page);
   await selectedQ1(page);

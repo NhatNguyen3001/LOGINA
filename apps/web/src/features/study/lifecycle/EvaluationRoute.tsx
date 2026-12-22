@@ -1,6 +1,6 @@
 import { IdentityNotice } from '../screens/identity';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { EvaluationView, SessionView } from '@logina/contracts/study';
 import { useStudyAction } from '../api/actions';
 import { useStudyApi } from '../api/provider';
@@ -27,7 +27,7 @@ export function EvaluationRoute() {
   const { data: session } = useStudySession();
   const editing = useEditLock(session?.sessionId);
   const query = useQuery({
-    queryKey: ['study', 'evaluation', session?.sessionId, session?.currentEvaluationAttemptId],
+    queryKey: ['study', 'evaluation', session?.sessionId, session?.currentEvaluationAttemptId, session?.stateVersion],
     enabled: Boolean(session?.currentEvaluationAttemptId) && editing.state === 'editing',
     retry: false,
     queryFn: async () => {
@@ -57,13 +57,14 @@ function EvaluationViewRoute({ evaluation, session }: { evaluation: EvaluationVi
   const online = useOnline();
   const root = useRef<HTMLDivElement>(null);
   const inFlight = useRef(false);
+  const [composing, setComposing] = useState(false);
   const initial = useRef(evaluation.draft);
   const save = useStudyAction('saveEvaluationDraft');
   const submit = useStudyAction('submitEvaluation');
   const pause = useStudyAction('pause');
   const exit = useStudyAction('exit');
   const { attemptId } = evaluation;
-  useStudyDisplay(root, 'EVALUATION_DISPLAYED', attemptId, evaluation.assignmentId, events.emit);
+  const displayReady = useStudyDisplay(root, 'EVALUATION_DISPLAYED', attemptId, evaluation.assignmentId, events.emit);
 
   const drafts = useDraft(initial.current, evaluation.draftSeq, (draft, draftSeq) => save.run({ attemptId, ...draft, draftSeq }));
   const bursts = useMemo(() => new EditBursts((_key, previous, next, time) => {
@@ -91,14 +92,14 @@ function EvaluationViewRoute({ evaluation, session }: { evaluation: EvaluationVi
     onSettled: () => { inFlight.current = false; },
   });
   function transition(kind: Transition) {
-    if (inFlight.current || (kind === 'SUBMITTED' && drafts.current.current.intent === null)) return;
+    if (inFlight.current || composing || (kind === 'SUBMITTED' && drafts.current.current.intent === null)) return;
     inFlight.current = true;
     bursts.flushAll();
     action.mutate({ transition: kind, time: readStudyClock() });
   }
   if (action.error instanceof StudyIdentityLost) return <StudyLayout><IdentityNotice /></StudyLayout>;
   return (
-    <StudyWorkLayout session={session} index={evaluation.questionIndex} total={session.totalQuestions} disabled={action.isPending}
+    <StudyWorkLayout session={session} index={evaluation.questionIndex} total={session.totalQuestions} disabled={action.isPending || composing}
       onExit={() => transition('exit')} onPause={() => transition('pause')}>
       <div ref={root} className="study-preview">
         {(!online || save.retrying || submit.retrying || pause.retrying || exit.retrying) && <StatusNote warning announce>{studyText('study.state.offline')}</StatusNote>}
@@ -106,8 +107,8 @@ function EvaluationViewRoute({ evaluation, session }: { evaluation: EvaluationVi
         <EvaluationScreen number={evaluation.questionIndex} question={evaluation.questionText} feedback={evaluation.challengeText}
           prompt={evaluation.prompt} options={evaluation.options} initialChoice={initial.current.intent ?? undefined}
           initialExplanation={initial.current.explanation ?? ''} explanationLimit={evaluation.explanationAllowed ? evaluation.explanationMaxLength : undefined}
-          save={drafts.status} disabled={action.isPending} onSend={() => transition('SUBMITTED')}
-          skipControl={<SkipDialog evaluation disabled={action.isPending} onSkip={() => transition('SKIPPED')} />}
+          save={drafts.status} disabled={action.isPending || !displayReady} onSend={() => transition('SUBMITTED')}
+          skipControl={<SkipDialog evaluation disabled={action.isPending || composing} onSkip={() => transition('SKIPPED')} />}
           onIntent={(id) => {
             const intent = evaluation.options.find((option) => option.id === id)?.id;
             const previousIntent = drafts.current.current.intent;
@@ -121,6 +122,7 @@ function EvaluationViewRoute({ evaluation, session }: { evaluation: EvaluationVi
             drafts.update({ ...drafts.current.current, explanation: explanation || null });
           }}
           onExplanationBlur={() => bursts.flush('explanation')}
+          onExplanationComposition={setComposing}
         />
       </div>
     </StudyWorkLayout>

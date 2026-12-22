@@ -229,7 +229,7 @@ export function ReconsiderationScreen(props: ReconsiderationProps & { feedback: 
   return <Q5Screen {...props} />;
 }
 
-export function EvaluationScreen({ number, question, feedback, prompt, options, explanationLimit, initialChoice, initialExplanation = '', save, onSend, onSkip, onIntent, onExplanation, onExplanationBlur, disabled, skipControl }: {
+export function EvaluationScreen({ number, question, feedback, prompt, options, explanationLimit, initialChoice, initialExplanation = '', save, onSend, onSkip, onIntent, onExplanation, onExplanationBlur, onExplanationComposition, disabled, skipControl }: {
   number: number;
   question: string;
   feedback: string;
@@ -244,6 +244,7 @@ export function EvaluationScreen({ number, question, feedback, prompt, options, 
   onIntent?: (id: string) => void;
   onExplanation?: (value: string) => void;
   onExplanationBlur?: () => void;
+  onExplanationComposition?: (composing: boolean) => void;
   disabled?: boolean;
   skipControl?: ReactNode;
 }) {
@@ -271,8 +272,14 @@ export function EvaluationScreen({ number, question, feedback, prompt, options, 
         {explanationLimit !== undefined && (
           <label className="study-stack">
             <strong>{studyText('study.evaluation.explanation')}</strong>
-            <textarea maxLength={explanationLimit} value={explanation} onCompositionStart={() => setComposing(true)}
-              onCompositionEnd={(event) => { setComposing(false); updateExplanation(event.currentTarget.value); }}
+            <textarea maxLength={explanationLimit} value={explanation} onCompositionStart={() => {
+              setComposing(true);
+              onExplanationComposition?.(true);
+            }} onCompositionEnd={(event) => {
+              setComposing(false);
+              updateExplanation(event.currentTarget.value);
+              onExplanationComposition?.(false);
+            }}
               onChange={({ target }) => composing ? setExplanation(target.value) : updateExplanation(target.value)}
               onBlur={onExplanationBlur} />
             <span className="study-muted">{studyText('study.evaluation.count', { length: explanation.length, max: explanationLimit })}</span>
