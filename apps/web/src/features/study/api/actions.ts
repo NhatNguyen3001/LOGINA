@@ -2,7 +2,7 @@ import { useContext, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import type { SessionView, StudyRouteName } from '@logina/contracts/study';
 import { studyConfig } from '../config';
-import { StudyAuthRenewal, useStudyApi } from './provider';
+import { StudyAuthRenewal, useStudyApi, useStudyConflict } from './provider';
 import { applySession, studySessionKey } from './session';
 import { StudyApiError, StudyIdentityLost, type RequestFor, type ResponseFor } from './study-api';
 
@@ -61,7 +61,9 @@ export function useStudyAction<N extends StudyRouteName>(route: N) {
   const api = useStudyApi();
   const query = useQueryClient();
   const renewToken = useContext(StudyAuthRenewal);
+  const conflict = useStudyConflict();
   const ongoing = useRef<{ controller: AbortController; promise: Promise<ResponseFor<N>> } | null>(null);
+  const retryAt = useRef(0);
   const [retrying, setRetrying] = useState(false);
   const [busy, setBusy] = useState(false);
   useEffect(() => () => ongoing.current?.controller.abort(), []);
@@ -70,7 +72,18 @@ export function useStudyAction<N extends StudyRouteName>(route: N) {
     if (ongoing.current) return ongoing.current.promise;
     const controller = new AbortController();
     setBusy(true);
-    const promise = runAction((key) => api[route](request, key), {
+    const promise = runAction(async (key) => {
+      const wait = retryAt.current - performance.now();
+      if (wait > 0) await delay(wait, controller.signal);
+      try {
+        return await api[route](request, key);
+      } catch (error) {
+        if (error instanceof StudyApiError && error.retryAfterMs) {
+          retryAt.current = performance.now() + error.retryAfterMs;
+        }
+        throw error;
+      }
+    }, {
       backoffMs: studyConfig.retryBackoffMs,
       signal: controller.signal,
       renewToken,
@@ -87,6 +100,7 @@ export function useStudyAction<N extends StudyRouteName>(route: N) {
     }).catch(async (error: unknown) => {
       if (error instanceof StudyApiError && ['VERSION_CONFLICT', 'INVALID_PHASE', 'SESSION_PAUSED', 'ALREADY_EXISTS', 'SESSION_ENDED', 'SESSION_BLOCKED', 'RESOURCE_NOT_FOUND'].includes(error.body.code)) {
         await query.invalidateQueries({ queryKey: studySessionKey });
+        if (error.body.code === 'VERSION_CONFLICT' && query.getQueryState(studySessionKey)?.status === 'success') conflict.announce();
       }
       throw error;
     }).finally(() => {

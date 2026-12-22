@@ -44,6 +44,9 @@ export function applySession(query: QueryClient, next: SessionView) {
   if (current?.sessionId === next.sessionId && next.stateVersion < current.stateVersion) {
     return 'stale' as const;
   }
+  if (!current && query.isFetching({ queryKey: studySessionKey, exact: true })) {
+    void query.cancelQueries({ queryKey: studySessionKey, exact: true }, { revert: false });
+  }
   query.setQueryData(studySessionKey, next);
   return 'applied' as const;
 }

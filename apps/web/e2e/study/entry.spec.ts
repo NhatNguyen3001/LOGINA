@@ -57,3 +57,14 @@ test('F-03.8 direct consent navigation without answers returns to landing', asyn
   await expect(page).toHaveURL(/\/study$/);
   await expect(page.getByRole('radio')).toHaveCount(4);
 });
+test('F-02.4 F-03.1 an in-place Start conflict announces recovery and the participant can retry', async ({ page }) => {
+  await reachConsent(page, 'conflict');
+  await acceptForm(page);
+  await page.getByRole('checkbox', { name: /lưu mã/ }).check();
+  const start = page.getByRole('button', { name: 'Bắt đầu' });
+  await start.click();
+  await expect(page.getByRole('status').filter({ hasText: 'Trang đã được cập nhật theo trạng thái mới nhất.' })).toBeVisible();
+  await expect(start).toBeEnabled();
+  await start.click();
+  await expect(page).toHaveURL(/\/study\/task$/);
+});

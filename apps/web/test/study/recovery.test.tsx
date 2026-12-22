@@ -7,7 +7,7 @@ import { useStudyAction } from '@/features/study/api/actions';
 import { createFakeStudyApi } from '@/features/study/api/fake';
 import { redirectForStudy } from '@/features/study/api/guard';
 import { StudyApiProvider } from '@/features/study/api/provider';
-import { useStudySession } from '@/features/study/api/session';
+import { applySession, useStudySession } from '@/features/study/api/session';
 import { StudyApiError } from '@/features/study/api/study-api';
 
 it('F-02.4 refetches session on VERSION_CONFLICT and chooses the authoritative route', async () => {
@@ -43,4 +43,43 @@ it('F-04.5 shares one in-flight action across duplicate invocations', async () =
     confirm({ session: ex.taskQ1Initial.session });
     await first;
   });
+});
+
+it('F-02.5 a pre-consent GET returning late cannot erase the created session', async () => {
+  const api = createFakeStudyApi();
+  let completeRead!: () => void;
+  const read = vi.spyOn(api, 'getSession').mockImplementation(() => new Promise((_resolve, reject) => {
+    completeRead = () => reject(new StudyApiError(404, { code: 'SESSION_NOT_FOUND', message: '', retryable: false }));
+  }));
+  const client = new QueryClient();
+  const { result } = renderHook(() => useStudySession(), {
+    wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}><StudyApiProvider api={api}>{children}</StudyApiProvider></QueryClientProvider>,
+  });
+  await waitFor(() => expect(read).toHaveBeenCalledOnce());
+  await act(async () => {
+    applySession(client, ex.sessionCreated.session);
+    completeRead();
+  });
+  await waitFor(() => expect(result.current.isFetching).toBe(false));
+  expect(result.current.data).toEqual(ex.sessionCreated.session);
+});
+
+it('F-02.3 F-06.2 manual challenge retry preserves the key and waits for Retry-After', async () => {
+  const api = createFakeStudyApi();
+  const challenge = vi.spyOn(api, 'challenge')
+    .mockRejectedValueOnce(new StudyApiError(429, { code: 'RATE_LIMITED', message: '', retryable: true }, 1000))
+    .mockResolvedValue(ex.challenge);
+  const client = new QueryClient();
+  const { result } = renderHook(() => useStudyAction('challenge'), {
+    wrapper: ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}><StudyApiProvider api={api}>{children}</StudyApiProvider></QueryClientProvider>,
+  });
+  const request = { attemptId: ex.taskQ1Initial.question.attemptId };
+  const options = { key: 'one-challenge-delivery', maxRetries: 0 };
+  await act(async () => {
+    await expect(result.current.run(request, options)).rejects.toMatchObject({ status: 429 });
+    const retry = result.current.run(request, options);
+    expect(challenge).toHaveBeenCalledOnce();
+    await retry;
+  });
+  expect(challenge.mock.calls).toEqual([[request, options.key], [request, options.key]]);
 });

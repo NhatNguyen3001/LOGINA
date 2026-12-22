@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router';
 import type { ReactNode } from 'react';
 import { useStudyText } from '../i18n';
+import { useStudyConflict } from '../api/provider';
+import { StatusNote } from './components';
 
 export function StudyLayout({ children, progress, pause, exit, footer = true }: {
   children: ReactNode;
@@ -10,6 +12,7 @@ export function StudyLayout({ children, progress, pause, exit, footer = true }: 
   footer?: boolean;
 }) {
   const studyText = useStudyText();
+  const conflict = useStudyConflict();
   return (
     <div className="study-root">
       <header className="study-top" data-task={Boolean(progress)}>
@@ -18,7 +21,10 @@ export function StudyLayout({ children, progress, pause, exit, footer = true }: 
         {pause}
         {exit}
       </header>
-      <main className="study-main">{children}</main>
+      <main className="study-main">
+        {conflict.visible && <StatusNote announce>{studyText('study.state.conflict')}</StatusNote>}
+        {children}
+      </main>
       {footer && (
         <footer className="study-footer">
           <Link to="/study/about">{studyText('study.common.about')}</Link>
