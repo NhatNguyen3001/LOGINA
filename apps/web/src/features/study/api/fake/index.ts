@@ -1,5 +1,5 @@
 import { studyExamples as examples } from '@logina/contracts/examples';
-import { STUDY_ERRORS, type ActivePhase, type Answer, type ClientEvent, type Draft, type EvaluationView, type ParticipantQuestion, type SessionView, type StudyErrorCode } from '@logina/contracts/study';
+import { STUDY_ERRORS, STUDY_ROUTES, type ActivePhase, type Answer, type ClientEvent, type Draft, type EvaluationView, type ParticipantQuestion, type SessionView, type StudyErrorCode } from '@logina/contracts/study';
 import { StudyApiError, type RequestFor, type StudyApi } from '../study-api';
 
 const questions = [examples.taskQ1Initial.question, examples.taskQ4Initial.question, examples.taskQ5Initial.question];
@@ -329,6 +329,8 @@ export function createFakeStudyApi(scenarioName = 'happy', storage?: Storage): S
       if (storage && typeof navigator !== 'undefined' && !navigator.onLine) throw new TypeError('Offline');
       if (scenario === 'slow') await new Promise((resolve) => setTimeout(resolve, 1500));
       load();
+      const schema = STUDY_ROUTES[name].request;
+      if (schema && !schema.safeParse(request).success) return error('VALIDATION_FAILED');
       return structuredClone(await api[name](request, key));
     };
   }
