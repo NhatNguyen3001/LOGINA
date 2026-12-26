@@ -75,3 +75,21 @@ test('F-05.6 dragging a card by touch at 390 px places it in an empty slot', asy
   await expect(target).toContainText(label);
   await context.close();
 });
+
+test('F-05.3 a filled Q4 slot keeps its size while another card is picked, and accepts that card', async ({ page }) => {
+  await openTask(page, 1);
+  const slot = page.locator('.study-slot').first();
+  const bank = page.locator('.study-bank .study-drag-card');
+  await bank.first().click();
+  await slot.locator('.study-slot-target').click();
+  await expect(slot.locator('.study-drag-card')).toHaveCount(1);
+  const before = (await slot.boundingBox())!;
+  const text = (await slot.innerText()).trim();
+  const next = (await bank.first().innerText()).trim();
+  await bank.first().click();
+  await expect(slot.locator('.study-slot-target')).toBeEnabled();
+  expect((await slot.boundingBox())!.height).toBeCloseTo(before.height, 0);
+  expect((await slot.innerText()).trim()).toBe(text);
+  await slot.locator('.study-slot-target').click();
+  await expect(slot.locator('.study-drag-card')).toHaveText(next);
+});

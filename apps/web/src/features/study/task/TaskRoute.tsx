@@ -42,6 +42,7 @@ export function TaskRoute() {
     queryKey: ['study', 'task', session?.sessionId, session?.currentAttemptId, session?.currentPhase, session?.stateVersion],
     enabled: editing.state === 'editing' && Boolean(session?.currentAttemptId),
     retry: false,
+    gcTime: 0, // A kept copy holds an old draft, and the next save would overwrite the newer one.
     queryFn: async () => {
       try {
         const result = await api.getTask();

@@ -57,7 +57,7 @@ export function Q4Editor({ slots, cards, placements, onEdit, disabled = false }:
                   {(!card || picked) && (
                     <button type="button" id={uid + '-slot-' + index} aria-label={text} className="study-slot-target" disabled={disabled || !picked}
                       onKeyDown={(event) => navigate(event, index)} onClick={() => { if (picked) move(picked, id); }}>
-                      {card ? labels.get(card) : studyText(picked ? 'study.task.pickSlot' : 'study.task.emptySlot')}
+                      {!card && studyText(picked ? 'study.task.pickSlot' : 'study.task.emptySlot')}
                     </button>
                   )}
                 </Target>
