@@ -83,3 +83,21 @@ test('F-08.6 offline commit keeps the form and continues after reconnect', async
   await context.setOffline(false);
   await expect(page.getByText('Phản hồi từ AI', { exact: true })).toBeVisible();
 });
+
+test('F-08.1 returning to an evaluation without a reload shows the last saved draft', async ({ page }) => {
+  await startStudy(page);
+  await lockQ1(page);
+  await page.getByRole('radio', { name: /2 Không chắc lắm/ }).locator('..').click();
+  await page.getByRole('button', { name: 'Gửi câu trả lời cuối cùng' }).click();
+  await expect(page).toHaveURL(/\/study\/evaluation$/);
+  await page.getByRole('radio').first().locator('..').click();
+  await page.getByRole('textbox').fill('giải thích');
+  await expect(page.getByText('Đã lưu', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Thoát' }).click();
+  await page.getByRole('alertdialog').getByRole('link', { name: 'Về nghiên cứu này' }).click();
+  await expect(page).toHaveURL(/\/study\/about$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/study\/evaluation$/);
+  await expect(page.getByRole('radio').first()).toBeChecked();
+  await expect(page.getByRole('textbox')).toHaveValue('giải thích');
+});

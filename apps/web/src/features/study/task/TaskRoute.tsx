@@ -42,6 +42,7 @@ export function TaskRoute() {
     queryKey: ['study', 'task', session?.sessionId, session?.currentAttemptId, session?.currentPhase, session?.stateVersion],
     enabled: editing.state === 'editing' && Boolean(session?.currentAttemptId),
     retry: false,
+    gcTime: 0, // A kept copy holds an old draft, and the next save would overwrite the newer one.
     queryFn: async () => {
       try {
         const result = await api.getTask();
@@ -95,11 +96,12 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
       const prepared = await events.outbox.prepare(question.attemptId, time);
       try {
         await drafts.flush();
-        const req = { ...prepared, attemptId: question.attemptId, baseVersion: session.stateVersion };
+        const sessionReq = { ...prepared, baseVersion: session.stateVersion };
+        const req = { ...sessionReq, attemptId: question.attemptId };
         let response;
         if (kind === 'skip') response = await skip.run(req);
-        else if (kind === 'pause') response = await pause.run(req);
-        else if (kind === 'exit') response = await exit.run(req);
+        else if (kind === 'pause') response = await pause.run(sessionReq);
+        else if (kind === 'exit') response = await exit.run(sessionReq);
         else {
           const draft = drafts.current.current;
           const answer = Answer.parse(draft.answer);

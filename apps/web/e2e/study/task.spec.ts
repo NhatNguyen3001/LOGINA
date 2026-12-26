@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { selectedQ1, startStudy } from './flows';
 
 async function start(page: Page) {
   await page.goto('/study');
@@ -59,4 +60,17 @@ test('F-04.8 keyboard input selects the answer and confidence before committing'
   await commit.focus();
   await page.keyboard.press('Enter');
   await expect(commit).toBeHidden();
+});
+
+test('F-05.4 returning to a question without a reload shows the last saved draft', async ({ page }) => {
+  await startStudy(page);
+  await selectedQ1(page);
+  await expect(page.getByText('Đã lưu', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Thoát' }).click();
+  await page.getByRole('alertdialog').getByRole('link', { name: 'Về nghiên cứu này' }).click();
+  await expect(page).toHaveURL(/\/study\/about$/);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/study\/task$/);
+  await expect(page.getByRole('group', { name: 'Đáp án', exact: true }).getByRole('radio').first()).toBeChecked();
+  await expect(page.getByRole('radio', { name: /2 Không chắc lắm/ })).toBeChecked();
 });

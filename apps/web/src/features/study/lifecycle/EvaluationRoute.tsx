@@ -30,6 +30,7 @@ export function EvaluationRoute() {
     queryKey: ['study', 'evaluation', session?.sessionId, session?.currentEvaluationAttemptId, session?.stateVersion],
     enabled: Boolean(session?.currentEvaluationAttemptId) && editing.state === 'editing',
     retry: false,
+    gcTime: 0, // A kept copy holds an old draft, and the next save would overwrite the newer one.
     queryFn: async () => {
       try {
         const result = await api.getEvaluation();
