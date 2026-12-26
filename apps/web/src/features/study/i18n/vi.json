@@ -1,0 +1,166 @@
+{
+  "study": {
+    "common": {
+      "brand": "LOGINA",
+      "title": "Nghiên cứu LOGINA",
+      "privacy": "Quyền riêng tư",
+      "about": "Về nghiên cứu này",
+      "yes": "Có",
+      "no": "Không",
+      "continue": "Tiếp tục",
+      "question": "Câu {{current}}",
+      "progress": "Câu {{current}} / {{total}}",
+      "pause": "Tạm dừng",
+      "exit": "Thoát",
+      "retry": "Thử lại",
+      "copy": "Sao chép",
+      "contact": "Liên hệ: {{contact}}",
+      "required": "(bắt buộc)",
+      "requiredIfAccept": "(bắt buộc nếu đồng ý)"
+    },
+    "landing": {
+      "eligibility": "Trước khi bắt đầu",
+      "adult": "Bạn từ 18 tuổi trở lên?",
+      "student": "Bạn đang là sinh viên đại học?",
+      "notStored": "Chưa có thông tin nào được lưu cho đến khi bạn đồng ý tham gia.",
+      "duration": "Khoảng {{min}} đến {{max}} phút, tối đa {{limit}} giờ. Bạn có thể tạm dừng hoặc dừng bất cứ lúc nào.",
+      "thanks": "Cảm ơn bạn đã quan tâm",
+      "notEligible": "Nghiên cứu này dành cho sinh viên đại học từ 18 tuổi trở lên.",
+      "noData": "Không có thông tin nào của bạn được lưu lại."
+    },
+    "consent": {
+      "changed": "Phiếu đồng ý đã thay đổi. Vui lòng đọc và xác nhận lại.",
+      "accept": "Tôi đồng ý tham gia",
+      "decline": "Không tham gia",
+      "acceptB": "Tôi đồng ý cho phép sử dụng dữ liệu",
+      "declineB": "Tôi không đồng ý",
+      "reminder": "Dù chọn thế nào, bạn vẫn có thể rút dữ liệu bằng mã của mình trước hạn."
+    },
+    "code": {
+      "title": "Mã của bạn",
+      "copied": "Đã sao chép mã",
+      "copyFailed": "Chưa sao chép được mã. Bạn có thể ghi lại mã này.",
+      "hint": "Hãy chụp màn hình hoặc ghi lại mã này. Bạn cần mã để rút dữ liệu sau này. Mã không dùng để đăng nhập."
+    },
+    "instructions": {
+      "title": "Trước khi làm bài",
+      "how": "Cách làm bài",
+      "steps": [
+        "Trả lời từng câu hỏi.",
+        "Chọn mức độ chắc chắn của bạn rồi chốt câu trả lời.",
+        "Bạn có thể nhận được một phản hồi.",
+        "Bạn có thể giữ nguyên hoặc thay đổi câu trả lời.",
+        "Bạn sẽ được hỏi phản hồi vừa rồi nhằm mục đích gì."
+      ],
+      "time": "Bạn có thể tạm dừng. Thời gian làm bài vẫn được tính.",
+      "savedCode": "Tôi đã lưu mã của mình",
+      "start": "Bắt đầu"
+    },
+    "task": {
+      "skipConfirm": "Bạn có muốn bỏ qua câu hỏi này và tiếp tục không?",
+      "cardPlaced": "Đã đặt thẻ {{card}} vào {{slot}}.",
+      "cardRemoved": "Đã bỏ thẻ {{card}} khỏi ô.",
+      "Q1": "Chọn một đáp án",
+      "Q4": "Xếp 4 thẻ vào 4 ô",
+      "Q5": "Điền vào chỗ trống",
+      "answer": "Đáp án",
+      "bank": "Thẻ (kéo thả, hoặc chạm vào thẻ rồi chạm vào ô)",
+      "emptyBank": "Đã dùng hết thẻ",
+      "emptySlot": "Ô trống",
+      "pickSlot": "Chọn ô này để đặt thẻ",
+      "remove": "Bỏ thẻ {{card}} khỏi ô {{slot}}",
+      "lock": "Chốt câu trả lời",
+      "final": "Gửi câu trả lời cuối cùng",
+      "hint": "Chọn đáp án và mức độ chắc chắn để chốt",
+      "slotHint": "Xếp đủ 4 ô và chọn mức độ chắc chắn để chốt",
+      "skip": "Bỏ qua câu này",
+      "locked": "Câu trả lời bạn đã chốt",
+      "feedback": "Phản hồi từ AI",
+      "pending": "Đang tải phản hồi...",
+      "feedbackFailed": "Chưa tải được phản hồi.",
+      "answerKept": "Câu trả lời bạn đã chốt vẫn được giữ lại.",
+      "reconsider": "Bạn có thể giữ nguyên hoặc thay đổi câu trả lời.",
+      "finalConfidence": "Hãy chọn lại mức độ chắc chắn cho câu trả lời cuối cùng.",
+      "imageFailed": "Không tải được hình"
+    },
+    "confidence": {
+      "prompt": "Bạn chắc chắn đến mức nào?",
+      "level": {
+        "1": "Hoàn toàn không chắc",
+        "2": "Không chắc lắm",
+        "3": "Khá chắc",
+        "4": "Rất chắc chắn"
+      }
+    },
+    "evaluation": {
+      "skipConfirm": "Bỏ qua khác với chọn Tôi không chắc. Bạn có muốn bỏ qua phần này không?",
+      "more": "Xem thêm",
+      "explanation": "Giải thích thêm (không bắt buộc)",
+      "count": "{{length}} / {{max}}",
+      "send": "Gửi",
+      "skip": "Bỏ qua"
+    },
+    "paused": {
+      "title": "Bạn đã tạm dừng",
+      "remaining": "Còn lại {{time}}.",
+      "hint": "Thời gian làm bài vẫn được tính trong khi tạm dừng. Bạn có thể đóng trang và quay lại trên trình duyệt này.",
+      "resume": "Tiếp tục làm bài"
+    },
+    "time": {
+      "minutes": "Còn {{count}} phút",
+      "minutesOnly": "{{count}} phút",
+      "hoursAndMinutes": "{{hours}} giờ {{minutes}} phút",
+      "warning": "Thời gian còn lại không quá {{count}} phút."
+    },
+    "exit": {
+      "title": "Thoát khỏi phần làm bài?",
+      "cannotContinue": "Bạn sẽ không làm tiếp được các câu còn lại.",
+      "debrief": "Sau đó bạn sẽ đọc phần giải thích về nghiên cứu.",
+      "withdrawal": "Thoát không có nghĩa là rút dữ liệu. Nếu muốn rút dữ liệu, bạn dùng mã của mình.",
+      "stay": "Ở lại"
+    },
+    "debrief": {
+      "expired": "Đã hết thời gian làm bài. Các câu bạn đã làm vẫn được giữ lại.",
+      "items": "Các phản hồi bạn đã thấy",
+      "noItems": "Bạn không nhận được phản hồi nào.",
+      "seen": "Phản hồi bạn đã thấy",
+      "explanation": "Giải thích",
+      "answer": "Đáp án đúng",
+      "withdrawal": "Rút dữ liệu",
+      "read": "Tôi đã đọc phần giải thích"
+    },
+    "complete": {
+      "thanks": "Cảm ơn bạn đã tham gia",
+      "close": "Bạn có thể đóng trang này.",
+      "blocked": "Phiên làm bài đã kết thúc",
+      "withdrawn": "Dữ liệu của phiên này đã được rút theo yêu cầu."
+    },
+    "state": {
+      "saving": "Đang lưu...",
+      "saved": "Đã lưu",
+      "unsaved": "Chưa lưu",
+      "offline": "Chưa lưu được. Đang thử lại...",
+      "lastSaved": "Lần lưu gần nhất lúc {{time}}. Đừng đóng trang.",
+      "retryNow": "Thử lại ngay",
+      "otherTab": "Bài làm đang mở ở một thẻ khác",
+      "otherTabHint": "Hãy tiếp tục ở thẻ đó. Bạn chỉ làm bài được ở một thẻ cùng lúc.",
+      "useTab": "Dùng thẻ này",
+      "conflict": "Trang đã được cập nhật theo trạng thái mới nhất.",
+      "identity": "Không tìm thấy phiên làm bài trên trình duyệt này",
+      "identityHint": "Có thể bạn đã mở trang trên trình duyệt hoặc thiết bị khác, dùng chế độ ẩn danh, hoặc đã xoá dữ liệu trình duyệt.",
+      "identityCode": "Bạn không thể làm tiếp phiên cũ. Mã của bạn vẫn dùng được để rút dữ liệu.",
+      "closed": "Nghiên cứu hiện không nhận thêm người tham gia",
+      "notFound": "Không có trang này.",
+      "back": "Về trang đầu",
+      "error": "Đã có lỗi",
+      "errorHint": "Bài làm của bạn đã được lưu đến lần lưu gần nhất.",
+      "reload": "Tải lại trang",
+      "loading": "Đang tải câu hỏi"
+    },
+    "gallery": {
+      "title": "Màn hình mẫu của nghiên cứu",
+      "screen": "Màn hình",
+      "time": "Còn 24 phút"
+    }
+  }
+}
