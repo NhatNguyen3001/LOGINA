@@ -91,8 +91,6 @@ export const evaluation = {
     { id: 'unsure', label: '[THỬ NGHIỆM] Tôi không chắc' },
   ],
   initialChoice: 'incorrect',
-  initialExplanation: '[THỬ NGHIỆM] Bảng ghi tháng 7 là 240 mm.',
-  explanationLimit: 2000,
 };
 
 export const debrief = {

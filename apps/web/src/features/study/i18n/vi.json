@@ -64,7 +64,8 @@
       "Q4": "Xếp 4 thẻ vào 4 ô",
       "Q5": "Điền vào chỗ trống",
       "answer": "Đáp án",
-      "bank": "Thẻ (kéo thả, hoặc chạm vào thẻ rồi chạm vào ô)",
+      "bank": "Thẻ",
+      "bankHint": "Kéo thả, hoặc chạm vào thẻ rồi chạm vào ô.",
       "emptyBank": "Đã dùng hết thẻ",
       "emptySlot": "Ô trống",
       "pickSlot": "Chọn ô này để đặt thẻ",
@@ -73,6 +74,8 @@
       "final": "Gửi câu trả lời cuối cùng",
       "hint": "Chọn đáp án và mức độ chắc chắn để chốt",
       "slotHint": "Xếp đủ 4 ô và chọn mức độ chắc chắn để chốt",
+      "blankHint": "Điền đủ và chọn mức độ chắc chắn để chốt",
+      "finalHint": "Cần có đáp án và mức độ chắc chắn để gửi",
       "skip": "Bỏ qua câu này",
       "locked": "Câu trả lời bạn đã chốt",
       "feedback": "Phản hồi từ AI",
@@ -95,8 +98,7 @@
     "evaluation": {
       "skipConfirm": "Bỏ qua khác với chọn Tôi không chắc. Bạn có muốn bỏ qua phần này không?",
       "more": "Xem thêm",
-      "explanation": "Giải thích thêm (không bắt buộc)",
-      "count": "{{length}} / {{max}}",
+      "hint": "Chọn một ý để gửi",
       "send": "Gửi",
       "skip": "Bỏ qua"
     },

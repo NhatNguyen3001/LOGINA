@@ -73,6 +73,7 @@ export function Q4Editor({ slots, cards, placements, onEdit, disabled = false }:
         </ul>
         <Target id={uid + '-bank'} className="study-bank">
           <p>{studyText(bank.length ? 'study.task.bank' : 'study.task.emptyBank')}</p>
+          {bank.length > 0 && <small>{studyText('study.task.bankHint')}</small>}
           {bank.map(({ id, text }) => <Card key={id} id={id} buttonId={uid + '-card-' + id} text={text} picked={picked === id} disabled={disabled}
             onPick={() => setPicked(picked === id ? null : id)} onKeyDown={(event) => navigate(event, -1)} />)}
         </Target>

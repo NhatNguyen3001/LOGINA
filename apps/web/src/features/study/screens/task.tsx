@@ -1,5 +1,5 @@
 import { GripVertical, LoaderCircle, X } from 'lucide-react';
-import { useId, useRef, useState, type ReactNode } from 'react';
+import { useId, useState, type ReactNode } from 'react';
 import { useStudyText } from '../i18n';
 import { Button } from '@/components/ui/button';
 import { Pick } from '@/components/logina/Pick';
@@ -111,6 +111,8 @@ export type TaskProps = {
   busy?: boolean;
 };
 
+const hints = { Q1: 'study.task.hint', Q4: 'study.task.slotHint', Q5: 'study.task.blankHint' } as const;
+
 function SendButton({ ready, disabled, busy, onClick, children }: { ready: boolean; disabled?: boolean; busy?: boolean; onClick?: () => void; children: ReactNode }) {
   return <Button disabled={!ready || (disabled && !busy)} aria-busy={busy || undefined} aria-disabled={busy || undefined} onClick={onClick}>{children}</Button>;
 }
@@ -130,11 +132,11 @@ export function TaskFrame({ kind, prompt, evidence, additionalEvidence, levels =
       {evidence && <EvidenceView evidence={evidence} />}
       {additionalEvidence?.map((item, index) => <EvidenceView key={index} evidence={item} />)}
       {final && <><FeedbackPanel>{feedback}</FeedbackPanel><p>{studyText('study.task.reconsider')}</p></>}
-      <fieldset className="study-stack" disabled={disabled}>
+      <fieldset className="study-stack study-parts" disabled={disabled}>
         {children}
         <ConfidenceScale levels={levels} initialValue={initialConfidence} final={final} onChange={(value) => { setConfidence(value); onConfidence?.(value); }} />
       </fieldset>
-      <ActionDock state={save} hint={!ready && !final ? studyText(kind === 'Q4' ? 'study.task.slotHint' : 'study.task.hint') : undefined}>
+      <ActionDock state={save} hint={ready ? undefined : studyText(final ? 'study.task.finalHint' : hints[kind])}>
         {skipControl ?? (final && <Button variant="secondary" onClick={onSkip}>{studyText('study.task.skip')}</Button>)}
         <SendButton ready={ready} disabled={disabled} busy={busy} onClick={onCommit}>{studyText(final ? 'study.task.final' : 'study.task.lock')}</SendButton>
       </ActionDock>
@@ -173,6 +175,7 @@ export function Q4Screen({ slots, cards, picked, ...props }: TaskProps & {
         </ul>
         <div className="study-bank">
           <p>{studyText(cards.length ? 'study.task.bank' : 'study.task.emptyBank')}</p>
+          {cards.length > 0 && <small>{studyText('study.task.bankHint')}</small>}
           {cards.map(({ id, label }) => <div key={id} className="study-pick" data-picked={id === picked}><GripVertical aria-hidden />{label}</div>)}
         </div>
       </div>
@@ -235,65 +238,34 @@ export function ReconsiderationScreen(props: ReconsiderationProps & { feedback: 
   return <Q5Screen {...props} />;
 }
 
-export function EvaluationScreen({ number, question, feedback, prompt, options, explanationLimit, initialChoice, initialExplanation = '', save, onSend, onSkip, onIntent, onExplanation, onExplanationBlur, onExplanationComposition, disabled, busy, skipControl }: {
+export function EvaluationScreen({ number, question, feedback, prompt, options, initialChoice, save, onSend, onSkip, onIntent, disabled, busy, skipControl }: {
   number: number;
   question: string;
   feedback: string;
   prompt: string;
   options: readonly Choice[];
-  explanationLimit?: number;
   initialChoice?: string;
-  initialExplanation?: string;
   save?: SaveStatus;
   onSend?: () => void;
   onSkip?: () => void;
   onIntent?: (id: string) => void;
-  onExplanation?: (value: string) => void;
-  onExplanationBlur?: () => void;
-  onExplanationComposition?: (composing: boolean) => void;
   disabled?: boolean;
   busy?: boolean;
   skipControl?: ReactNode;
 }) {
   const studyText = useStudyText();
   const [selected, setSelected] = useState(initialChoice);
-  const [explanation, setExplanation] = useState(initialExplanation);
-  const [composing, setComposing] = useState(false);
-  const last = useRef(initialExplanation);
-  function updateExplanation(text: string) {
-    const next = text.slice(0, explanationLimit);
-    setExplanation(next);
-    if (next === last.current) return;
-    last.current = next;
-    onExplanation?.(next);
-  }
   return (
     <>
-      <section className="study-card">
+      <section className="study-card study-evaluated">
         <h1>{studyText('study.common.question', { current: number })}</h1>
         <p>{question}</p>
         <FeedbackPanel>{feedback}</FeedbackPanel>
       </section>
       <fieldset className="study-stack" disabled={disabled}>
         <Choices prompt={prompt} options={options} initialChoice={initialChoice} onChange={(id) => { setSelected(id); onIntent?.(id); }} />
-        {explanationLimit !== undefined && (
-          <label className="study-stack">
-            <strong>{studyText('study.evaluation.explanation')}</strong>
-            <textarea maxLength={explanationLimit} value={explanation} onCompositionStart={() => {
-              setComposing(true);
-              onExplanationComposition?.(true);
-            }} onCompositionEnd={(event) => {
-              setComposing(false);
-              updateExplanation(event.currentTarget.value);
-              onExplanationComposition?.(false);
-            }}
-              onChange={({ target }) => composing ? setExplanation(target.value) : updateExplanation(target.value)}
-              onBlur={onExplanationBlur} />
-            <span className="study-muted">{studyText('study.evaluation.count', { length: explanation.length, max: explanationLimit })}</span>
-          </label>
-        )}
       </fieldset>
-      <ActionDock state={save}>
+      <ActionDock state={save} hint={selected ? undefined : studyText('study.evaluation.hint')}>
         {skipControl ?? <Button variant="secondary" onClick={onSkip}>{studyText('study.evaluation.skip')}</Button>}
         <SendButton ready={Boolean(selected)} disabled={disabled} busy={busy} onClick={onSend}>{studyText('study.evaluation.send')}</SendButton>
       </ActionDock>
