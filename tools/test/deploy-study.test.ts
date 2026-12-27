@@ -1,8 +1,10 @@
+import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
 
+const root = fileURLToPath(new URL('../..', import.meta.url));
 const read = (path: string) => readFileSync(fileURLToPath(new URL(`../../${path}`, import.meta.url)), 'utf8');
 const script = read('tools/deploy-study.sh');
 const lines = script.split('\n');
@@ -137,6 +139,30 @@ describe('deploy-study.sh deploy (L-4)', () => {
     expect(script).toContain('firebase deploy --config firebase.study.json --only hosting,firestore --project "$P"');
     expect(lineOf(/pnpm study:smoke --base-url "https:\/\/\$P\.web\.app"/)).toBeGreaterThan(lineOf(/firebase deploy/));
     expect(script).toMatch(/STUDY_WEB_API_KEY=/);
+  });
+});
+
+describe('deploy-study.sh --release (L-6)', () => {
+  it('L-6 checks the web build before anything is deployed and records the release after the smoke test', () => {
+    const build = lineOf(/vite build --mode study/);
+    const check = lineOf(/pnpm study:release check .*--dist apps\/web\/dist/);
+    expect(check).toBeGreaterThan(build);
+    expect(check).toBeLessThan(lineOf(/^\s*(gcloud|firebase) /));
+    expect(lineOf(/pnpm study:release write/)).toBeGreaterThan(lineOf(/pnpm study:smoke/));
+    for (const step of [check, lineOf(/pnpm study:release write/)]) {
+      expect(lines[step]).toContain('--api-env "$API_ENV" --approved-by "$APPROVED_BY"');
+      expect(lines.slice(0, step).reverse().find((line) => /^(if|fi)/.test(line))).toBe('if [ "$RELEASE" = true ]; then');
+    }
+  });
+
+  it('L-6 refuses a release without an approver and an argument it does not know, before any other step', () => {
+    const run = (...args: string[]) => spawnSync('bash', ['tools/deploy-study.sh', ...args], { cwd: root, encoding: 'utf8', env: { ...process.env, P: 'nowhere' } });
+    expect(run('--release').stderr).toContain('--release needs --approved-by');
+    expect(run('--approved-by', 'Lead').stderr).toContain('--approved-by goes with --release');
+    expect(run('--relase').stderr).toContain("Unknown argument '--relase'");
+    // A complete pair goes on to the next guard, which this project name never passes.
+    const complete = run('--release', '--approved-by', 'Lead');
+    expect([complete.status, complete.stderr]).toEqual([1, expect.stringContaining("not 'nowhere'")]);
   });
 });
 

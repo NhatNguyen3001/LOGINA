@@ -1,0 +1,51 @@
+{
+  "displayName": "study-worker: the hourly expiry sweep failed or did not run",
+  "severity": "ERROR",
+  "documentation": {
+    "content": "The hourly sweep that ends expired sessions was refused or failed, or has not succeeded for 2 hours. What to do: the lead's RUNBOOK, section Alerts.",
+    "mimeType": "text/markdown"
+  },
+  "combiner": "OR",
+  "enabled": true,
+  "alertStrategy": {
+    "autoClose": "86400s"
+  },
+  "conditions": [
+    {
+      "displayName": "sweep answered with an error",
+      "conditionThreshold": {
+        "filter": "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"study-worker\" AND metric.type=\"run.googleapis.com/request_count\" AND metric.labels.response_code_class=\"5xx\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_DELTA",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 0,
+        "duration": "0s",
+        "trigger": {
+          "count": 1
+        }
+      }
+    },
+    {
+      "displayName": "no successful sweep in 2 hours",
+      "conditionAbsent": {
+        "filter": "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"study-worker\" AND metric.type=\"run.googleapis.com/request_count\" AND metric.labels.response_code_class=\"2xx\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_DELTA",
+            "crossSeriesReducer": "REDUCE_SUM"
+          }
+        ],
+        "duration": "7200s",
+        "trigger": {
+          "count": 1
+        }
+      }
+    }
+  ]
+}
