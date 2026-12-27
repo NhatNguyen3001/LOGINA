@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { parseEnv } from 'node:util';
 import { applicationDefault, getApps, initializeApp as initializeAdminApp } from 'firebase-admin/app';
 import { getFirestore as getAdminFirestore, type Firestore as AdminFirestore } from 'firebase-admin/firestore';
-import { studyLiveConfig, type Env } from './live.js';
+import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { getBytes, ref, uploadBytes } from 'firebase/storage';
+import { anonClient, studyLiveConfig, type Env } from './live.js';
 
 const STUDY_ADMIN_APP = 'logina-study-tests';
 const STUDY_REFERER = 'https://logina-research.web.app/';
@@ -50,6 +52,31 @@ export async function signUpStudyUser(env: Env = process.env, fetchImpl: typeof 
     throw new Error(`Anonymous sign-up on the research project failed (${res.status} ${body.error?.message ?? 'no message'}).`);
   }
   return { uid: body.localId, idToken: body.idToken };
+}
+
+/**
+ * What a signed-in browser can do directly with a study database and bucket: the error code per
+ * operation, or `allowed`. The paths name nothing real, so an unexpected write is easy to find.
+ */
+export async function browserAccess(databaseId: string, bucket: string, env: Env = process.env): Promise<Record<'read' | 'write' | 'download' | 'upload', string>> {
+  const { projectId, webApiKey } = studyLiveConfig(env);
+  const client = await anonClient({ projectId, databaseId, bucket }, { FIREBASE_WEB_API_KEY: webApiKey });
+  client.storage.maxOperationRetryTime = 5_000;
+  client.storage.maxUploadRetryTime = 5_000;
+  const outcome = (operation: Promise<unknown>) => operation.then(() => 'allowed', (error: { code?: string }) => error.code ?? String(error));
+  try {
+    const document = doc(client.db, 'studySessions/l5-access-check');
+    const object = ref(client.storage, 'l5-access-check.txt');
+    const [read, write, download, upload] = await Promise.all([
+      outcome(getDoc(document)),
+      outcome(setDoc(document, { check: true })),
+      outcome(getBytes(object)),
+      outcome(uploadBytes(object, new Uint8Array([1]))),
+    ]);
+    return { read, write, download, upload };
+  } finally {
+    await client.close();
+  }
 }
 
 /** A study ID no other test file uses: `test-` plus 10 lowercase letters. */
