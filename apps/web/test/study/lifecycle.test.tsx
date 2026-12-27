@@ -34,6 +34,15 @@ it('F-08.7 a second 401 raises identity loss after exactly one renewal', async (
   expect(call.mock.calls[0]).toEqual(call.mock.calls[1]);
 });
 
+it('F-08.7 a renewal that cannot reach the network is tried again with the original key', async () => {
+  const call = vi.fn().mockRejectedValueOnce(new StudyApiError(401, { code: 'UNAUTHENTICATED', message: '', retryable: true }))
+    .mockRejectedValueOnce(new StudyApiError(401, { code: 'UNAUTHENTICATED', message: '', retryable: true })).mockResolvedValue('done');
+  const renewToken = vi.fn(async () => {}).mockRejectedValueOnce(new TypeError('offline'));
+  await expect(runAction(call, { backoffMs: [1], newKey: () => 'same-key', sleep: async () => {}, renewToken })).resolves.toBe('done');
+  expect(renewToken).toHaveBeenCalledTimes(2);
+  expect(call.mock.calls).toEqual([['same-key'], ['same-key'], ['same-key']]);
+});
+
 it('F-08.7 the identity-loss screen links to public study information', async () => {
   await studyI18nReady;
   const api = createFakeStudyApi();

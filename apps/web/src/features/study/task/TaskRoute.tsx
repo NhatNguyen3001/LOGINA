@@ -1,6 +1,6 @@
 import { IdentityNotice } from '../screens/identity';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Answer, type Draft, type Evidence, type ParticipantQuestion, type SessionView } from '@logina/contracts/study';
 import { useStudyAction } from '../api/actions';
 import { useStudyApi } from '../api/provider';
@@ -12,13 +12,15 @@ import { StudyWorkLayout } from '../lifecycle/StudyWorkLayout';
 import { EditBursts } from '../events/bursts';
 import { readStudyClock } from '../events/clock';
 import { useStudyDisplay } from '../events/display';
+import { useLeaving } from '../events/use-leaving';
 import { useStudyEvents } from '../events/use-study-events';
 import { StudyLayout } from '../layout/StudyLayout';
 import { StatusNote } from '../layout/components';
+import { useHeadingFocus } from '../layout/use-heading-focus';
 import { ResourceState } from '../screens/entry-routes';
 import { Q1Screen, TaskFrame, type DisplayEvidence, type TaskProps } from '../screens/task';
 import { SkipDialog, SystemScreen } from '../screens/system';
-import { useDraft } from './use-draft';
+import { startingDraft, useDraft } from './use-draft';
 import { useEditLock } from './use-edit-lock';
 import { Q4Editor } from './Q4Editor';
 import { Q5Editor } from './Q5Editor';
@@ -38,11 +40,13 @@ export function TaskRoute() {
   const queryClient = useQueryClient();
   const { data: session } = useStudySession();
   const editing = useEditLock(session?.sessionId);
+  // Every visit asks the server. A copy from an earlier visit holds an old draft, and the next save would overwrite the newer one.
+  const [visit] = useState(() => crypto.randomUUID());
   const query = useQuery({
-    queryKey: ['study', 'task', session?.sessionId, session?.currentAttemptId, session?.currentPhase, session?.stateVersion],
+    queryKey: ['study', 'task', visit, session?.sessionId, session?.currentAttemptId, session?.currentPhase, session?.stateVersion],
     enabled: editing.state === 'editing' && Boolean(session?.currentAttemptId),
     retry: false,
-    gcTime: 0, // A kept copy holds an old draft, and the next save would overwrite the newer one.
+    gcTime: 0,
     queryFn: async () => {
       try {
         const result = await api.getTask();
@@ -71,11 +75,13 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
   const pause = useStudyAction('pause');
   const exit = useStudyAction('exit');
   const online = useOnline();
-  const initial = useRef(question.draft);
+  const draftKey = question.attemptId + ':' + question.phase;
+  const [start] = useState(() => startingDraft(draftKey, question.draft, question.draftSeq));
+  const initial = start.value;
   const view = useRef<HTMLDivElement>(null);
   const committing = useRef(false);
   const composing = useRef(new Set<string>());
-  const [compositionActive, setCompositionActive] = useState(false);
+  const [composingIds, setComposingIds] = useState<readonly string[]>([]);
   const [deliveryBusy, setDeliveryBusy] = useState(question.phase === 'CHALLENGE_PENDING');
   const events = useStudyEvents(session.sessionId);
   const phase = question.phase === 'RECONSIDERATION' ? 'RECONSIDERATION' : 'INITIAL';
@@ -86,16 +92,17 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
     if (value) void events.emit({ attemptId: question.attemptId, phase, eventType: 'BLANK_UPDATED', payload: { blankId, previousValue, value } }, time);
     else void events.emit({ attemptId: question.attemptId, phase, eventType: 'BLANK_CLEARED', payload: { blankId, previousValue, value: '' } }, time);
   }), [events, question.attemptId, phase]);
-  useEffect(() => () => bursts.clear(), [bursts]);
-  const drafts = useDraft(initial.current, question.draftSeq, (draft, draftSeq) => {
+  useLeaving(() => bursts.flushAll());
+  useHeadingFocus(view);
+  const drafts = useDraft(draftKey, start, (draft, draftSeq, options) => {
     if (question.phase === 'CHALLENGE_PENDING') throw new Error('Study draft is read-only');
-    return save.run({ attemptId: question.attemptId, phase: question.phase, draftSeq, draft });
+    return save.run({ attemptId: question.attemptId, phase: question.phase, draftSeq, draft }, options);
   });
   const mutation = useMutation({
     mutationFn: async ({ time, kind }: { time: ReturnType<typeof readStudyClock>; kind: 'answer' | 'skip' | 'pause' | 'exit' }) => {
       const prepared = await events.outbox.prepare(question.attemptId, time);
       try {
-        await drafts.flush();
+        await drafts.settle();
         const sessionReq = { ...prepared, baseVersion: session.stateVersion };
         const req = { ...sessionReq, attemptId: question.attemptId };
         let response;
@@ -108,6 +115,7 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
           if (draft.confidence === null) throw new Error('Confidence is required');
           response = await (question.phase === 'INITIAL_ANSWERING' ? lock : submit).run({ ...req, answer, confidence: draft.confidence });
         }
+        drafts.close(kind === 'pause');
         await events.outbox.finish(prepared.pendingEvents, response.eventAck);
         void events.outbox.flush(api);
         return response;
@@ -119,11 +127,19 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
     onSettled: () => { committing.current = false; },
   });
 
+  function blanksFilled(answer: Draft['answer'], typing: readonly string[] = []) {
+    const { interaction } = question;
+    return interaction.type !== 'Q5' || answer.type !== 'Q5'
+      || interaction.segments.every((part) => part.type === 'TEXT' || typing.includes(part.id) || Boolean(answer.responses[part.id]?.trim()));
+  }
   function change(patch: Partial<Draft>) {
     if (!committing.current) drafts.update({ ...drafts.current.current, ...patch });
   }
   function transition(kind: 'answer' | 'skip' | 'pause' | 'exit') {
-    if (committing.current || composing.current.size || deliveryBusy || (kind === 'answer' && !displayReady)) return;
+    // Leaving the field ends a Vietnamese word still being typed, which puts it in the draft.
+    if (composing.current.size && document.activeElement instanceof HTMLElement) document.activeElement.blur();
+    if (committing.current || composing.current.size || deliveryBusy) return;
+    if (kind === 'answer' && (!displayReady || !blanksFilled(drafts.current.current.answer))) return;
     committing.current = true;
     bursts.flushAll();
     mutation.mutate({ time: readStudyClock(), kind });
@@ -132,7 +148,7 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
   if (mutation.error instanceof StudyIdentityLost) return <StudyLayout><IdentityNotice /></StudyLayout>;
   const props: TaskProps = {
     prompt: question.questionText, additionalEvidence: question.evidence.map(displayEvidence),
-    initialConfidence: initial.current.confidence ?? undefined, levels: question.confidenceLevels,
+    initialConfidence: initial.confidence ?? undefined, levels: question.confidenceLevels,
     save: drafts.status, disabled: mutation.isPending || !displayReady, feedback,
     skipControl: <SkipDialog onSkip={() => transition('skip')} disabled={mutation.isPending} />,
     onConfidence: (confidence) => {
@@ -147,7 +163,7 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
   const answer = drafts.draft.answer;
   const editable = question.phase === 'INITIAL_ANSWERING' || feedback !== undefined;
   return (
-    <StudyWorkLayout session={session} index={question.questionIndex} total={question.totalQuestions} disabled={mutation.isPending || deliveryBusy || compositionActive}
+    <StudyWorkLayout session={session} index={question.questionIndex} total={question.totalQuestions} disabled={mutation.isPending || deliveryBusy}
       onPause={() => transition('pause')} onExit={() => transition('exit')}>
       <div className="study-preview" ref={view}>
       {mutation.error && <StatusNote warning announce>{studyText('study.state.error')}</StatusNote>}
@@ -155,9 +171,9 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
       {question.phase === 'CHALLENGE_PENDING' && <ChallengePending question={question} onSkip={() => transition('skip')} busy={mutation.isPending}
         onDeliveryBusy={setDeliveryBusy} />}
       {question.phase === 'RECONSIDERATION' && !editable && <SystemScreen state="error" />}
-      {editable && interaction.type === 'Q1' && initial.current.answer.type === 'Q1' && (
+      {editable && interaction.type === 'Q1' && initial.answer.type === 'Q1' && (
         <Q1Screen {...props} options={interaction.options.map(({ id, text }) => ({ id, label: text }))}
-          initialChoice={initial.current.answer.optionId ?? undefined} onChoice={(optionId) => {
+          initialChoice={initial.answer.optionId ?? undefined} onChoice={(optionId) => {
             const previous = drafts.current.current.answer;
             if (previous.type !== 'Q1' || previous.optionId === optionId || committing.current) return;
             void events.emit({ attemptId: question.attemptId, phase, eventType: 'ANSWER_SELECTED', payload: { previousOptionId: previous.optionId, optionId } });
@@ -174,9 +190,9 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
             }} />
         </TaskFrame>
       )}
-      {editable && interaction.type === 'Q5' && answer.type === 'Q5' && initial.current.answer.type === 'Q5' && (
-        <TaskFrame {...props} kind="Q5" answerComplete={!compositionActive && interaction.segments.every((part) => part.type === 'TEXT' || Boolean(answer.responses[part.id]?.trim()))}>
-          <Q5Editor segments={interaction.segments} initial={initial.current.answer.responses} maxChars={interaction.maxChars}
+      {editable && interaction.type === 'Q5' && answer.type === 'Q5' && initial.answer.type === 'Q5' && (
+        <TaskFrame {...props} kind="Q5" answerComplete={blanksFilled(answer, composingIds)}>
+          <Q5Editor segments={interaction.segments} initial={initial.answer.responses} maxChars={interaction.maxChars}
             onEdit={(id, value) => {
               const previous = drafts.current.current.answer;
               if (previous.type === 'Q5' && !committing.current) {
@@ -188,7 +204,7 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
             onComposition={(id, active) => {
               if (active) composing.current.add(id);
               else composing.current.delete(id);
-              setCompositionActive(Boolean(composing.current.size));
+              setComposingIds([...composing.current]);
             }}
           />
         </TaskFrame>

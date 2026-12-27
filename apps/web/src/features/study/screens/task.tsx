@@ -288,7 +288,7 @@ export function EvaluationScreen({ number, question, feedback, prompt, options, 
       </fieldset>
       <ActionDock state={save}>
         {skipControl ?? <Button variant="secondary" onClick={onSkip}>{studyText('study.evaluation.skip')}</Button>}
-        <Button disabled={disabled || composing || !selected} onClick={onSend}>{studyText('study.evaluation.send')}</Button>
+        <Button disabled={disabled || !selected} onClick={onSend}>{studyText('study.evaluation.send')}</Button>
       </ActionDock>
     </>
   );

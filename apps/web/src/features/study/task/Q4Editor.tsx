@@ -1,6 +1,6 @@
 import { DndContext, MouseSensor, pointerWithin, TouchSensor, useDraggable, useDroppable, useSensor, useSensors } from '@dnd-kit/core';
 import { GripVertical, X } from 'lucide-react';
-import { useId, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import type { Choice } from '@logina/contracts/study';
 import { useStudyText } from '../i18n';
 import { applyQ4, type Q4Change } from './q4-actions';
@@ -19,11 +19,17 @@ export function Q4Editor({ slots, cards, placements, onEdit, disabled = false }:
   const sensors = useSensors(useSensor(MouseSensor, { activationConstraint: { distance: 4 } }), useSensor(TouchSensor, { activationConstraint: { delay: 180, tolerance: 8 } }));
   const labels = new Map(cards.map(({ id, text }) => [id, text]));
   const bank = cards.filter(({ id }) => !Object.values(placements).includes(id));
+  const moved = useRef<string | null>(null);
+  useEffect(() => {
+    if (moved.current) document.getElementById(uid + '-card-' + moved.current)?.focus({ preventScroll: true });
+    moved.current = null;
+  }, [placements, uid]);
   function move(cardId: string, toSlotId: string | null) {
     setPicked(null);
     if (disabled) return;
     const change = applyQ4(placements, { cardId, toSlotId });
     if (!change) return;
+    moved.current = cardId;
     onEdit(change);
     const slot = slots.find(({ id }) => id === toSlotId);
     setAnnouncement(studyText(slot ? 'study.task.cardPlaced' : 'study.task.cardRemoved', {
@@ -51,7 +57,7 @@ export function Q4Editor({ slots, cards, placements, onEdit, disabled = false }:
                 <strong>{text}</strong>
                 <Target id={id} className="study-drop">
                   {card && (
-                    <><Card id={card} text={labels.get(card) ?? ''} picked={false} disabled={disabled} onPick={() => setPicked(card)} onKeyDown={(event) => navigate(event, index)} />
+                    <><Card id={card} buttonId={uid + '-card-' + card} text={labels.get(card) ?? ''} picked={false} disabled={disabled} onPick={() => setPicked(card)} onKeyDown={(event) => navigate(event, index)} />
                       <button type="button" className="study-remove" disabled={disabled} aria-label={studyText('study.task.remove', { card: labels.get(card), slot: text })} onClick={() => move(card, null)}><X aria-hidden /></button></>
                   )}
                   {(!card || picked) && (
@@ -67,7 +73,7 @@ export function Q4Editor({ slots, cards, placements, onEdit, disabled = false }:
         </ul>
         <Target id={uid + '-bank'} className="study-bank">
           <p>{studyText(bank.length ? 'study.task.bank' : 'study.task.emptyBank')}</p>
-          {bank.map(({ id, text }) => <Card key={id} id={id} text={text} picked={picked === id} disabled={disabled}
+          {bank.map(({ id, text }) => <Card key={id} id={id} buttonId={uid + '-card-' + id} text={text} picked={picked === id} disabled={disabled}
             onPick={() => setPicked(picked === id ? null : id)} onKeyDown={(event) => navigate(event, -1)} />)}
         </Target>
       </div>
@@ -81,8 +87,9 @@ function Target({ id, className, children }: { id: string; className: string; ch
   return <div ref={setNodeRef} className={className} data-over={isOver}>{children}</div>;
 }
 
-function Card({ id, text, picked, disabled, onPick, onKeyDown }: {
+function Card({ id, buttonId, text, picked, disabled, onPick, onKeyDown }: {
   id: string;
+  buttonId: string;
   text: string;
   picked: boolean;
   disabled: boolean;
@@ -92,7 +99,7 @@ function Card({ id, text, picked, disabled, onPick, onKeyDown }: {
   const drag = useDraggable({ id, disabled });
   const transform = drag.transform;
   return (
-    <button type="button" ref={drag.setNodeRef} {...drag.listeners} className="study-pick study-drag-card" aria-pressed={picked} data-picked={picked}
+    <button type="button" id={buttonId} ref={drag.setNodeRef} {...drag.listeners} className="study-pick study-drag-card" aria-pressed={picked} data-picked={picked}
       style={transform ? { transform: 'translate3d(' + transform.x + 'px,' + transform.y + 'px,0)' } : undefined}
       disabled={disabled} onClick={onPick} onKeyDown={onKeyDown}>
       <GripVertical aria-hidden />{text}

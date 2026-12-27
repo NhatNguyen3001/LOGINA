@@ -11,6 +11,8 @@ export function readStudyConfig(env: Record<string, unknown>) {
   const retryBackoffMs = typeof backoff === 'string' ? backoff.split(',').map(positiveInteger) : [];
   return {
     draftDebounceMs: positiveInteger(env.VITE_STUDY_DRAFT_DEBOUNCE_MS) ?? 1000,
+    draftGiveUpMs: positiveInteger(env.VITE_STUDY_DRAFT_GIVE_UP_MS) ?? 3000,
+    requestTimeoutMs: positiveInteger(env.VITE_STUDY_REQUEST_TIMEOUT_MS) ?? 20_000,
     q5IdleMs: positiveInteger(env.VITE_STUDY_Q5_IDLE_MS) ?? 1000,
     eventFlushMs: positiveInteger(env.VITE_STUDY_EVENT_FLUSH_MS) ?? 5000,
     eventFlushCount: positiveInteger(env.VITE_STUDY_EVENT_FLUSH_COUNT) ?? 20,

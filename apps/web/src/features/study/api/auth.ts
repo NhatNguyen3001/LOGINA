@@ -2,6 +2,14 @@ import { getApps, initializeApp } from 'firebase/app';
 import { getAuth, signInAnonymously } from 'firebase/auth';
 import { StudyIdentityLost } from './study-api';
 
+const transient = new Set(['auth/network-request-failed', 'auth/internal-error', 'auth/too-many-requests']);
+
+/** Google could not be reached or is busy, so the identity is still good. A TypeError makes callers retry. */
+function retryable(error: unknown): never {
+  const code = error instanceof Error && 'code' in error ? error.code : undefined;
+  throw typeof code === 'string' && transient.has(code) ? new TypeError(code, { cause: error }) : error;
+}
+
 export function createStudyAuth() {
   let pending: Promise<string> | undefined;
   let uid: string | undefined;
@@ -18,10 +26,10 @@ export function createStudyAuth() {
         const studyAuth = auth();
         await studyAuth.authStateReady();
         if (uid && studyAuth.currentUser?.uid !== uid) throw new StudyIdentityLost();
-        const user = studyAuth.currentUser ?? (await signInAnonymously(studyAuth)).user;
+        const user = studyAuth.currentUser ?? (await signInAnonymously(studyAuth).catch(retryable)).user;
         if (!user.isAnonymous) throw new StudyIdentityLost();
         uid = user.uid;
-        const token = await user.getIdToken();
+        const token = await user.getIdToken().catch(retryable);
         if (studyAuth.currentUser?.uid !== uid) throw new StudyIdentityLost();
         return token;
       })().finally(() => { pending = undefined; });
@@ -31,9 +39,9 @@ export function createStudyAuth() {
       const user = studyAuth.currentUser;
       if (!user?.isAnonymous || user.uid !== uid) throw new StudyIdentityLost();
       try {
-        await user.getIdToken(true);
-      } catch {
-        throw new StudyIdentityLost();
+        await user.getIdToken(true).catch(retryable);
+      } catch (error) {
+        throw error instanceof TypeError ? error : new StudyIdentityLost();
       }
       if (studyAuth.currentUser?.uid !== user.uid) throw new StudyIdentityLost();
     },
