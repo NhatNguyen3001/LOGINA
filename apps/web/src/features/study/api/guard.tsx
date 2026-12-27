@@ -7,7 +7,8 @@ import { IdentityNotice } from '../screens/identity';
 import { useStudySession } from './session';
 import { StudyIdentityLost } from './study-api';
 
-type Eligibility = { isAdult: boolean; isUniversityStudent: boolean };
+/** `informationVersion` is the information sheet that was on screen when the participant continued. */
+type Eligibility = { isAdult: boolean; isUniversityStudent: boolean; informationVersion: string };
 export const EntryContext = createContext<{ eligibility: Eligibility | null; setEligibility: (answer: Eligibility | null) => void }>({
   eligibility: null, setEligibility: () => {},
 });
@@ -17,7 +18,7 @@ export function StudyEntryProvider({ children }: { children: ReactNode }) {
   return <EntryContext.Provider value={{ eligibility, setEligibility }}>{children}</EntryContext.Provider>;
 }
 
-export function redirectForStudy(path: string, session: SessionView | null, eligibility: Eligibility | null) {
+export function redirectForStudy(path: string, session: SessionView | null, eligibility: Omit<Eligibility, 'informationVersion'> | null) {
   if (path === '/privacy' || path === '/study/about' || path === '/study/_gallery') return null;
   if (path === '/study/consent' && !session && eligibility?.isAdult && eligibility.isUniversityStudent) return null;
   const canonical = routeFor(session);

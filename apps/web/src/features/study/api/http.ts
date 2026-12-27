@@ -1,8 +1,12 @@
 import { RateLimitDTO } from '@logina/contracts';
 import { STUDY_API_PREFIX, STUDY_ERRORS, STUDY_ROUTES, StudyErrorBody, type StudyErrorCode } from '@logina/contracts/study';
+import { studyConfig } from '../config';
 import { InvalidStudyResponse, StudyApiError, type StudyApi } from './study-api';
 
-export function createHttpStudyApi(getToken: () => Promise<string>, fetcher: typeof fetch = fetch): StudyApi {
+// Small requests that may be sent while the page closes.
+const outlivesPage = new Set(['saveDraft', 'saveEvaluationDraft']);
+
+export function createHttpStudyApi(getToken: () => Promise<string>, fetcher: typeof fetch = fetch, timeoutMs = studyConfig.requestTimeoutMs): StudyApi {
   const methods = Object.entries(STUDY_ROUTES).map(([name, route]) => [
     name,
     async (request: unknown, key?: string) => {
@@ -13,13 +17,18 @@ export function createHttpStudyApi(getToken: () => Promise<string>, fetcher: typ
         headers.set('Idempotency-Key', key);
       }
       if (route.request) headers.set('Content-Type', 'application/json');
+      const signal = AbortSignal.timeout(timeoutMs);
+      // A TypeError is what fetch throws when the network fails, so callers retry both the same way.
+      const timedOut = (error: unknown) => { throw signal.aborted ? new TypeError('Study request timed out', { cause: error }) : error; };
       const response = await fetcher(STUDY_API_PREFIX + route.path, {
         method: route.method,
         headers,
         body: route.request ? JSON.stringify(request) : undefined,
         cache: 'no-store',
-      });
-      const payload: unknown = await response.json().catch(() => undefined);
+        keepalive: outlivesPage.has(name),
+        signal,
+      }).catch(timedOut);
+      const payload: unknown = await response.json().catch((error: unknown) => signal.aborted ? timedOut(error) : undefined);
       if (!response.ok) throw responseError(response, payload);
       const parsed = route.response.safeParse(payload);
       if (!parsed.success) throw new InvalidStudyResponse();

@@ -329,8 +329,9 @@ export function createFakeStudyApi(scenarioName = 'happy', storage?: Storage): S
       if (storage && typeof navigator !== 'undefined' && !navigator.onLine) throw new TypeError('Offline');
       if (scenario === 'slow') await new Promise((resolve) => setTimeout(resolve, 1500));
       load();
-      const schema = STUDY_ROUTES[name].request;
-      if (schema && !schema.safeParse(request).success) return error('VALIDATION_FAILED');
+      const body = STUDY_ROUTES[name].request?.safeParse(request);
+      // The real API names a wrong answer on its own (routes/parse.ts).
+      if (body && !body.success) return error(body.error.issues.every(({ path }) => path[0] === 'answer') ? 'INVALID_ANSWER' : 'VALIDATION_FAILED');
       return structuredClone(await api[name](request, key));
     };
   }

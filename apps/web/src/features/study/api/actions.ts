@@ -39,13 +39,18 @@ export async function runAction<T>(call: (key: string) => Promise<T>, options: R
     options.signal?.throwIfAborted();
     try {
       return await call(key);
-    } catch (error) {
+    } catch (failure) {
+      let error: unknown = failure;
       if (options.signal?.aborted) throw options.signal.reason;
       if (error instanceof StudyApiError && error.status === 401) {
         if (renewed || !options.renewToken) throw new StudyIdentityLost();
-        renewed = true;
-        await options.renewToken();
-        continue;
+        try {
+          await options.renewToken();
+          renewed = true;
+          continue;
+        } catch (renewal) {
+          error = renewal;
+        }
       }
       if (error instanceof StudyApiError ? !error.body.retryable : !(error instanceof TypeError)) throw error;
       if (options.maxRetries !== undefined && attempt >= options.maxRetries) throw error;
@@ -68,7 +73,7 @@ export function useStudyAction<N extends StudyRouteName>(route: N) {
   const [busy, setBusy] = useState(false);
   useEffect(() => () => ongoing.current?.controller.abort(), []);
 
-  function run(request: RequestFor<N>, options: { key?: string; maxRetries?: number } = {}) {
+  function run(request: RequestFor<N>, options: { key?: string; maxRetries?: number; onRetry?: (error: unknown) => void } = {}) {
     if (ongoing.current) return ongoing.current.promise;
     const controller = new AbortController();
     setBusy(true);
@@ -89,7 +94,7 @@ export function useStudyAction<N extends StudyRouteName>(route: N) {
       renewToken,
       maxRetries: options.maxRetries,
       newKey: options.key ? () => options.key! : undefined,
-      onRetry: () => setRetrying(true),
+      onRetry: (error) => { setRetrying(true); options.onRetry?.(error); },
     }).then(async (result) => {
       if (result && typeof result === 'object' && 'session' in result) {
         if (applySession(query, result.session as SessionView) === 'stale') {

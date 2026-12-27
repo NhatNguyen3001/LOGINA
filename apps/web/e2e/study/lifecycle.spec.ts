@@ -57,11 +57,12 @@ test('F-08.2 Vietnamese composition stays editable and prevents a transition unt
   await input.fill('gi');
   await expect(input).toBeEditable();
   const pause = page.getByRole('button', { name: 'Tạm dừng' });
-  const skip = page.getByRole('button', { name: 'Bỏ qua', exact: true });
   const send = page.getByRole('button', { name: 'Gửi', exact: true });
-  await expect(pause).toBeDisabled();
-  await expect(skip).toBeDisabled();
-  await expect(send).toBeDisabled();
+  // This synthetic composition does not end when the field is left, so a press must change nothing.
+  await send.click();
+  await pause.click();
+  await expect(pause).toBeEnabled();
+  await expect(page).toHaveURL(/\/study\/evaluation$/);
   await input.fill('giải thích');
   await input.dispatchEvent('compositionend');
   await expect(pause).toBeEnabled();
@@ -100,4 +101,20 @@ test('F-08.1 returning to an evaluation without a reload shows the last saved dr
   await expect(page).toHaveURL(/\/study\/evaluation$/);
   await expect(page.getByRole('radio').first()).toBeChecked();
   await expect(page.getByRole('textbox')).toHaveValue('giải thích');
+});
+
+test('F-08.2 the first press on Pause works and keeps the text while a Vietnamese word is still being typed', async ({ page, context }) => {
+  await startStudy(page);
+  await lockQ1(page);
+  await page.getByRole('radio', { name: /2 Không chắc lắm/ }).locator('..').click();
+  await page.getByRole('button', { name: 'Gửi câu trả lời cuối cùng' }).click();
+  await expect(page).toHaveURL(/\/study\/evaluation$/);
+  await page.getByRole('radio').first().locator('..').click();
+  await page.getByRole('textbox').click();
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Input.imeSetComposition', { text: 'giải', selectionStart: 4, selectionEnd: 4 });
+  const sent = page.waitForFunction(() => JSON.parse(localStorage.getItem('logina.study.fake.happy')!).evaluation?.value.explanation === 'giải');
+  await page.getByRole('button', { name: 'Tạm dừng' }).click();
+  await sent;
+  await expect(page).toHaveURL(/\/study\/paused$/);
 });

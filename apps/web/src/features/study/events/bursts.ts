@@ -31,9 +31,4 @@ export class EditBursts {
   flushAll() {
     for (const key of this.pending.keys()) this.flush(key);
   }
-
-  clear() {
-    for (const burst of this.pending.values()) clearTimeout(burst.timer);
-    this.pending.clear();
-  }
 }

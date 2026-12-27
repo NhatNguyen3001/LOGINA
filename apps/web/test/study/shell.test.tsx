@@ -28,7 +28,7 @@ describe('study shell', () => {
 
   it('uses documented tuning defaults and accepts only positive integers', () => {
     expect(readStudyConfig({})).toEqual({
-      draftDebounceMs: 1000, q5IdleMs: 1000, eventFlushMs: 5000, eventFlushCount: 20,
+      draftDebounceMs: 1000, draftGiveUpMs: 3000, requestTimeoutMs: 20_000, q5IdleMs: 1000, eventFlushMs: 5000, eventFlushCount: 20,
       outboxMax: 2000, challengeRetryLimit: 3, retryBackoffMs: [1000, 2000, 4000, 8000, 15000],
     });
     expect(readStudyConfig({

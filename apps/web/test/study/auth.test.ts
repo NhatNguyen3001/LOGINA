@@ -38,3 +38,15 @@ it('F-08.7 a disappeared identity does not silently start a new session', async 
   await expect(study.getToken()).rejects.toMatchObject({ name: 'StudyIdentityLost' });
   expect(signIn).not.toHaveBeenCalled();
 });
+
+it('F-08.7 a network failure at Google is retried and does not lose the identity', async () => {
+  const study = createStudyAuth();
+  await study.getToken();
+  const offline = Object.assign(new Error('offline'), { code: 'auth/network-request-failed' });
+  auth.currentUser!.getIdToken.mockRejectedValueOnce(offline).mockRejectedValueOnce(offline);
+  await expect(study.renewToken()).rejects.toBeInstanceOf(TypeError);
+  await expect(study.getToken()).rejects.toBeInstanceOf(TypeError);
+  await expect(study.renewToken()).resolves.toBeUndefined();
+  auth.currentUser!.getIdToken.mockRejectedValueOnce(Object.assign(new Error('gone'), { code: 'auth/user-token-expired' }));
+  await expect(study.renewToken()).rejects.toMatchObject({ name: 'StudyIdentityLost' });
+});

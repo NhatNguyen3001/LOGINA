@@ -36,6 +36,26 @@ describe('Study API', () => {
     const fetch = vi.fn<typeof globalThis.fetch>().mockResolvedValue(new Response(null, { status: 429, headers: { 'Retry-After': '5' } }));
     await expect(createHttpStudyApi(async () => '', fetch).getInformation()).rejects.toMatchObject({ retryAfterMs: 5000, body: { code: 'RATE_LIMITED', retryable: true } });
   });
+  it('F-02.3 a request with no answer, or an answer that stops halfway, ends as a network failure', async () => {
+    const stalled = (signal: AbortSignal) => new Promise<never>((_resolve, reject) => { signal.addEventListener('abort', () => reject(signal.reason)); });
+    const silent = vi.fn<typeof globalThis.fetch>((_url, init) => stalled(init!.signal!));
+    await expect(createHttpStudyApi(async () => '', silent, 20).getInformation()).rejects.toBeInstanceOf(TypeError);
+    const halfway = vi.fn<typeof globalThis.fetch>(async (_url, init) => {
+      const response = Response.json({});
+      vi.spyOn(response, 'json').mockImplementation(() => stalled(init!.signal!));
+      return response;
+    });
+    await expect(createHttpStudyApi(async () => '', halfway, 20).getInformation()).rejects.toBeInstanceOf(TypeError);
+  });
+  it('F-02.7 the fake names a wrong answer like the real API', async () => {
+    const { question, session } = studyExamples.taskQ4Initial;
+    const slots = question.interaction.type === 'Q4' ? question.interaction.slots : [];
+    await expect(createFakeStudyApi().lock({
+      attemptId: question.attemptId, baseVersion: session.stateVersion, confidence: 2, pendingEvents: [],
+      answer: { type: 'Q4', placements: Object.fromEntries(slots.map(({ id }) => [id, 'the-same-card'])) },
+      actionTime: { clockSegmentId: crypto.randomUUID(), sequenceEpochId: crypto.randomUUID(), clientTimestamp: new Date().toISOString(), elapsedMs: 1, lastAllocatedSequence: 0 },
+    }, 'lock')).rejects.toMatchObject({ body: { code: 'INVALID_ANSWER' } });
+  });
   it('F-02.7 replays a start key but refuses a second Start action', async () => {
     const api = createFakeStudyApi();
     const { studyId, studyVersion, informationVersion } = await api.getInformation();

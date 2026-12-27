@@ -93,3 +93,30 @@ test('F-05.3 a filled Q4 slot keeps its size while another card is picked, and a
   await slot.locator('.study-slot-target').click();
   await expect(slot.locator('.study-drag-card')).toHaveText(next);
 });
+
+test('F-05.5 the first press on Lock works while the last Q5 word is still being typed', async ({ page, context }) => {
+  await openTask(page, 2);
+  const fields = page.getByRole('textbox');
+  await page.getByRole('radio', { name: /2 Không chắc lắm/ }).locator('..').click();
+  await fields.first().fill('Thành Mẫu');
+  await fields.last().click();
+  const cdp = await context.newCDPSession(page);
+  await cdp.send('Input.imeSetComposition', { text: 'dụ', selectionStart: 2, selectionEnd: 2 });
+  await page.getByRole('button', { name: 'Chốt câu trả lời' }).click();
+  // The fake API gives no feedback on this last question, so locking it ends the task.
+  await expect(page).toHaveURL(/\/study\/debrief$/);
+});
+
+test('F-10.4 focus follows a Q4 card into its slot and back', async ({ page }) => {
+  await openTask(page, 1);
+  const card = page.locator('.study-bank .study-drag-card').first();
+  const label = (await card.innerText()).trim();
+  await card.focus();
+  await page.keyboard.press('Enter');
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.study-slot .study-drag-card')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await page.keyboard.press('Enter');
+  await expect(page.locator('.study-bank .study-drag-card', { hasText: label })).toBeFocused();
+});
