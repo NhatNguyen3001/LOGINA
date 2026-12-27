@@ -158,7 +158,6 @@ html:has(.study-root) body[data-scroll-locked] { margin-right: 0 !important; }
 .study-card .study-check { align-items: flex-start; padding-inline: 0; }
 .study-root input[type="radio"], .study-root input[type="checkbox"] { flex: none; accent-color: var(--accent); }
 .study-check input[type="checkbox"] { width: 20px; height: 20px; margin-top: 2px; }
-.study-root .pick:hover .radio { border-color: var(--accent); }
 .study-pick:has(input:focus-visible), .study-root .pick:has(input:focus-visible) {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -194,7 +193,7 @@ html:has(.study-root) body[data-scroll-locked] { margin-right: 0 !important; }
 .study-drop:has(.study-slot-target:enabled) { border-color: var(--accent); }
 .study-drop:has(.study-slot-target:enabled):not(:has(.study-drag-card)) { background: var(--accent-bg); color: var(--accent-ink); }
 .study-drop[data-filled="true"] { border-style: solid; color: var(--ink); }
-.study-drop svg:last-child { margin-inline-start: auto; }
+.study-drop > svg:last-child { margin-inline-start: auto; }
 .study-bank { background: var(--subtle); }
 .study-bank > small { margin-top: -8px; color: var(--ink-2); font-size: 15px; }
 .study-q4:not([data-empty="true"]) { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); gap: 16px; }
@@ -270,6 +269,36 @@ html:has(.study-root) body[data-scroll-locked] { margin-right: 0 !important; }
 .study-dialog [data-slot="alert-dialog-description"] { font-size: 16px; }
 .study-gallery { padding: 8px 16px; background: var(--subtle); }
 .study-gallery select { margin-inline-start: 8px; }
+
+/* Hover: only on things that can be pressed, and the same for every option, so it never hints at an answer. */
+.study-pick, .study-drop, .study-check, .study-remove, .study-slot-target, .study-blanks input, .study-root a, .study-dialog a {
+  transition: color 150ms, background-color 150ms, border-color 150ms, box-shadow 150ms;
+}
+label.study-pick, label.study-check { cursor: pointer; }
+.study-drag-card:enabled { cursor: grab; }
+.study-drag-card:enabled:active { cursor: grabbing; }
+.study-slot-target:enabled, .study-remove:enabled { cursor: pointer; }
+.study-root :disabled label { cursor: default; }
+@media (hover: hover) {
+  .study-root :is(label.study-pick, .pick):not(:has(input:is(:checked, :disabled))):hover, .study-bank .study-drag-card:enabled:not([data-picked="true"]):hover {
+    background: var(--subtle);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-bg);
+  }
+  .study-root .pick:not(:has(input:disabled)):hover .radio { border-color: var(--accent); }
+  .study-check { border-radius: 8px; }
+  .study-check:not(:has(input:disabled)):hover { color: var(--accent-ink); }
+  .study-drop .study-drag-card:enabled:hover { background: var(--subtle); }
+  .study-drag-card:enabled:hover svg { color: var(--accent-ink); }
+  .study-drop:has(.study-slot-target:enabled):hover { border-style: solid; box-shadow: 0 0 0 3px var(--accent-line); }
+  .study-remove { border-radius: 8px; }
+  .study-remove:enabled:hover { background: var(--gray); color: var(--ink); }
+  .study-blanks input:enabled:not(:focus-visible):hover { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+  .study-root [data-slot="button"].bg-accent:enabled:hover, .study-dialog button.bg-accent:enabled:hover { box-shadow: 0 0 0 3px var(--accent-line); }
+  .study-root [data-slot="button"].bg-surface:enabled:hover, .study-dialog button.bg-surface:enabled:hover { border-color: var(--accent); color: var(--accent-ink); }
+  .study-dock .study-actions > button:not(:last-child):enabled:hover { background: transparent; border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
+  .study-root a:hover, .study-dialog a:hover { color: var(--accent); text-decoration-thickness: 2px; }
+}
 
 /* A short window, such as a phone on its side or a zoomed page, needs its height for the question. */
 @media (min-height: 500px) {
