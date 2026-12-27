@@ -149,7 +149,7 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
   const props: TaskProps = {
     prompt: question.questionText, additionalEvidence: question.evidence.map(displayEvidence),
     initialConfidence: initial.confidence ?? undefined, levels: question.confidenceLevels,
-    save: drafts.status, disabled: mutation.isPending || !displayReady, feedback,
+    save: drafts.status, disabled: mutation.isPending || !displayReady, busy: mutation.isPending && mutation.variables.kind === 'answer', feedback,
     skipControl: <SkipDialog onSkip={() => transition('skip')} disabled={mutation.isPending} />,
     onConfidence: (confidence) => {
       const previousValue = drafts.current.current.confidence;

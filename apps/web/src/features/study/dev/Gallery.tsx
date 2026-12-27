@@ -1,9 +1,9 @@
 import { createLazyRoute } from '@tanstack/react-router';
-import { Pause } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { useStudyText } from '../i18n';
 import { Button } from '@/components/ui/button';
 import { StudyLayout } from '../layout/StudyLayout';
+import { StudyProgress } from '../layout/StudyProgress';
 import { AboutScreen, CompleteScreen, DebriefScreen, PrivacyScreen } from '../screens/end';
 import { FormAScreen, FormBScreen, InstructionsScreen, LandingScreen, NotEligibleScreen } from '../screens/entry';
 import { ExitDialogScreen, SystemScreen } from '../screens/system';
@@ -70,8 +70,8 @@ function Gallery() {
       <StudyLayout
         key={screen}
         footer={footer}
-        progress={question === undefined ? undefined : <>{studyText('study.common.progress', { current: question, total: 6 })}{time && <small>{studyText('study.gallery.time')}</small>}</>}
-        pause={question === undefined ? undefined : <Button size="sm" variant="secondary"><Pause aria-hidden />{studyText('study.common.pause')}</Button>}
+        progress={question === undefined ? undefined : <StudyProgress current={question} total={6}>{time && <small>{studyText('study.gallery.time')}</small>}</StudyProgress>}
+        pause={question === undefined ? undefined : <Button variant="secondary">{studyText('study.common.pause')}</Button>}
         exit={question === undefined ? undefined : <ExitDialogScreen initialOpen={screen === 'S12'} />}
       >
         <div className="study-preview" data-screen={screen}>{view}</div>

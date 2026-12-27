@@ -118,7 +118,7 @@ function EvaluationViewRoute({ evaluation, session }: { evaluation: EvaluationVi
         <EvaluationScreen number={evaluation.questionIndex} question={evaluation.questionText} feedback={evaluation.challengeText}
           prompt={evaluation.prompt} options={evaluation.options} initialChoice={initial.intent ?? undefined}
           initialExplanation={initial.explanation ?? ''} explanationLimit={evaluation.explanationAllowed ? evaluation.explanationMaxLength : undefined}
-          save={drafts.status} disabled={action.isPending || !displayReady} onSend={() => transition('SUBMITTED')}
+          save={drafts.status} disabled={action.isPending || !displayReady} busy={action.isPending && action.variables.transition === 'SUBMITTED'} onSend={() => transition('SUBMITTED')}
           skipControl={<SkipDialog evaluation disabled={action.isPending} onSkip={() => transition('SKIPPED')} />}
           onIntent={(id) => {
             const intent = evaluation.options.find((option) => option.id === id)?.id;

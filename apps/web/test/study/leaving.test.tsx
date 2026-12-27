@@ -132,3 +132,34 @@ it('F-05.4 coming straight back shows the saved draft and not the copy from the 
   await act(async () => { for (const run of held) run(); });
   expect((await screen.findAllByRole('radio'))[0]).toBeChecked();
 });
+
+it('F-08.8 the lock button keeps focus, says it is busy and ignores a second press while the answer is sent', async () => {
+  const { api, option } = await openTask();
+  let refuse!: (error: Error) => void;
+  const lock = vi.spyOn(api, 'lock').mockImplementation(() => new Promise((_resolve, reject) => { refuse = reject; }));
+  fireEvent.click(option);
+  fireEvent.click(screen.getByRole('radio', { name: /Không chắc lắm/ }));
+  const send = screen.getByRole('button', { name: 'Chốt câu trả lời' });
+  send.focus();
+  fireEvent.click(send);
+  await waitFor(() => expect(lock).toHaveBeenCalledOnce());
+  expect(send).toHaveAttribute('aria-busy', 'true');
+  expect(send).toHaveFocus();
+  expect(option).toBeDisabled();
+  fireEvent.click(send);
+  await act(async () => { refuse(new Error('refused')); });
+  await waitFor(() => expect(send).not.toHaveAttribute('aria-busy'));
+  expect(send).toHaveFocus();
+  expect(lock).toHaveBeenCalledOnce();
+});
+
+it('F-08.8 the lock button is not busy when the page is only being paused', async () => {
+  const { api, option } = await openTask();
+  vi.spyOn(api, 'pause').mockImplementation(() => new Promise(() => {}));
+  fireEvent.click(option);
+  fireEvent.click(screen.getByRole('radio', { name: /Không chắc lắm/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'Tạm dừng' }));
+  const send = screen.getByRole('button', { name: 'Chốt câu trả lời' });
+  await waitFor(() => expect(send).toBeDisabled());
+  expect(send).not.toHaveAttribute('aria-busy');
+});

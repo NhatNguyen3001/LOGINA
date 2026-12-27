@@ -107,9 +107,15 @@ export type TaskProps = {
   skipControl?: ReactNode;
   onConfidence?: (value: number) => void;
   disabled?: boolean;
+  /** The answer is being sent. The button keeps keyboard focus, so the caller must ignore a second press. */
+  busy?: boolean;
 };
 
-export function TaskFrame({ kind, prompt, evidence, additionalEvidence, levels = [1, 2, 3, 4], initialConfidence, save, feedback, onCommit, onSkip, skipControl, onConfidence, disabled, answerComplete, children }: TaskProps & {
+function SendButton({ ready, disabled, busy, onClick, children }: { ready: boolean; disabled?: boolean; busy?: boolean; onClick?: () => void; children: ReactNode }) {
+  return <Button disabled={!ready || (disabled && !busy)} aria-busy={busy || undefined} aria-disabled={busy || undefined} onClick={onClick}>{children}</Button>;
+}
+
+export function TaskFrame({ kind, prompt, evidence, additionalEvidence, levels = [1, 2, 3, 4], initialConfidence, save, feedback, onCommit, onSkip, skipControl, onConfidence, disabled, busy, answerComplete, children }: TaskProps & {
   kind: 'Q1' | 'Q4' | 'Q5';
   answerComplete: boolean;
   children: ReactNode;
@@ -130,7 +136,7 @@ export function TaskFrame({ kind, prompt, evidence, additionalEvidence, levels =
       </fieldset>
       <ActionDock state={save} hint={!ready && !final ? studyText(kind === 'Q4' ? 'study.task.slotHint' : 'study.task.hint') : undefined}>
         {skipControl ?? (final && <Button variant="secondary" onClick={onSkip}>{studyText('study.task.skip')}</Button>)}
-        <Button disabled={disabled || !ready} onClick={onCommit}>{studyText(final ? 'study.task.final' : 'study.task.lock')}</Button>
+        <SendButton ready={ready} disabled={disabled} busy={busy} onClick={onCommit}>{studyText(final ? 'study.task.final' : 'study.task.lock')}</SendButton>
       </ActionDock>
     </>
   );
@@ -229,7 +235,7 @@ export function ReconsiderationScreen(props: ReconsiderationProps & { feedback: 
   return <Q5Screen {...props} />;
 }
 
-export function EvaluationScreen({ number, question, feedback, prompt, options, explanationLimit, initialChoice, initialExplanation = '', save, onSend, onSkip, onIntent, onExplanation, onExplanationBlur, onExplanationComposition, disabled, skipControl }: {
+export function EvaluationScreen({ number, question, feedback, prompt, options, explanationLimit, initialChoice, initialExplanation = '', save, onSend, onSkip, onIntent, onExplanation, onExplanationBlur, onExplanationComposition, disabled, busy, skipControl }: {
   number: number;
   question: string;
   feedback: string;
@@ -246,6 +252,7 @@ export function EvaluationScreen({ number, question, feedback, prompt, options, 
   onExplanationBlur?: () => void;
   onExplanationComposition?: (composing: boolean) => void;
   disabled?: boolean;
+  busy?: boolean;
   skipControl?: ReactNode;
 }) {
   const studyText = useStudyText();
@@ -288,7 +295,7 @@ export function EvaluationScreen({ number, question, feedback, prompt, options, 
       </fieldset>
       <ActionDock state={save}>
         {skipControl ?? <Button variant="secondary" onClick={onSkip}>{studyText('study.evaluation.skip')}</Button>}
-        <Button disabled={disabled || !selected} onClick={onSend}>{studyText('study.evaluation.send')}</Button>
+        <SendButton ready={Boolean(selected)} disabled={disabled} busy={busy} onClick={onSend}>{studyText('study.evaluation.send')}</SendButton>
       </ActionDock>
     </>
   );
