@@ -57,8 +57,10 @@ export function SaveState({ state, confirmedTime }: { state?: SaveStatus; confir
 export function ActionDock({ children, state, hint }: { children: ReactNode; state?: SaveStatus; hint?: string }) {
   return (
     <div className="study-dock">
-      <SaveState state={state} />
-      {hint && <p className="study-muted">{hint}</p>}
+      <div className="study-dock-note">
+        <SaveState state={state} />
+        {hint && <p className="study-muted">{hint}</p>}
+      </div>
       <div className="study-actions">{children}</div>
     </div>
   );

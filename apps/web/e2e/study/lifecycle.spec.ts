@@ -23,9 +23,7 @@ test('F-08.1 evaluation requires an intent or explicit confirmation to skip', as
   await page.getByRole('button', { name: 'Gửi câu trả lời cuối cùng' }).click();
   await expect(page).toHaveURL(/\/study\/evaluation$/);
   await expect(page.getByRole('button', { name: 'Gửi', exact: true })).toBeDisabled();
-  await expect(page.getByRole('textbox')).toHaveAttribute('maxlength', '1000');
-  await page.getByRole('textbox').fill('a'.repeat(1005));
-  await expect(page.getByRole('textbox')).toHaveValue('a'.repeat(1000));
+  await expect(page.getByRole('textbox')).toHaveCount(0);
   await page.getByRole('button', { name: 'Bỏ qua', exact: true }).click();
   await expect(page.getByRole('alertdialog')).toContainText('Bỏ qua khác với chọn Tôi không chắc');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Bỏ qua', exact: true }).click();
@@ -42,35 +40,6 @@ test('F-08.5 an expired synthetic task follows the server to debrief', async ({ 
   });
   await page.reload();
   await expect(page).toHaveURL(/\/study\/debrief$/);
-});
-
-test('F-08.2 Vietnamese composition stays editable and prevents a transition until the text is committed', async ({ page }) => {
-  await startStudy(page);
-  await lockQ1(page);
-  await page.getByRole('radio', { name: /2 Không chắc lắm/ }).locator('..').click();
-  await page.getByRole('button', { name: 'Gửi câu trả lời cuối cùng' }).click();
-  await expect(page).toHaveURL(/\/study\/evaluation$/);
-  const input = page.getByRole('textbox');
-  await page.getByRole('radio').first().locator('..').click();
-  await input.focus();
-  await input.dispatchEvent('compositionstart');
-  await input.fill('gi');
-  await expect(input).toBeEditable();
-  const pause = page.getByRole('button', { name: 'Tạm dừng' });
-  const send = page.getByRole('button', { name: 'Gửi', exact: true });
-  // This synthetic composition does not end when the field is left, so a press must change nothing.
-  await send.click();
-  await pause.click();
-  await expect(pause).toBeEnabled();
-  await expect(page).toHaveURL(/\/study\/evaluation$/);
-  await input.fill('giải thích');
-  await input.dispatchEvent('compositionend');
-  await expect(pause).toBeEnabled();
-  await pause.click();
-  await expect(page).toHaveURL(/\/study\/paused$/);
-  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('logina.study.fake.happy')!).evaluation?.value.explanation)).toBe('giải thích');
-  await page.getByRole('button', { name: /tiếp tục làm bài/i }).click();
-  await expect(input).toHaveValue('giải thích');
 });
 
 test('F-08.6 offline commit keeps the form and continues after reconnect', async ({ page, context }) => {
@@ -92,7 +61,6 @@ test('F-08.1 returning to an evaluation without a reload shows the last saved dr
   await page.getByRole('button', { name: 'Gửi câu trả lời cuối cùng' }).click();
   await expect(page).toHaveURL(/\/study\/evaluation$/);
   await page.getByRole('radio').first().locator('..').click();
-  await page.getByRole('textbox').fill('giải thích');
   await expect(page.getByText('Đã lưu', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Thoát' }).click();
   await page.getByRole('alertdialog').getByRole('link', { name: 'Về nghiên cứu này' }).click();
@@ -100,21 +68,4 @@ test('F-08.1 returning to an evaluation without a reload shows the last saved dr
   await page.goBack();
   await expect(page).toHaveURL(/\/study\/evaluation$/);
   await expect(page.getByRole('radio').first()).toBeChecked();
-  await expect(page.getByRole('textbox')).toHaveValue('giải thích');
-});
-
-test('F-08.2 the first press on Pause works and keeps the text while a Vietnamese word is still being typed', async ({ page, context }) => {
-  await startStudy(page);
-  await lockQ1(page);
-  await page.getByRole('radio', { name: /2 Không chắc lắm/ }).locator('..').click();
-  await page.getByRole('button', { name: 'Gửi câu trả lời cuối cùng' }).click();
-  await expect(page).toHaveURL(/\/study\/evaluation$/);
-  await page.getByRole('radio').first().locator('..').click();
-  await page.getByRole('textbox').click();
-  const cdp = await context.newCDPSession(page);
-  await cdp.send('Input.imeSetComposition', { text: 'giải', selectionStart: 4, selectionEnd: 4 });
-  const sent = page.waitForFunction(() => JSON.parse(localStorage.getItem('logina.study.fake.happy')!).evaluation?.value.explanation === 'giải');
-  await page.getByRole('button', { name: 'Tạm dừng' }).click();
-  await sent;
-  await expect(page).toHaveURL(/\/study\/paused$/);
 });

@@ -107,6 +107,15 @@ test('F-05.5 the first press on Lock works while the last Q5 word is still being
   await expect(page).toHaveURL(/\/study\/debrief$/);
 });
 
+test('F-05.6 nothing moves sideways when a dialog opens on a long page', async ({ page }) => {
+  await openTask(page, 1);
+  const heading = page.locator('.study-question');
+  const before = (await heading.boundingBox())!.x;
+  await page.getByRole('button', { name: 'Bỏ qua câu này' }).click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  expect((await heading.boundingBox())!.x).toBe(before);
+});
+
 test('F-10.4 focus follows a Q4 card into its slot and back', async ({ page }) => {
   await openTask(page, 1);
   const card = page.locator('.study-bank .study-drag-card').first();

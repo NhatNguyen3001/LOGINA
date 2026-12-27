@@ -1,15 +1,13 @@
 import { IdentityNotice } from '../screens/identity';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useMemo, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import type { EvaluationView, SessionView } from '@logina/contracts/study';
 import { useStudyAction } from '../api/actions';
 import { useStudyApi } from '../api/provider';
 import { applySession, studySessionKey, useStudySession } from '../api/session';
 import { StudyApiError, StudyIdentityLost } from '../api/study-api';
-import { EditBursts } from '../events/bursts';
 import { readStudyClock } from '../events/clock';
 import { useStudyDisplay } from '../events/display';
-import { useLeaving } from '../events/use-leaving';
 import { useStudyEvents } from '../events/use-study-events';
 import { useStudyText } from '../i18n';
 import { StudyLayout } from '../layout/StudyLayout';
@@ -62,7 +60,6 @@ function EvaluationViewRoute({ evaluation, session }: { evaluation: EvaluationVi
   const online = useOnline();
   const root = useRef<HTMLDivElement>(null);
   const inFlight = useRef(false);
-  const composing = useRef(false);
   const save = useStudyAction('saveEvaluationDraft');
   const submit = useStudyAction('submitEvaluation');
   const pause = useStudyAction('pause');
@@ -74,10 +71,6 @@ function EvaluationViewRoute({ evaluation, session }: { evaluation: EvaluationVi
   const displayReady = useStudyDisplay(root, 'EVALUATION_DISPLAYED', attemptId, evaluation.assignmentId, events.emit);
 
   const drafts = useDraft(draftKey, start, (draft, draftSeq, options) => save.run({ attemptId, ...draft, draftSeq }, options));
-  const bursts = useMemo(() => new EditBursts((_key, previous, next, time) => {
-    void events.emit({ attemptId, phase: 'EVALUATION', eventType: 'EXPLANATION_UPDATED', payload: { previousLength: previous.length, length: next.length } }, time);
-  }), [attemptId, events]);
-  useLeaving(() => bursts.flushAll());
   useHeadingFocus(root);
 
   const action = useMutation({
@@ -88,8 +81,7 @@ function EvaluationViewRoute({ evaluation, session }: { evaluation: EvaluationVi
         const req = { ...prepared, baseVersion: session.stateVersion };
         const value = drafts.current.current;
         const response = transition === 'pause' ? await pause.run(req) : transition === 'exit' ? await exit.run(req)
-          : await submit.run({ ...req, attemptId, decision: transition, intent: transition === 'SUBMITTED' ? value.intent : null,
-            explanation: transition === 'SUBMITTED' ? value.explanation : null });
+          : await submit.run({ ...req, attemptId, decision: transition, intent: transition === 'SUBMITTED' ? value.intent : null, explanation: null });
         drafts.close(transition === 'pause');
         await events.outbox.finish(prepared.pendingEvents, response.eventAck);
         void events.outbox.flush(api);
@@ -101,11 +93,8 @@ function EvaluationViewRoute({ evaluation, session }: { evaluation: EvaluationVi
     onSettled: () => { inFlight.current = false; },
   });
   function transition(kind: Transition) {
-    // Leaving the field ends a Vietnamese word still being typed, which puts it in the draft.
-    if (composing.current && document.activeElement instanceof HTMLElement) document.activeElement.blur();
-    if (inFlight.current || composing.current || (kind === 'SUBMITTED' && drafts.current.current.intent === null)) return;
+    if (inFlight.current || (kind === 'SUBMITTED' && drafts.current.current.intent === null)) return;
     inFlight.current = true;
-    bursts.flushAll();
     action.mutate({ transition: kind, time: readStudyClock() });
   }
   if (drafts.identityLost || action.error instanceof StudyIdentityLost) return <StudyLayout><IdentityNotice /></StudyLayout>;
@@ -117,7 +106,6 @@ function EvaluationViewRoute({ evaluation, session }: { evaluation: EvaluationVi
         {action.isError && <StatusNote warning announce>{studyText('study.state.error')}</StatusNote>}
         <EvaluationScreen number={evaluation.questionIndex} question={evaluation.questionText} feedback={evaluation.challengeText}
           prompt={evaluation.prompt} options={evaluation.options} initialChoice={initial.intent ?? undefined}
-          initialExplanation={initial.explanation ?? ''} explanationLimit={evaluation.explanationAllowed ? evaluation.explanationMaxLength : undefined}
           save={drafts.status} disabled={action.isPending || !displayReady} busy={action.isPending && action.variables.transition === 'SUBMITTED'} onSend={() => transition('SUBMITTED')}
           skipControl={<SkipDialog evaluation disabled={action.isPending} onSkip={() => transition('SKIPPED')} />}
           onIntent={(id) => {
@@ -125,15 +113,8 @@ function EvaluationViewRoute({ evaluation, session }: { evaluation: EvaluationVi
             const previousIntent = drafts.current.current.intent;
             if (!intent || previousIntent === intent || inFlight.current) return;
             void events.emit({ attemptId, phase: 'EVALUATION', eventType: 'CHALLENGE_INTENT_SELECTED', payload: { previousIntent, intent } });
-            drafts.update({ ...drafts.current.current, intent });
+            drafts.update({ intent, explanation: null });
           }}
-          onExplanation={(explanation) => {
-            if (inFlight.current) return;
-            bursts.record('explanation', drafts.current.current.explanation ?? '', explanation);
-            drafts.update({ ...drafts.current.current, explanation: explanation || null });
-          }}
-          onExplanationBlur={() => bursts.flush('explanation')}
-          onExplanationComposition={(active) => { composing.current = active; }}
         />
       </div>
     </StudyWorkLayout>
