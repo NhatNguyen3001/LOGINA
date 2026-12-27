@@ -29,7 +29,8 @@ async function openTask() {
   const option = (await screen.findAllByRole('radio'))[0]!;
   await waitFor(() => expect(option).toBeEnabled());
   const unavailable = () => new StudyApiError(503, { code: 'TEMPORARY_UNAVAILABLE', message: '', retryable: true });
-  return { api, router, option, unavailable };
+  const unauthenticated = () => new StudyApiError(401, { code: 'UNAUTHENTICATED', message: '', retryable: false });
+  return { api, router, option, unavailable, unauthenticated };
 }
 
 it.each([
@@ -65,6 +66,31 @@ it('F-08.3 pause during a network failure waits until the answer is saved', asyn
   await waitFor(() => expect(router.state.location.pathname).toBe('/study/paused'), { timeout: 4000 });
   expect(order).toEqual(['save', 'pause']);
 });
+
+it('F-08.7 a draft save that finds the sign-in lost shows the notice without a button press', async () => {
+  const { api, option, unauthenticated } = await openTask();
+  vi.spyOn(api, 'saveDraft').mockRejectedValue(unauthenticated());
+  fireEvent.click(option);
+  expect(await screen.findByRole('heading', { name: /Không tìm thấy phiên làm bài/ }, { timeout: 4000 })).toBeVisible();
+  expect(screen.queryByRole('radio')).toBeNull();
+});
+
+it('F-08.7 an evaluation save that finds the sign-in lost shows the notice without a button press', async () => {
+  const { api, router, option, unauthenticated } = await openTask();
+  fireEvent.click(option);
+  fireEvent.click(screen.getAllByRole('radio').at(-1)!);
+  fireEvent.click(screen.getByRole('button', { name: 'Chốt câu trả lời' }));
+  const send = await screen.findByRole('button', { name: 'Gửi câu trả lời cuối cùng' }, { timeout: 5000 });
+  fireEvent.click(screen.getAllByRole('radio').at(-1)!);
+  await waitFor(() => expect(send).toBeEnabled());
+  fireEvent.click(send);
+  await waitFor(() => expect(router.state.location.pathname).toBe('/study/evaluation'), { timeout: 4000 });
+  const intent = (await screen.findAllByRole('radio'))[0]!;
+  await waitFor(() => expect(intent).toBeEnabled());
+  vi.spyOn(api, 'saveEvaluationDraft').mockRejectedValue(unauthenticated());
+  fireEvent.click(intent);
+  expect(await screen.findByRole('heading', { name: /Không tìm thấy phiên làm bài/ }, { timeout: 4000 })).toBeVisible();
+}, 15_000);
 
 it('F-08.6 a Lock that is still waiting is not sent after the participant leaves the question', async () => {
   const { api, router, option, unavailable } = await openTask();

@@ -108,7 +108,7 @@ function EvaluationViewRoute({ evaluation, session }: { evaluation: EvaluationVi
     bursts.flushAll();
     action.mutate({ transition: kind, time: readStudyClock() });
   }
-  if (action.error instanceof StudyIdentityLost) return <StudyLayout><IdentityNotice /></StudyLayout>;
+  if (drafts.identityLost || action.error instanceof StudyIdentityLost) return <StudyLayout><IdentityNotice /></StudyLayout>;
   return (
     <StudyWorkLayout session={session} index={evaluation.questionIndex} total={session.totalQuestions} disabled={action.isPending}
       onExit={() => transition('exit')} onPause={() => transition('pause')}>
