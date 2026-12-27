@@ -1,7 +1,26 @@
 #!/usr/bin/env bash
 # Deploys the study (Research Mode) to staging on logina-research with the lead's own gcloud and
 # firebase logins. Lead only; run from the repo root on the study branch. Never deploys logina-dev.
+# With --release --approved-by "<name or role>" it refuses unapproved text and records the release.
 set -euo pipefail
+
+RELEASE=false
+APPROVED_BY=
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --release) RELEASE=true; shift ;;
+    --approved-by) APPROVED_BY=${2:-}; shift; [ $# -eq 0 ] || shift ;;
+    *) echo "Unknown argument '$1'." >&2; exit 1 ;;
+  esac
+done
+if [ "$RELEASE" = true ] && [ -z "$APPROVED_BY" ]; then
+  echo "Refusing: --release needs --approved-by \"<name or role>\"." >&2
+  exit 1
+fi
+if [ "$RELEASE" = false ] && [ -n "$APPROVED_BY" ]; then
+  echo "Refusing: --approved-by goes with --release." >&2
+  exit 1
+fi
 
 P=${P:-logina-research}
 R=asia-southeast1
@@ -46,6 +65,13 @@ API_ENV="$API_ENV,STUDY_ACTIVE_VERSION=synthetic-2026-12-v1,STUDY_COLLECTION_ENA
 API_ENV="$API_ENV,STUDY_CONTENT_BUCKET=$P-content,STUDY_CODE_KMS_KEY=projects/$P/locations/$R/keyRings/study/cryptoKeys/study-code-key"
 API_ENV="$API_ENV,BUILD_SHA=$SHA,TRUSTED_PROXY_HOPS=${TRUSTED_PROXY_HOPS:-2}"
 
+# The web is built first, so a release with unapproved text stops before anything is deployed.
+# Shell values win over apps/web/.env.study, so the build always talks to the real API.
+VITE_BUILD_SHA=$SHA VITE_STUDY_FAKE_API=false VITE_APP_MODE=study pnpm --filter @logina/web exec vite build --mode study
+if [ "$RELEASE" = true ]; then
+  pnpm study:release check --api-env "$API_ENV" --approved-by "$APPROVED_BY" --dist apps/web/dist
+fi
+
 gcloud builds submit --project "$P" --config apps/api/cloudbuild.yaml --substitutions=_TAG="$SHA",_IMAGE="$REG/api" .
 gcloud builds submit --project "$P" --config apps/worker/cloudbuild.yaml --substitutions=_TAG="$SHA",_IMAGE="$REG/worker" .
 
@@ -70,9 +96,13 @@ else
     --oidc-service-account-email=study-scheduler@$P.iam.gserviceaccount.com --oidc-token-audience="$WORKER_URL"
 fi
 
-# Shell values win over apps/web/.env.study, so the build always talks to the real API.
-VITE_BUILD_SHA=$SHA VITE_STUDY_FAKE_API=false VITE_APP_MODE=study pnpm --filter @logina/web exec vite build --mode study
 firebase deploy --config firebase.study.json --only hosting,firestore --project "$P"
 
 STUDY_WEB_API_KEY=$STUDY_WEB_API_KEY pnpm study:smoke --base-url "https://$P.web.app"
+if [ "$RELEASE" = true ]; then
+  API_DIGEST=$(gcloud artifacts docker images describe "$REG/api:$SHA" --project "$P" --format='value(image_summary.digest)')
+  WORKER_DIGEST=$(gcloud artifacts docker images describe "$REG/worker:$SHA" --project "$P" --format='value(image_summary.digest)')
+  pnpm study:release write --api-env "$API_ENV" --approved-by "$APPROVED_BY" --commit "$(git rev-parse HEAD)" \
+    --api-digest "$API_DIGEST" --worker-digest "$WORKER_DIGEST"
+fi
 echo "Deployed study $SHA to https://$P.web.app"

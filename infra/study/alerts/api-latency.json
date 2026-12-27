@@ -1,0 +1,34 @@
+{
+  "displayName": "study-api: p95 latency over 2 seconds",
+  "severity": "WARNING",
+  "documentation": {
+    "content": "The slowest 5% of the study API's answers take more than 2 seconds. What to do: the lead's RUNBOOK, section Alerts.",
+    "mimeType": "text/markdown"
+  },
+  "combiner": "OR",
+  "enabled": true,
+  "alertStrategy": {
+    "autoClose": "86400s"
+  },
+  "conditions": [
+    {
+      "displayName": "p95 over 2 s for 5 minutes",
+      "conditionThreshold": {
+        "filter": "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"study-api\" AND metric.type=\"run.googleapis.com/request_latencies\"",
+        "aggregations": [
+          {
+            "alignmentPeriod": "60s",
+            "perSeriesAligner": "ALIGN_DELTA",
+            "crossSeriesReducer": "REDUCE_PERCENTILE_95"
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 2000,
+        "duration": "300s",
+        "trigger": {
+          "count": 1
+        }
+      }
+    }
+  ]
+}

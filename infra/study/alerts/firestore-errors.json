@@ -1,0 +1,37 @@
+{
+  "displayName": "Firestore: errors on the study databases",
+  "severity": "ERROR",
+  "documentation": {
+    "content": "Firestore answered the study databases with server-side errors. What to do: the lead's RUNBOOK, section Alerts.",
+    "mimeType": "text/markdown"
+  },
+  "combiner": "OR",
+  "enabled": true,
+  "alertStrategy": {
+    "autoClose": "86400s"
+  },
+  "conditions": [
+    {
+      "displayName": "server-side errors for 5 minutes",
+      "conditionThreshold": {
+        "filter": "resource.type=\"firestore.googleapis.com/Database\" AND resource.labels.database_id=one_of(\"(default)\",\"study-identity\") AND metric.type=\"firestore.googleapis.com/api/request_count\" AND metric.labels.response_code=one_of(\"INTERNAL\",\"UNAVAILABLE\",\"DEADLINE_EXCEEDED\",\"RESOURCE_EXHAUSTED\",\"UNKNOWN\",\"DATA_LOSS\")",
+        "aggregations": [
+          {
+            "alignmentPeriod": "300s",
+            "perSeriesAligner": "ALIGN_DELTA",
+            "crossSeriesReducer": "REDUCE_SUM",
+            "groupByFields": [
+              "resource.label.database_id"
+            ]
+          }
+        ],
+        "comparison": "COMPARISON_GT",
+        "thresholdValue": 5,
+        "duration": "0s",
+        "trigger": {
+          "count": 1
+        }
+      }
+    }
+  ]
+}
