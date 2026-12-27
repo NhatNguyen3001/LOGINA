@@ -145,7 +145,7 @@ function TaskView({ session, question }: { session: SessionView; question: Parti
     mutation.mutate({ time: readStudyClock(), kind });
   }
 
-  if (mutation.error instanceof StudyIdentityLost) return <StudyLayout><IdentityNotice /></StudyLayout>;
+  if (drafts.identityLost || mutation.error instanceof StudyIdentityLost) return <StudyLayout><IdentityNotice /></StudyLayout>;
   const props: TaskProps = {
     prompt: question.questionText, additionalEvidence: question.evidence.map(displayEvidence),
     initialConfidence: initial.confidence ?? undefined, levels: question.confidenceLevels,

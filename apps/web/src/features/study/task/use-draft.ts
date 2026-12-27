@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { SaveStatus } from '../layout/components';
+import { StudyIdentityLost } from '../api/study-api';
 import { studyConfig } from '../config';
 import { useLeaving } from '../events/use-leaving';
 
@@ -22,6 +23,7 @@ export function startingDraft<T>(key: string, value: T, savedSeq: number): Start
 export function useDraft<T>(key: string, start: Start<T>, persist: (value: T, seq: number, options: PersistOptions) => Promise<DraftAck>) {
   const [draft, setDraft] = useState(start.value);
   const [status, setStatus] = useState<SaveStatus>();
+  const [identityLost, setIdentityLost] = useState(false);
   const value = useRef(start.value);
   const sequence = useRef(start.seq);
   const saved = useRef(start.savedSeq);
@@ -74,6 +76,7 @@ export function useDraft<T>(key: string, start: Start<T>, persist: (value: T, se
       }
     } catch (error) {
       setStatus('unsaved');
+      if (error instanceof StudyIdentityLost) setIdentityLost(true);
       throw error;
     }
   }
@@ -118,5 +121,5 @@ export function useDraft<T>(key: string, start: Start<T>, persist: (value: T, se
     timer.current = setTimeout(() => { void flush().catch(() => {}); }, studyConfig.draftDebounceMs);
   }
 
-  return { draft, current: value, status, update, flush, settle, close };
+  return { draft, current: value, status, identityLost, update, flush, settle, close };
 }

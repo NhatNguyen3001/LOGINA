@@ -49,8 +49,10 @@ test('F-10.1 completes the full participant journey and accepts Form B', async (
       if (await debrief.isVisible()) return true;
       if (!(await nextAction.count())) return false;
       const heading = page.getByRole('heading', { level: 1 });
-      return page.url() !== current || await nextAction.textContent() !== oldAction
-        || (await heading.count() === 1 && await heading.textContent() !== oldHeading);
+      // The page can change between the check and the read. Reading text would then wait for the old button until the poll times out.
+      const text = (part: typeof heading) => part.textContent({ timeout: 250 }).catch(() => null);
+      return page.url() !== current || await text(nextAction) !== oldAction
+        || (await heading.count() === 1 && await text(heading) !== oldHeading);
     }).toBeTruthy();
   }
   await page.screenshot({ path: testInfo.outputPath('participant-debrief.png'), fullPage: true });
