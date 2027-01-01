@@ -1,6 +1,7 @@
 import { RateLimitDTO } from '@logina/contracts';
 import { STUDY_API_PREFIX, STUDY_ERRORS, STUDY_ROUTES, StudyErrorBody, type StudyErrorCode } from '@logina/contracts/study';
 import { studyConfig } from '../config';
+import { trackWake } from './server-wake';
 import { InvalidStudyResponse, StudyApiError, type StudyApi } from './study-api';
 
 // Small requests that may be sent while the page closes.
@@ -20,14 +21,14 @@ export function createHttpStudyApi(getToken: () => Promise<string>, fetcher: typ
       const signal = AbortSignal.timeout(timeoutMs);
       // A TypeError is what fetch throws when the network fails, so callers retry both the same way.
       const timedOut = (error: unknown) => { throw signal.aborted ? new TypeError('Study request timed out', { cause: error }) : error; };
-      const response = await fetcher(STUDY_API_PREFIX + route.path, {
+      const response = await trackWake(() => fetcher(STUDY_API_PREFIX + route.path, {
         method: route.method,
         headers,
         body: route.request ? JSON.stringify(request) : undefined,
         cache: 'no-store',
         keepalive: outlivesPage.has(name),
         signal,
-      }).catch(timedOut);
+      })).catch(timedOut);
       const payload: unknown = await response.json().catch((error: unknown) => signal.aborted ? timedOut(error) : undefined);
       if (!response.ok) throw responseError(response, payload);
       const parsed = route.response.safeParse(payload);
