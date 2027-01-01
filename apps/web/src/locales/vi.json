@@ -848,6 +848,10 @@
     "keepCode": "Em nên lưu lại mã này. Mã cũng hiện lại ở trang kết quả.",
     "continue": "Tiếp tục làm bài"
   },
+  "wake": {
+    "waking": "Đang khởi động LOGINA. Thường chỉ mất vài giây.",
+    "slow": "Lần này lâu hơn bình thường. LOGINA vẫn đang thử."
+  },
   "limits": {
     "busyStudent": "LOGINA đang bận. Lựa chọn của em vẫn an toàn trên trang này và sẽ tự được lưu. Em không cần làm gì.",
     "busyTeacher": "LOGINA đang bận. Phần thầy/cô làm vẫn an toàn trên trang này và sẽ tự được lưu. Thầy/cô không cần làm gì."

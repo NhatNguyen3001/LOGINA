@@ -1,8 +1,9 @@
 import { Toast } from '@/components/logina/Toast';
-import { Navigate, Outlet, createRootRoute, createRoute, createRouter, useParams } from '@tanstack/react-router';
+import { Navigate, Outlet, createRootRoute, createRoute, createRouter, useLocation, useParams } from '@tanstack/react-router';
 import { Suspense, useEffect, type ComponentType } from 'react';
 import { lazyScreen } from '@/lib/lazy-screen';
 import { UpdateBar } from '@/components/logina/UpdateBar';
+import { WakeNote } from '@/components/logina/WakeNote';
 import { CrashScreen, NotFoundScreen } from '@/components/logina/CrashScreen';
 import { startUpdateChecks } from '@/lib/app-version';
 import { LoadingSkeleton } from '@/components/logina/LoadingSkeleton';
@@ -33,9 +34,12 @@ const TaskRunner = screen(() => import('@/features/student/TaskRunner'), 'TaskRu
 
 function Root() {
   useEffect(() => startUpdateChecks(), []);
+  /** The first page shows the wait beside its own buttons. */
+  const atEntry = useLocation({ select: ({ pathname }) => pathname === '/' });
   return (
     <>
       <UpdateBar />
+      {atEntry ? null : <WakeNote />}
       <Outlet />
       <Toast />
     </>

@@ -43,7 +43,7 @@ WORKER_URL=$(gcloud run services describe worker --project "$PROJECT_ID" --regio
 
 gcloud run deploy api --project "$PROJECT_ID" --region "$REGION" --image "$REGISTRY/api:$SHA" \
   --service-account "logina-api@$PROJECT_ID.iam.gserviceaccount.com" \
-  --min-instances 1 --allow-unauthenticated --set-env-vars "$API_ENV,WORKER_URL=$WORKER_URL"
+  --min-instances 0 --allow-unauthenticated --set-env-vars "$API_ENV,WORKER_URL=$WORKER_URL"
 
 VITE_BUILD_SHA=$SHA pnpm --filter @logina/web build
 pnpm exec tsx tools/keep-live-assets.ts --base "https://$PROJECT_ID.web.app" --into apps/web/dist

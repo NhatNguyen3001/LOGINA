@@ -1,6 +1,6 @@
 import { useNavigate } from '@tanstack/react-router';
 import { Check, ClipboardCheck, PencilLine, RotateCcw, type LucideIcon } from 'lucide-react';
-import { useId, useState, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { buttonVariants } from '@/components/ui/button';
@@ -9,8 +9,10 @@ import { ModeToggle } from '@/components/logina/ModeToggle';
 import { LegalFooter } from '@/components/logina/LegalFooter';
 import { Logo } from '@/components/logina/Logo';
 import { Note } from '@/components/logina/Note';
+import { WakeText } from '@/components/logina/WakeNote';
 import { demoReset, getMyAssignments, newKey, restartAttempt, updateMe } from '@/lib/api';
 import { queryClient } from '@/lib/query';
+import { useWake, wakeServer } from '@/lib/server-wake';
 
 /** Who does each step: the hand-off from teacher to students is the point of the strip. */
 const HOW = [
@@ -77,6 +79,9 @@ export function EntryPage() {
   const [pending, setPending] = useState<'teacher' | 'student' | null>(null);
   const [failed, setFailed] = useState(false);
   const [fresh, setFresh] = useState<'idle' | 'asking' | 'working' | 'done'>('idle');
+
+  const wake = useWake();
+  useEffect(wakeServer, []);
 
   /** The same reset the teacher side offers, put where a returning visitor lands first. */
   const startFresh = async () => {
@@ -152,7 +157,7 @@ export function EntryPage() {
             {t('entry.fresh')}
           </button>
         </div>
-        <p role="status" className="s13 sec min-h-5">{pending ? t('entry.setup') : fresh === 'done' ? t('entry.freshDone') : null}</p>
+        <p role="status" className="s13 sec min-h-5">{pending && wake !== 'idle' ? <WakeText /> : pending ? t('entry.setup') : fresh === 'done' ? t('entry.freshDone') : null}</p>
         {failed ? <Note kind="err">{t('errors.generic')}</Note> : null}
         <section className="entry-how" aria-labelledby="how-title">
           <h2 id="how-title" className="entry-how-h">{t('entry.howTitle')}</h2>

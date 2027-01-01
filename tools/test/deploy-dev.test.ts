@@ -18,6 +18,10 @@ describe('deploy-dev.sh', () => {
     expect(script).toContain('WORKER_URL=$WORKER_URL');
   });
 
+  it('lets the API sleep when nobody uses it, so idle time costs nothing', () => {
+    expect(script).toContain('--min-instances 0');
+  });
+
   it('builds from the repo root', () => {
     expect(script).toMatch(/gcloud builds submit .*--config apps\/worker\/cloudbuild\.yaml .* \.$/m);
     expect(script).toMatch(/gcloud builds submit .*--config apps\/api\/cloudbuild\.yaml .* \.$/m);
