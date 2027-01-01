@@ -47,6 +47,7 @@ import { z } from 'zod';
 import { ensureSession, idToken, renewSession } from './auth';
 import { setBusy } from './busy';
 import { checkForUpdate, noteServerVersion } from './app-version';
+import { trackWake } from './server-wake';
 
 export const newKey = (): string => crypto.randomUUID();
 
@@ -78,7 +79,7 @@ async function send(path: string, { method, body, key, keepalive }: RequestOptio
   const headers: Record<string, string> = { Authorization: `Bearer ${await idToken()}` };
   if (method !== 'GET') headers['Content-Type'] = 'application/json';
   if (key) headers['Idempotency-Key'] = key;
-  const response = await fetch(`/api/v1${path}`, { method, headers, ...(method === 'GET' ? {} : { body: JSON.stringify(body ?? {}) }), ...(keepalive ? { keepalive } : {}) });
+  const response = await trackWake(() => fetch(`/api/v1${path}`, { method, headers, ...(method === 'GET' ? {} : { body: JSON.stringify(body ?? {}) }), ...(keepalive ? { keepalive } : {}) }));
   noteServerVersion(response.headers?.get('x-logina-version') ?? null);
   return response;
 }

@@ -848,6 +848,10 @@
     "keepCode": "Keep this code. It also appears on your results page.",
     "continue": "Continue to the tasks"
   },
+  "wake": {
+    "waking": "Waking LOGINA up. This usually takes a few seconds.",
+    "slow": "This is taking longer than usual. Still trying."
+  },
   "limits": {
     "busyStudent": "LOGINA is busy right now. Your choices are safe on this page and will save by themselves. You don't need to do anything.",
     "busyTeacher": "LOGINA is busy right now. Your choices are safe on this page and will save by themselves. You don't need to do anything."
