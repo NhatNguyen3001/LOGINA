@@ -112,9 +112,18 @@ describe('study export', () => {
   });
 
   it('B-10.6 without --ignore-window nothing is eligible yet, and a dry run writes nothing', async () => {
-    const dry = await runExport({}, {}, []);
-    expect(dry.exportId).toBeNull();
-    expect(dry.lines.join('\n')).toContain('"windowOpen":3');
+    // The window is measured against the real clock, so these sessions have to end now, not at the fixed test time.
+    const { db } = studyFirestore();
+    const refs = people.map((person) => sessions.ref(db, person.sessionId));
+    const ended = await Promise.all(refs.map(async (ref) => (await ref.get()).get('endedAt')));
+    await Promise.all(refs.map((ref) => ref.update({ endedAt: new Date() })));
+    try {
+      const dry = await runExport({ cutoff: new Date(Date.now() + 86_400_000).toISOString() }, {}, []);
+      expect(dry.exportId).toBeNull();
+      expect(dry.lines.join('\n')).toContain('"windowOpen":3');
+    } finally {
+      await Promise.all(refs.map((ref, index) => ref.update({ endedAt: ended[index] })));
+    }
     await expect(runExport({ synthetic: false })).rejects.toThrow('--ignore-window is only for synthetic exports.');
     await expect(runExport({ synthetic: false }, {}, [])).rejects.toThrow('synthetic study');
   }, 60_000);
