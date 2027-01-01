@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
 import { Action, Cancel } from '@radix-ui/react-alert-dialog';
 import { LogOut, PanelsTopLeft } from 'lucide-react';
+import { useWake } from '../api/server-wake';
 import { useStudyText } from '../i18n';
 import { Button } from '@/components/ui/button';
 import {
@@ -48,11 +49,15 @@ export function SkipDialog({ evaluation = false, disabled, onSkip }: { evaluatio
 
 export function SystemScreen({ state, savedTime, onRetry, standalone = false, contact }: { state: State; savedTime?: string; onRetry?: () => void; standalone?: boolean; contact?: string }) {
   const studyText = useStudyText();
+  const wake = useWake();
   if (state === 'loading') {
     return (
       <div className="study-stack">
         <div role="status" className="sr-only">
           {standalone ? <h1>{studyText('study.state.loading')}</h1> : studyText('study.state.loading')}
+        </div>
+        <div role="status">
+          {wake !== 'idle' && <StatusNote>{studyText(wake === 'slow' ? 'study.state.wakingSlow' : 'study.state.waking')}</StatusNote>}
         </div>
         <div className="study-skeleton study-skeleton-title" aria-hidden />
         {[0, 1, 2].map((item) => <div key={item} className="study-skeleton" aria-hidden />)}

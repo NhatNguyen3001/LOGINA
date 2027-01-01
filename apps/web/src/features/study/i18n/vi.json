@@ -157,7 +157,9 @@
       "error": "Đã có lỗi",
       "errorHint": "Bài làm của bạn đã được lưu đến lần lưu gần nhất.",
       "reload": "Tải lại trang",
-      "loading": "Đang tải câu hỏi"
+      "loading": "Đang tải câu hỏi",
+      "waking": "Đang khởi động hệ thống. Thường chỉ mất vài giây.",
+      "wakingSlow": "Lần này lâu hơn bình thường. Hệ thống vẫn đang thử."
     },
     "gallery": {
       "title": "Màn hình mẫu của nghiên cứu",
